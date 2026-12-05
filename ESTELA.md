@@ -118,3 +118,5 @@ Compilar (la toolchain y el SDK de JieLi están en la copia de `compilacion/`, f
 - **0.2.13.1**: Carlos: CPU ~43-44, pico 48 con la 0.2.13. `estela_arreglo.c`: la primera estrofa no retrasa el
   arpegio si el inicio acaba con él (misma tirada). `estela_arp.c` `ARP_BAJA` 0,75 en arpegio, contra y alto.
   `tests/escucha/primera_a.amb`.
+- **0.2.13.2**: `estela_arreglo.c` `nota_de_melodia`: si los tonos del acorde chocan todos con la melodía (nota de
+  paso larga), arpegio, contra y alto tocan la nota de la melodía en su registro; la secuencia sigue callando.
