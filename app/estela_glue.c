@@ -18,11 +18,24 @@ static int est_cur;                             /* el búfer que suena */
 static uint8_t est_lista, est_esperando;        /* la siguiente está generada; el render aún no cogió la última */
 static uint32_t est_semilla, est_semilla_sig;   /* la que suena y la siguiente */
 static uint8_t est_estilo, est_estilo_sig;      /* EST_ETEREO o EST_PULSO */
+static uint32_t est_semilla_ant;                /* 0.2.19: la de antes (el simulador: ¿la nueva es de la cadena?) */
 static uint16_t est_n;                          /* 0.2.7: canciones que han empezado tras la primera (el Salto) */
 
+/* ESTELA 0.2.19 (Carlos): las canciones al azar. Antes la siguiente salía siempre de la anterior (flujo 7), así que
+ * tras la primera venían siempre las mismas (las de las pruebas). Ahora cada siguiente es una semilla nueva, del reloj
+ * fino (plat_ticks24) y la semilla que suena; EDIT, además, la saca en el momento de pulsar. La cadena fija queda para
+ * el simulador (est_cadena, el guion "cadena 0/1"; por defecto 1, para que los guiones de escucha den las mismas). */
+#ifdef PLAT_HOST
+static uint8_t est_cadena = 1;
+#else
+static const uint8_t est_cadena = 0;
+#endif
+static uint32_t est_semilla_nueva(uint32_t ruido);
 static uint32_t est_siguiente(uint32_t s)
 {
     est_rng r;
+    if (!est_cadena)
+        return est_semilla_nueva(plat_ticks24() ^ plat_ms() << 8);
     est_rng_init(&r, s, 7u);
     return est_rnd(&r);
 }
@@ -120,6 +133,7 @@ static void estela_frame(void)                  /* cada cuadro del hilo principa
     }
     if (en_song_done && est_lista) {
         est_cur ^= 1;
+        est_semilla_ant = est_semilla;
         est_semilla = est_semilla_sig;
         est_estilo = est_estilo_sig;
         est_n++;

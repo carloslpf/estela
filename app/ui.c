@@ -545,6 +545,16 @@ static void button(int b)
                 say("ELIGE UN FAVORITO", "PARA PONERLE NOMBRE");
             break;
         }
+        if (!est_cadena) {                      /* ESTELA 0.2.19: una canción nueva, al azar, cada vez */
+            uint32_t s = est_semilla_nueva(plat_ms() ^ plat_ticks24() << 5);
+            char t[12];
+            hex8(s, t);
+            if (est_viajar(s, est_estilo_de(s, est_estilo)) == 0)
+                say("CANCION NUEVA", t);
+            else
+                say("UN MOMENTO", 0);
+            break;
+        }
         en_next();
         say("SIGUIENTE CANCION", 0);
         break;
@@ -1908,7 +1918,7 @@ static int help_lines(int b, const char *l[HELP_LINES])
     case B_SEQ: L("LA SECUENCIA"); L("SECUENCIA, PERCUSION, TONO"); break;
     case B_FX: L("LA ATMOSFERA"); L("ECO, TIEMPO DE ECO,"); L(" REVERB, TAMANO"); break;
     case B_GLO: L("AJUSTES"); L("TONICA, AFINACION,"); L(" SALIDA MIDI, LUCES"); break;
-    case B_EDIT: L("LA CANCION SIGUIENTE"); L("EN EL REGISTRO:"); L(" EL NOMBRE DEL FAVORITO"); break;
+    case B_EDIT: L("UNA CANCION NUEVA, AL AZAR"); L("EN EL REGISTRO:"); L(" EL NOMBRE DEL FAVORITO"); break;
     case B_REC: L("CONGELAR: LA CANCION"); L(" SE QUEDA EN SU ACORDE"); L("OTRA VEZ: SIGUE"); break;
     case B_OCTDN: L("EL ARPEGIO UNA OCTAVA"); L(" MAS GRAVE"); L("CON OCT+, 5 S: ACTUALIZAR"); break;
     case B_OCTUP: L("EL ARPEGIO UNA OCTAVA"); L(" MAS AGUDO"); L("CON OCT-, 5 S: ACTUALIZAR"); break;

@@ -1,0 +1,31 @@
+# ESTELA 0.2.19: EDIT, una cancion nueva al azar cada vez (en el FM-1 siempre; en el simulador con "cadena 0")
+wait 200
+cadena 0
+expect seed_lo 0xB9BC
+tap EDIT
+wait 8000
+expect playing 1
+expect song_pos <400
+expect seed_azar 1
+tap EDIT
+wait 8000
+expect seed_azar 1
+# muchas seguidas: las que llegan mientras se entrega una, "UN MOMENTO"
+tap EDIT
+tap EDIT
+tap EDIT
+wait 300
+tap EDIT
+wait 300
+tap EDIT
+wait 8000
+expect playing 1
+expect song_pos <400
+wait 15000
+expect pad_level >5
+expect seed_azar 1
+shot azar.png
+# y la que viene sola al acabar esta, tambien al azar
+wait 420000
+expect seed_azar 1
+expect playing 1

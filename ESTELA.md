@@ -148,3 +148,7 @@ Compilar (la toolchain y el SDK de JieLi están en la copia de `compilacion/`, f
   tabla de `speak_dump`; KNOB_LABEL de FX y GLO, Luces No/Si/Teclas. `amb.c` ETIME_NAME "1 comp"... y ONOFF No/Si
   (`amb_test.c` espera "1 comp"). EDIT dice SIGUIENTE CANCION sin "al compás": con canción, C_NEXT la acaba ya.
 - **0.2.18.1**: `amb.c` en_set(P_BOCT) ya no llama a `bell_ring` (la campana de AMB-1). `tests/escucha/oct.amb`.
+- **0.2.19**: `estela_glue.c` `est_cadena` (host 1 por defecto, FM-1 const 0): `est_siguiente` da
+  `est_semilla_nueva(plat_ticks24() ^ plat_ms() << 8)`; `est_semilla_ant`. `ui.c` EDIT: `est_viajar(semilla nueva,
+  est_estilo_de(...))`, "CANCION NUEVA". `host.c` comando `cadena N` y `expect seed_azar`. Test `azar.amb`. Ojo: en
+  el host plat_ticks24 es el reloj real, así que con `cadena 0` las semillas cambian en cada ejecución.

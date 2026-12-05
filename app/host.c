@@ -35,7 +35,11 @@ int app_expect(const char *what, int *got)
         g = ui.dirty;
     else if (!strcmp(what, "seed_lo"))           /* ESTELA: la semilla que suena (16 bits bajos) y el guardián */
         g = (int)(est_semilla & 0xFFFFu);
-    else if (!strcmp(what, "seed_hi"))           /* ESTELA 0.2.11: los 16 bits altos */
+    else if (!strcmp(what, "seed_azar")) {       /* ESTELA 0.2.19: 1 si la que suena no es la siguiente de la cadena fija */
+        est_rng r;
+        est_rng_init(&r, est_semilla_ant, 7u);
+        g = est_rnd(&r) != est_semilla && est_semilla != est_semilla_ant;
+    } else if (!strcmp(what, "seed_hi"))           /* ESTELA 0.2.11: los 16 bits altos */
         g = (int)(est_semilla >> 16);
     else if (!strcmp(what, "song_pos"))
         g = en_song_pos;
@@ -79,6 +83,10 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
     if (!strcmp(cmd, "par")) {                  /* ESTELA: par N V, el parámetro N a V (como una pieza vieja) */
         proj.par[atoi(a)] = (int16_t)atoi(b);
         en_set(atoi(a), atoi(b));
+        return 1;
+    }
+    if (!strcmp(cmd, "cadena")) {                /* ESTELA 0.2.19: cadena 1, las siguientes de siempre; 0, al azar */
+        est_cadena = (uint8_t)atoi(a);
         return 1;
     }
     if (!strcmp(cmd, "load")) {                  /* ESTELA: load N, la carga del audio leída como N % (el guardián) */
