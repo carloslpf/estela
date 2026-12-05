@@ -1660,6 +1660,17 @@ static uint32_t gen_paleta(est_rng *r, int modo, uint32_t excluir)
     return 0xFFFFFu & ~excluir;
 }
 
+/* ESTELA 0.2.22: la tónica que tendrá la canción de esta semilla, sin generarla (los dos primeros sorteos de
+ * esc_generar: el modo y la tónica; si cambian allí, aquí también) */
+int esc_tonica_de(uint32_t semilla)
+{
+    static const float PESO_MODO[5] = {0.45f, 0.25f, 0.10f, 0.10f, 0.10f};
+    est_rng r;
+    est_rng_init(&r, semilla, 0);
+    (void)est_pick(&r, PESO_MODO, 5);
+    return est_irand(&r, 12);
+}
+
 void esc_generar(uint32_t semilla, int estilo, int inversion, esc_cancion *c)
 {
     est_rng r;

@@ -41,9 +41,13 @@ static uint32_t est_siguiente(uint32_t s)
     return est_rnd(&r);
 }
 
+static uint8_t est_fijada;                      /* 0.2.22: la siguiente la puso est_viajar (no se rehace) */
+static uint8_t est_pref;                        /* 0.2.22 (Carlos): ALGO, el estilo de las siguientes: 0 al azar */
 static uint8_t est_estilo_de(uint32_t s, uint8_t anterior)
 {
     est_rng r;
+    if (est_pref)                               /* 1 Etérea, 2 Pulso: siempre esa */
+        return est_pref == 2 ? EST_PULSO : EST_ETEREO;
     if (anterior == EST_PULSO)
         return EST_ETEREO;
     est_rng_init(&r, s, 8u);
@@ -109,6 +113,7 @@ static int est_viajar(uint32_t s, uint8_t estilo)
     if (est_esperando)
         return -1;
     hs_ir = -1;
+    est_fijada = 1;
     est_semilla_sig = s;
     est_estilo_sig = estilo;
     esc_generar(s, estilo, EST_INV_A, &est_buf[est_cur ^ 1]);
@@ -168,6 +173,7 @@ static void estela_frame(void)                  /* cada cuadro del hilo principa
     }
     if (en_song_done && est_lista) {
         est_cur ^= 1;
+        est_fijada = 0;
         est_semilla_ant = est_semilla;
         est_semilla = est_semilla_sig;
         est_estilo = est_estilo_sig;

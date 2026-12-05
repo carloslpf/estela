@@ -159,3 +159,7 @@ Compilar (la toolchain y el SDK de JieLi están en la copia de `compilacion/`, f
   12), `amb.c` C_TECLA y `en_tecla(n, vel)`, `en_tk_n`. `ui.c`: toggle_note quitado; `tk_ajustar` (a `pool_abs`),
   `tk_tocar`, `tk_tecla[NKEYS]`, `tk_midi[128]`; las teclas y el MIDI canal 1 tocan. `host.c` `expect teclado`. Test
   `teclado.amb` (en el simulador: `key N down/up`, no `key N 100`).
+- **0.2.22**: `estela_cancion.c` `esc_tonica_de(semilla)` (los dos primeros sorteos de esc_generar; copiado a
+  melodia/src). `ui.c` `cancion_nueva(tonica)`: busca semilla con esa tónica (hasta 400); EDIT mira `ui.keys`.
+  `estela_glue.c` `est_pref` (0 azar, 1 Etérea, 2 Pulso) en `est_estilo_de`; `est_fijada` (la puso est_viajar: no
+  se rehace). `ui.c` `estilo_elegir` en ALGO (set_mode quitado). `host.c` `expect estilo`.

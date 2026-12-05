@@ -1,0 +1,22 @@
+# ESTELA 0.2.22: ALGO elige el estilo de las canciones que vienen: al azar (como siempre), Eterea o Pulso
+wait 2000
+expect estilo 0
+# dos a la derecha: Pulso; con Pulso elegido van seguidas, aunque al azar nunca habria dos Pulso
+turn ALGO 2
+tap EDIT
+wait 8000
+expect estilo 1
+tap EDIT
+wait 8000
+expect estilo 1
+# y la que viene sola al acabar
+wait 420000
+expect estilo 1
+# una a la izquierda: Eterea
+turn ALGO -1
+tap EDIT
+wait 8000
+expect estilo 0
+tap EDIT
+wait 8000
+expect estilo 0

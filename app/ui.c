@@ -324,15 +324,13 @@ static int tk_tocar(int n, int vel)             /* la nota que suena de verdad *
     return m;
 }
 
-static void set_mode(int m)
+static void estilo_elegir(int d)                /* ESTELA 0.2.22 (Carlos): ALGO, el estilo de las canciones que vienen */
 {
-    m = (m % EN_NMODES + EN_NMODES) % EN_NMODES;
-    proj.par[P_MODE] = (int16_t)m;
-    proj.pool = EN_MODE_POOL[m];
-    en_set(P_MODE, m);
-    en_pool(proj.pool);
-    say("MODO", EN_MODE_NAME[m]);
-    mark_dirty();
+    static const char *const NOM[3] = {"AL AZAR", "ETEREO", "PULSO"};
+    est_pref = (uint8_t)((est_pref + 3 + (d > 0 ? 1 : -1)) % 3);
+    if (est_lista && !est_esperando && !est_fijada && !en_song_done)   /* la siguiente ya hecha: otra vez, con el estilo nuevo */
+        est_preparar();
+    say("ESTILO", NOM[est_pref]);
 }
 
 static void set_piece(int i)                    /* the piece playing kept as it is; piece i as it was left */
@@ -535,21 +533,35 @@ static void reg_abrir(void)                     /* ESTELA 0.2.14.1: SAVE (corto)
             ui.reg_sel = (int8_t)(i + 1);
 }
 
-static void cancion_nueva(void)                 /* ESTELA 0.2.19: EDIT, una canción nueva, al azar */
+static const char *const ES_NOTA[12];
+static void caps(char *d, const char *s, int n);
+/* ESTELA 0.2.19: EDIT, una canción nueva, al azar. 0.2.22 (Carlos): con una tecla mantenida, en esa tónica: se busca
+ * una semilla cuya canción la tenga (esc_tonica_de; una de cada 12, de media), así el historial y el Registro, que
+ * guardan la semilla, la vuelven a dar igual. */
+static void cancion_nueva(int tonica)
 {
     uint32_t s;
-    char t[12];
-    if (est_cadena) {                           /* (el simulador: la siguiente de la cadena fija) */
+    int i;
+    char t[16];
+    if (est_cadena && tonica < 0) {             /* (el simulador: la siguiente de la cadena fija) */
         en_next();
         say("SIGUIENTE CANCION", 0);
         return;
     }
-    s = est_semilla_nueva(plat_ms() ^ plat_ticks24() << 5);
-    hex8(s, t);
-    if (est_viajar(s, est_estilo_de(s, est_estilo)) == 0)
-        say("CANCION NUEVA", t);
-    else
+    s = est_semilla_nueva(plat_ms() ^ (est_cadena ? 0u : plat_ticks24() << 5));
+    for (i = 0; tonica >= 0 && i < 400 && esc_tonica_de(s) != tonica; i++)
+        s = s * 0x9E3779B1u + 0x7F4A7C15u;
+    if (est_viajar(s, est_estilo_de(s, est_estilo)) != 0) {
         say("UN MOMENTO", 0);
+        return;
+    }
+    if (tonica >= 0) {
+        caps(t, ES_NOTA[tonica], 8);
+        say("CANCION NUEVA EN", t);
+    } else {
+        hex8(s, t);
+        say("CANCION NUEVA", t);
+    }
 }
 
 static void button(int b)
@@ -571,7 +583,13 @@ static void button(int b)
                 say("ELIGE UN FAVORITO", "PARA PONERLE NOMBRE");
             break;
         }
-        cancion_nueva();
+        {                                       /* 0.2.22: una tecla mantenida: la tónica (la más grave) */
+            int i, tn = -1;
+            for (i = 0; i < NKEYS && tn < 0; i++)
+                if (ui.keys >> i & 1u)
+                    tn = (5 + i) % 12;
+            cancion_nueva(tn);
+        }
         break;
     case B_PLAY:
         sp_tp.playing = !en_playing;
@@ -601,7 +619,7 @@ static void button(int b)
             } else if (b == B_OCTDN) {
                 warn("NO HAY", "ANTERIOR");
             } else {                            /* desde la última, una nueva: como EDIT */
-                cancion_nueva();
+                cancion_nueva(-1);
             }
         }
         break;
@@ -725,7 +743,7 @@ static void input(void)
         ui.turn_t = plat_ms();
     }
     if ((e = plat_enc(EN_ALGO)) != 0) {
-        set_mode(proj.par[P_MODE] + (e > 0 ? 1 : -1));
+        estilo_elegir(e);                        /* ESTELA 0.2.22: ya no el modo (la canción lo pone) */
         ui.turn_t = plat_ms();
     }
     if ((e = plat_enc(EN_PRESET)) != 0) {        /* ESTELA 0.2.8: los favoritos (el Registro), no las piezas */
@@ -1946,7 +1964,7 @@ static int help_lines(int b, const char *l[HELP_LINES])
     case B_SEQ: L("LA SECUENCIA"); L("SECUENCIA, PERCUSION, TONO"); break;
     case B_FX: L("LA ATMOSFERA"); L("ECO, TIEMPO DE ECO,"); L(" REVERB, TAMANO"); break;
     case B_GLO: L("AJUSTES"); L("TONICA, AFINACION,"); L(" SALIDA MIDI, LUCES"); break;
-    case B_EDIT: L("UNA CANCION NUEVA, AL AZAR"); L("EN EL REGISTRO:"); L(" EL NOMBRE DEL FAVORITO"); break;
+    case B_EDIT: L("UNA CANCION NUEVA, AL AZAR"); L("CON UNA TECLA: EN ESA TONICA"); L("EN EL REGISTRO: EL NOMBRE"); break;
     case B_REC: L("CONGELAR: LA CANCION"); L(" SE QUEDA EN SU ACORDE"); L("OTRA VEZ: SIGUE"); break;
     case B_OCTDN: L("LA CANCION ANTERIOR"); L("(LAS ULTIMAS 8)"); L("CON OCT+, 5 S: ACTUALIZAR"); break;
     case B_OCTUP: L("LA SIGUIENTE DEL HISTORIAL"); L(" O, DESDE LA ULTIMA, UNA NUEVA"); L("CON OCT-, 5 S: ACTUALIZAR"); break;

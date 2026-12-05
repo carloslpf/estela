@@ -22,7 +22,8 @@ wait 8000
 expect playing 1
 expect song_pos <400
 wait 15000
-expect pad_level >5
+# (0.2.22: no pad_level: con semillas al azar, alguna canción tiene el pad en silencio a esa altura)
+expect song_pos >40
 expect seed_azar 1
 shot azar.png
 # y la que viene sola al acabar esta, tambien al azar

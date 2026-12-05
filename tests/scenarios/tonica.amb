@@ -1,0 +1,22 @@
+# ESTELA 0.2.22: una tecla mantenida + EDIT: una cancion nueva en esa tonica (P_ROOT, par19); y el historial la
+# devuelve igual (la tonica va en la semilla)
+wait 2000
+# tecla 2 = Sol (key 0 es Fa3)
+key 2 down
+tap EDIT
+key 2 up
+wait 8000
+expect par19 7
+expect seed_azar 1
+# tecla 9 = Re
+key 9 down
+tap EDIT
+key 9 up
+wait 8000
+expect par19 2
+tap OCT-
+wait 8000
+expect par19 7
+tap OCT+
+wait 8000
+expect par19 2

@@ -238,6 +238,7 @@ extern const char *const ESC_NOMBRE_MARCA[MAR_N];
 
 /* Genera la canción entera de la semilla (flujo de azar 0). estilo: EST_ETEREO o EST_PULSO. inversion: A o B. */
 void esc_generar(uint32_t semilla, int estilo, int inversion, esc_cancion *c);
+int esc_tonica_de(uint32_t semilla);            /* ESTELA 0.2.22: la tónica de esa semilla (0 = Do) */
 
 /* Interpretación (flujo 1, al tocar): marca ornamentos (apoyatura, mordente, trino de cadencia) y entradas desde
  * abajo en la melodía. Como mucho 2 ornamentos por frase, nunca en notas cortas. */
