@@ -98,3 +98,7 @@ Compilar (la toolchain y el SDK de JieLi están en la copia de `compilacion/`, f
 - **0.2.9**: Carlos con la 0.2.8.1: favoritos bien. Ensemble: P_DRIFT 0..50 la mezcla (`ens_amt`), 50..100 el
   ancho y la profundidad (`ens_ancho` → `ens_w2` en `estela_cuerdas.c`); nivel compensado; PIECES a 50.
   `tests/escucha/ensemble.amb`.
+- **0.2.10**: Carlos con la 0.2.9: el Ensemble se nota. Contra-arpegio: `estela_cancion.h` `contra_en` y `contra`
+  al final de `esc_arreglo`; `estela_arreglo.c` `gen_contra` (flujo 10) y `esc_nota_arreglo` voz 2 (copiados a
+  `melodia/src`); `estela_arp.c` AR_N 3 (k 2: el contra, canal 9); `amb.c` `notes_off` hasta el canal 9; `host.c`
+  `expect contra`.

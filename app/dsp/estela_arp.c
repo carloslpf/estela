@@ -12,6 +12,8 @@
  *             ligadas), puerta (tipo trance: notas cortas, al 55 %), rodante y eco (suave, mucho eco de cinta).
  *             Pasea despacio por el estéreo. MIDI canal 7.
  *   SECUENCIA la secuencia grave, la misma voz más oscura, en el centro. MIDI canal 8.
+ *   CONTRA    0.2.10: en algunas canciones, un segundo arpegio una octava más bajo que toca en los huecos del primero
+ *             (síncopa); la misma voz, algo más oscura, al otro lado del estéreo. MIDI canal 9.
  *
  * Las notas, sus acentos y sus slides salen de esc_nota_arreglo (el generador): aquí solo se tocan. Como las otras
  * voces de ESTELA: control cada 32 muestras en la flash, bucle de muestras (arp_kernel) en la RAM. El guardián: en
@@ -53,7 +55,7 @@ static void bajo_acorde(const esc_evento_acorde *e)   /* un acorde nuevo de la c
 }
 
 /* ----------------------------------------------------------- arpegio y secuencia --- */
-#define AR_N 2
+#define AR_N 3                                  /* 0 arpegio, 1 secuencia, 2 contra (0.2.10) */
 typedef struct {
     uint8_t estilo, midi_ch, midi_note, sonando, slide;
     int32_t t, gate;                            /* muestras desde la nota; cuándo se suelta */
@@ -78,7 +80,7 @@ static void ar_song_load(void)
         return;
     for (k = 0; k < AR_N; k++) {
         ar_t *a = &ar[k];
-        const esc_patron *pt = k ? &song->arr.seq : &song->arr.arp[0];
+        const esc_patron *pt = k == 1 ? &song->arr.seq : &song->arr.arp[0];   /* (el contra: el estilo del arpegio) */
         a->estilo = pt->estilo;
         a->midi_ch = (uint8_t)(6 + k);
         switch (a->estilo) {
@@ -99,9 +101,14 @@ static void ar_song_load(void)
             a->send_e = 0.7f, a->send_r = 0.35f;
             break;
         }
-        if (k)
+        if (k == 1)
             a->send_e *= 0.4f, a->send_r *= 0.5f;   /* la secuencia grave: más seca */
-        a->pan_w = k ? 0.0f : 0.7f;                /* 0.2.2.1: más abierto (antes 0,45), para separarse de la melodía */
+        if (k == 2)                                 /* 0.2.10: el contra, algo más oscuro y algo más seco */
+            a->base *= 0.7f, a->send_e *= 0.7f;
+        a->pan_w = k == 1 ? 0.0f : 0.7f;           /* 0.2.2.1: más abierto (antes 0,45), para separarse de la melodía */
+        a->pan_ph = k == 2 ? ar[0].pan_ph + 0.5f : a->pan_ph;   /* el contra, al otro lado */
+        if (a->pan_ph >= 1.0f)
+            a->pan_ph -= 1.0f;
     }
 }
 
@@ -119,12 +126,12 @@ static void ar_song_tick(int t)
     for (k = 0; k < AR_N; k++) {
         ar_t *a = &ar[k];
         int vel, dur, slide, n;
-        if (en_shed >= (k ? 2u : 3u))
+        if (en_shed >= (k ? 2u : 3u))               /* (el contra se va con la secuencia) */
             continue;                           /* el guardián */
         n = esc_nota_arreglo(song, k, t, &vel, &dur, &slide);
         if (!n)
             continue;
-        if (!k && n + 12 * par[P_BOCT] >= 24 && n + 12 * par[P_BOCT] <= 100)
+        if (k != 1 && n + 12 * par[P_BOCT] >= 24 && n + 12 * par[P_BOCT] <= 100)
             n += 12 * par[P_BOCT];              /* 0.2.6: Octava del arpegio (ARP) */
         {
             const int ligada = a->slide && a->sonando;    /* la anterior pedía slide: se liga, sin volver a atacar */
@@ -180,7 +187,7 @@ EN_RAM static void arp_kernel(uint32_t n, int k, float g)
     uint32_t j;
     float ph = a->ph, s1 = a->s1, s2 = a->s2, inc = 0.0f, idt = 1.0f, f = 0.0f, a0 = 0.0f, da = 0.0f, pl = 0.0f,
           pr = 0.0f;
-    const float q = a->q, se = a->send_e * (k ? 1.0f : arp_eco), sr = a->send_r;
+    const float q = a->q, se = a->send_e * (k == 1 ? 1.0f : arp_eco), sr = a->send_r;
     for (j = 0; j < n; j++) {
         float x, hp;
         if (!(j & 31u)) {
@@ -240,7 +247,7 @@ static void render_arps(uint32_t n)
             a->fenv *= a->fdec;
             ar_inc[k][sb] = mtof(a->pitch) * (1.0f / EN_SR);
             ar_idt[k][sb] = 1.0f / ar_inc[k][sb];
-            fc = a->base * bri_k * (k ? 1.0f : arp_fk) * fm_exp2f(a->depth * a->fenv + 0.3f * motion * mod[2].v);   /* 0.2.5: Brillo */
+            fc = a->base * bri_k * (k == 1 ? 1.0f : arp_fk) * fm_exp2f(a->depth * a->fenv + 0.3f * motion * mod[2].v);   /* 0.2.5: Brillo */
             ar_f[k][sb] = 2.0f * fm_sin_pi(FM_PI * fm_minf(fc * (1.0f / EN_SR), 0.12f));
             a->pan_ph += 0.05f * (float)len / EN_SR;   /* el arpegio pasea por el estéreo (~20 s la vuelta) */
             if (a->pan_ph >= 1.0f)
@@ -257,6 +264,6 @@ static void render_arps(uint32_t n)
                 break;
             }
         }
-        EN_FAR(arp_kernel)(n, k, (k ? 0.22f * seq_lv : 0.24f * arp_lv) * dens_g);   /* 0.2.6: niveles de ARP y SEQ */   /* bajo la melodía; 0.2.1.1 y 0.2.2.1: más alto, se perdía con ella */
+        EN_FAR(arp_kernel)(n, k, (k == 1 ? 0.22f * seq_lv : k == 2 ? 0.20f * arp_lv : 0.24f * arp_lv) * dens_g);   /* 0.2.6: niveles de ARP y SEQ */   /* bajo la melodía; 0.2.1.1 y 0.2.2.1: más alto, se perdía con ella */
     }
 }

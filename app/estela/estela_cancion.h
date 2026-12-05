@@ -165,7 +165,12 @@ typedef struct {
     uint16_t acentos;                       /* pasos acentuados */
     int nfx;
     esc_fx fx[ESC_MAXFX];
+    /* 0.2.10: un segundo arpegio, una octava más bajo, que toca en los huecos del primero (síncopa); azar propio
+     * (flujo 10), así las canciones sin él no cambian */
+    uint8_t contra_en;                      /* CONTRA_*: dónde suena */
+    esc_patron contra;
 } esc_arreglo;
+enum { CONTRA_NO, CONTRA_ESTRIBILLOS, CONTRA_SIEMPRE };
 
 typedef struct {             /* para comprobar las reglas */
     int notas_ajustadas;     /* notas movidas al reajustar a los acordes reales */
@@ -250,7 +255,7 @@ int esc_capa_activa(const esc_cancion *c, int capa, int t);
 /* Nota del arpegio (voz 0) o de la secuencia grave (voz 1) que empieza en la semicorchea t: devuelve la nota MIDI
  * o 0 si no suena; vel (1-127), dur en semicorcheas, slide (1: ligada a la siguiente). Nunca choca con la melodía
  * (2ª menor, 7ª mayor ni tritono) ni con un retardo del pad. */
-int esc_nota_arreglo(const esc_cancion *c, int voz, int t, int *vel, int *dur, int *slide);
+int esc_nota_arreglo(const esc_cancion *c, int voz, int t, int *vel, int *dur, int *slide);   /* voz 0 arpegio, 1 secuencia, 2 contra (0.2.10) */
 /* Golpes de percusión en la semicorchea t: devuelve cuántos (0-GOLPE_N); golpe[] = GOLPE_*, vel[] 1-127 */
 int esc_golpes(const esc_cancion *c, int t, uint8_t *golpe, uint8_t *vel);
 extern const char *const ESC_NOMBRE_INICIO[INI_N];

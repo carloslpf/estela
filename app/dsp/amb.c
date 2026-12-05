@@ -1323,7 +1323,7 @@ static void regrow(void)                        /* a new piece: fresh loops, hom
 static void notes_off(void)
 {
     int i;
-    for (i = 0; i < 8; i++)                     /* ESTELA: 5 y 6 la melodía, 7 y 8 arpegio y secuencia */
+    for (i = 0; i < 9; i++)                     /* ESTELA: 5 y 6 la melodía, 7 y 8 arpegio y secuencia, 9 el contra */
         en_midi_out(0xB0 | (uint32_t)i, 123, 0);
     en_midi_out(0xB9, 123, 0);
 }

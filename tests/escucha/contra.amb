@@ -1,0 +1,7 @@
+# ESTELA 0.2.10: la cancion 2 (48DAB3E2, Pulso, arpegio rodante) lleva contra-arpegio en toda la cancion: 90 s
+wait 300
+tap EDIT
+wait 1500
+wav contra.wav
+wait 90000
+wavstop

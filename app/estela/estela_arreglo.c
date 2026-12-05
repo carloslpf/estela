@@ -277,6 +277,23 @@ int esc_nota_arreglo(const esc_cancion *c, int voz, int t, int *vel, int *dur, i
     const esc_evento_acorde *e;
     int s, i, compas, n, eco = 0, k, oct, tono;
     static const int ALT[3] = {0, 2, 3};
+    if (voz == 2) {                                     /* 0.2.10: el contra-arpegio */
+        if (c->arr.contra_en == CONTRA_NO || !esc_capa_activa(c, CAPA_ARP, t)) return 0;
+        s = seccion_de(c, t);
+        if (c->arr.contra_en == CONTRA_ESTRIBILLOS && c->sec[s].tipo != SEC_ESTRIBILLO) return 0;
+        ps = &c->arr.contra.p[((t % 16) + 16) % 16];
+        if (!ps->on) return 0;
+        *dur = 1;
+        *slide = 0;
+        e = esc_acorde_en(c, t);
+        n = nota_paso(c, &c->arr.contra, e, 0, ps->tono, -1, t, 1);
+        for (k = 0; k < 3 && n < 0; k++)
+            if (ALT[k] != ps->tono) n = nota_paso(c, &c->arr.contra, e, 0, ALT[k], -1, t, 1);
+        if (n < 0) return 0;
+        *vel = ps->acento ? 86 : 66;
+        if (mel_en(c, t)) *vel -= 2;
+        return n;
+    }
     if (!esc_capa_activa(c, voz ? CAPA_SEQ : CAPA_ARP, t)) return 0;
     s = seccion_de(c, t);
     pt = voz ? &c->arr.seq : &c->arr.arp[c->sec[s].tipo == SEC_ESTRIBILLO];
@@ -416,6 +433,51 @@ static void capa(esc_arreglo *a, int s, int cp, int desde, int hasta)
     a->hasta[s][cp] = (int8_t)hasta;
 }
 
+
+/* 0.2.10: el contra-arpegio. En algunas canciones (con arpegio ácido, de puerta o rodante: el de eco ya tiene sus
+ * repeticiones), un segundo arpegio una octava por debajo que toca a contratiempo: un ritmo euclidiano de 3 a 6
+ * golpes, girado a donde menos pisa los golpes del primero y los tiempos fuertes. Tonos de raíz, 5ª y octava.
+ * Azar propio (flujo 10): no cambia nada del resto de la canción. */
+static void gen_contra(esc_cancion *c)
+{
+    est_rng r;
+    esc_arreglo *a = &c->arr;
+    const esc_patron *p1 = &a->arp[0];
+    int k, rot, mejor = -1, mejor_c = 1000, i, etereo = c->estilo == EST_ETEREO;
+    static const float W[4] = {0.45f, 0.0f, 0.35f, 0.20f};
+    est_rng_init(&r, c->semilla, 10);
+    {                                            /* (sin string.h en el aparato) */
+        unsigned char *z = (unsigned char *)&a->contra;
+        for (i = 0; i < (int)sizeof a->contra; i++)
+            z[i] = 0;
+    }
+    a->contra_en = CONTRA_NO;
+    if (p1->estilo == ARP_NO || p1->estilo == ARP_ECO)
+        return;
+    if (est_frand(&r) >= (etereo ? 0.35f : 0.5f))
+        return;
+    a->contra_en = (uint8_t)(est_frand(&r) < 0.5f ? CONTRA_ESTRIBILLOS : CONTRA_SIEMPRE);
+    k = 3 + est_irand(&r, 4);
+    for (rot = 0; rot < 16; rot++) {             /* el giro que menos pisa: golpes del primero y tiempos */
+        int coste = 0;
+        for (i = 0; i < 16; i++)
+            if (euclides(k, 16, rot, i))
+                coste += 2 * (p1->p[i].on != 0) + (i % 4 == 0) * 3 + (i % 2 == 0);
+        coste = coste * 16 + est_irand(&r, 16); /* (a igual coste, al azar) */
+        if (coste < mejor_c)
+            mejor_c = coste, mejor = rot;
+    }
+    a->contra.estilo = p1->estilo;
+    a->contra.base = p1->base;
+    for (i = 0; i < 16; i++) {
+        int on = euclides(k, 16, mejor, i);
+        paso(&a->contra.p[i], on, on ? est_pick(&r, W, 4) : 0, -1, 0, 1);
+    }
+    for (i = 0; i < 16 && !a->contra.p[i].on; i++) {}
+    if (i < 16)
+        a->contra.p[i].acento = 1;
+}
+
 void esc_arreglar(esc_cancion *c)
 {
     est_rng r;
@@ -436,6 +498,7 @@ void esc_arreglar(esc_cancion *c)
         gen_patron(&r, est_pick(&r, etereo ? WE : WP, ARP_N), 0, &a->arp[0]);
         variar_patron(&r, &a->arp[0], &a->arp[1]);
     }
+    gen_contra(c);                                      /* 0.2.10 (flujo 10) */
     if (hay_seq) {
         static const float WE[ARP_N] = {0, 0, 0.3f, 0, 0.7f};
         static const float WP[ARP_N] = {0, 0.5f, 0.5f, 0, 0};

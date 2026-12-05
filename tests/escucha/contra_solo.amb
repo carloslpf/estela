@@ -1,0 +1,11 @@
+# lo mismo, solo los dos arpegios y la melodia (pad, bajo, secuencia y percusion a 0)
+wait 300
+tap EDIT
+par 0 0
+par 2 0
+par 3 0
+par 7 0
+wait 1500
+wav contra_solo.wav
+wait 90000
+wavstop
