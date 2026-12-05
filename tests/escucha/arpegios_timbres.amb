@@ -1,0 +1,42 @@
+# ESTELA 0.2.28: la cancion 16 de la cadena, solo la secuencia grave (BERLIN, 15 contra 16) y el arpegio medio
+# (sierra), 30 s: la secuencia se desfasa del arpegio y vuelve a encontrarse cada 15 compases.
+# (Los seis timbres se escuchan con arptb N, un simulador por timbre: ver PRUEBAS.md, 0.2.28.)
+wait 300
+par 0 0
+par 2 0
+par 7 0
+par 28 0
+tap EDIT
+wait 1500
+tap EDIT
+wait 1500
+tap EDIT
+wait 1500
+tap EDIT
+wait 1500
+tap EDIT
+wait 1500
+tap EDIT
+wait 1500
+tap EDIT
+wait 1500
+tap EDIT
+wait 1500
+tap EDIT
+wait 1500
+tap EDIT
+wait 1500
+tap EDIT
+wait 1500
+tap EDIT
+wait 1500
+tap EDIT
+wait 1500
+tap EDIT
+wait 1500
+tap EDIT
+wait 1500
+wait 45000
+wav s15.wav
+wait 30000
+wavstop

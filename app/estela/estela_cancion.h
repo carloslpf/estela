@@ -173,6 +173,9 @@ typedef struct {
      * medio-final (estrofas, estribillos y puente a partir del 40 % de la canción) */
     uint8_t alto_en;
     esc_patron alto;
+    /* 0.2.28 (ESTUDIO_sonidos_arpegios.md): en algunas canciones la secuencia grave repite cada 15 pasos contra los 16
+     * del arpegio: se desfasan y vuelven a encontrarse cada 15 compases (azar propio, flujo 11) */
+    uint8_t seq15;
 } esc_arreglo;
 enum { CONTRA_NO, CONTRA_ESTRIBILLOS, CONTRA_SIEMPRE };
 

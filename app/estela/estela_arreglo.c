@@ -353,12 +353,15 @@ int esc_nota_arreglo(const esc_cancion *c, int voz, int t, int *vel, int *dur, i
     s = seccion_de(c, t);
     pt = voz ? &c->arr.seq : &c->arr.arp[c->sec[s].tipo == SEC_ESTRIBILLO];
     if (pt->estilo == ARP_NO) return 0;
-    i = ((t % 16) + 16) % 16;
+    {
+        const int largo = voz && c->arr.seq15 ? 15 : 16;   /* 0.2.28: la secuencia, cada 15 pasos desde la sección */
+        i = largo == 15 ? (t - c->sec[s].ini) % 15 : ((t % 16) + 16) % 16;
+    }
     compas = (t - c->sec[s].ini) / 16;
     ps = &pt->p[i];
     /* cada 4 compases, el último tiempo repite el anterior una octava arriba (variación de relleno) */
     oct = ps->oct;
-    if (compas % 4 == 3 && i >= 12 && pt->estilo != ARP_ECO) {
+    if (compas % 4 == 3 && i >= 12 && pt->estilo != ARP_ECO && !(voz && c->arr.seq15)) {
         ps = &pt->p[i - 4];
         if (!voz) oct = ps->oct + 1 > 1 ? 1 : ps->oct + 1;
     }
@@ -366,7 +369,7 @@ int esc_nota_arreglo(const esc_cancion *c, int voz, int t, int *vel, int *dur, i
         if (pt->estilo != ARP_ECO) return 0;
         /* eco de cinta: la nota de hace una corchea con puntillo (6 pasos), o de hace dos (12), más baja */
         for (k = 1; k <= 2 && !eco; k++) {
-            int j = ((i - 6 * k) % 16 + 16) % 16;
+            int j = voz && c->arr.seq15 ? ((i - 6 * k) % 15 + 15) % 15 : ((i - 6 * k) % 16 + 16) % 16;
             if (pt->p[j].on && !(i % 2) && esc_capa_activa(c, voz ? CAPA_SEQ : CAPA_ARP, t - 6 * k)) {
                 ps = &pt->p[j];
                 oct = ps->oct;
@@ -594,6 +597,12 @@ void esc_arreglar(esc_cancion *c)
         static const float WE[ARP_N] = {0, 0, 0.3f, 0, 0.7f};
         static const float WP[ARP_N] = {0, 0.5f, 0.5f, 0, 0};
         gen_patron(&r, est_pick(&r, etereo ? WE : WP, ARP_N), 1, &a->seq);
+    }
+    a->seq15 = 0;                                       /* 0.2.28: 15 contra 16 (flujo 11: no cambia nada más) */
+    if (hay_seq) {
+        est_rng r15;
+        est_rng_init(&r15, c->semilla, 11);
+        a->seq15 = (uint8_t)(est_frand(&r15) < 0.3f);
     }
     a->perc = PERC_NO;                                  /* §5: nunca en Etéreo */
     if (!etereo && est_frand(&r) < 0.85f) {

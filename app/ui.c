@@ -1105,7 +1105,7 @@ static void draw_header(void)
                     ton[q++] = *b++;
             }
             ton[q] = 0;
-        } else if (ui.view == V_BELLS) {
+        } else if (ui.view == V_BELLS) {        /* (0.2.28: los timbres, abajo: aquí no caben) */
             const char *a = ARP_CORTO[arp_patron(&est_buf[est_cur])->estilo % ARP_N];
             int q = 0;
             while (a[q])
@@ -1842,11 +1842,40 @@ static void draw_radar(void)
         acorde_es(nm);
         text_c(RD_CX, RD_CY - 4, &FONT_XS, nm, en_frozen ? K_FROST : K_TEXT);
     }
-    {
+    {   /* 0.2.28: con la manera de tocar, el timbre (el del arpegio elegido con SELECT, si toca en esta canción; el de
+         * la secuencia, y 15/16 si se desfasa) */
+        static const char *const TB[6] = {"sierra", "berlin", "burbuja", "pulso", "organo", "metal"};
+        static const uint8_t VOZ[ARPV_N] = {2, 0, 3};   /* grave (el contra), medio, alto */
+        const esc_arreglo *arr = &c->arr;
+        const int sel = ui.arp_sel % ARPV_N,
+                  toca = ap->estilo != ARP_NO && (sel == 1 || (sel == 0 ? arr->contra_en != CONTRA_NO : arr->alto_en));
+        char t[32], *p = t;
+        const char *a = ARP_CORTO[ap->estilo % ARP_N];
         int32_t x = cv_text(6, 128, &FONT_XS, "ARP", ap->estilo != ARP_NO ? K_ARP : K_LINE);
-        cv_text(x + 4, 128, &FONT_XS, ARP_CORTO[ap->estilo % ARP_N], K_DIM);
-        x = 234 - text_w(&FONT_XS, ARP_CORTO[sq->estilo % ARP_N]);
-        cv_text(x, 128, &FONT_XS, ARP_CORTO[sq->estilo % ARP_N], K_DIM);
+        while (*a)
+            *p++ = *a++;
+        if (toca) {
+            *p++ = ' ';
+            for (a = TB[en_ar_tb[VOZ[sel]] % 6u]; *a;)
+                *p++ = *a++;
+        }
+        *p = 0;
+        cv_text(x + 4, 128, &FONT_XS, t, K_DIM);
+        p = t;
+        a = ARP_CORTO[sq->estilo % ARP_N];
+        while (*a)
+            *p++ = *a++;
+        if (sq->estilo != ARP_NO) {
+            *p++ = ' ';
+            for (a = TB[en_ar_tb[1] % 6u]; *a;)
+                *p++ = *a++;
+            if (arr->seq15)
+                for (a = " 15/16"; *a;)
+                    *p++ = *a++;
+        }
+        *p = 0;
+        x = 234 - text_w(&FONT_XS, t);
+        cv_text(x, 128, &FONT_XS, t, K_DIM);
         cv_text(x - 4 - text_w(&FONT_XS, "SEQ"), 128, &FONT_XS, "SEQ", sq->estilo != ARP_NO ? K_SEQ : K_LINE);
     }
 }

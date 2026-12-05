@@ -37,6 +37,10 @@ int app_expect(const char *what, int *got)
         g = (int)(est_semilla & 0xFFFFu);
     else if (!strcmp(what, "estilo"))            /* ESTELA 0.2.22: el estilo de la que suena (EST_*) */
         g = est_estilo;
+    else if (!strncmp(what, "arp_tb", 6))        /* ESTELA 0.2.28: arp_tbN, el timbre de la voz N (0 medio, 1 secuencia, 2 grave, 3 alto) */
+        g = en_ar_tb[atoi(what + 6) & 3];
+    else if (!strcmp(what, "seq15"))             /* ESTELA 0.2.28: la secuencia, 15 contra 16 */
+        g = est_buf[est_cur].arr.seq15;
     else if (!strcmp(what, "mel_color"))         /* ESTELA 0.2.27: el sonido de la melodía (VC_*) */
         g = en_mel_color;
     else if (!strcmp(what, "teclado"))           /* ESTELA 0.2.21: las voces del teclado que suenan */
@@ -97,6 +101,11 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
     }
     if (!strcmp(cmd, "load")) {                  /* ESTELA: load N, la carga del audio leída como N % (el guardián) */
         est_carga_host = (uint32_t)atoi(a);
+        return 1;
+    }
+    if (!strcmp(cmd, "arptb")) {                /* ESTELA 0.2.28: arptb N, el timbre de los arpegios fijo desde la canción
+                                                 * siguiente (1 sierra ... 6 metal; 0 el de la canción) */
+        en_ar_tb_fijo = (uint8_t)atoi(a);
         return 1;
     }
     if (!strcmp(cmd, "storev3")) {

@@ -19,7 +19,13 @@
  *
  * Las notas, sus acentos y sus slides salen de esc_nota_arreglo (el generador): aquí solo se tocan. Como las otras
  * voces de ESTELA: control cada 32 muestras en la flash, bucle de muestras (arp_kernel) en la RAM. El guardián: en
- * el paso 2 la secuencia grave no empieza notas; en el 3, tampoco el arpegio. */
+ * el paso 2 la secuencia grave no empieza notas; en el 3, tampoco el arpegio.
+ *
+ * 0.2.28 (Carlos; ESTUDIO_sonidos_arpegios.md): el timbre, aparte de la manera de tocar. Cada canción sortea uno para
+ * cada voz (de la semilla, sin tocar ningún azar): SIERRA (la de siempre), BERLIN (filtro de 4 polos con un viaje lento
+ * del corte a lo largo de minutos; solo la secuencia y el grave), BURBUJA (casi silbando, y cada nota abre el filtro a
+ * su manera), PULSO (pulso que se estrecha y ensancha despacio), ORGANO (cuadrada con su octava, por un phaser que gira)
+ * y METAL (un oscilador sincronizado que barre en cada nota; el medio y el alto). Y la manera eco, más pellizcada. */
 
 /* ------------------------------------------------------------------ el bajo --- */
 static int bajo_prev = 43, bajo_pedal = -1;
@@ -69,7 +75,16 @@ typedef struct {
     float ph, s1, s2;
     float pan_ph, pan_w;                        /* paseo por el estéreo */
     float send_e, send_r;
+    uint8_t tb;                                 /* 0.2.28: el timbre (TB_*) */
+    float ph2, s3, s4, ap[4], apfb;             /* 0.2.28: el segundo oscilador, el 4 polos, el phaser */
 } ar_t;
+enum { TB_SIERRA, TB_BERLIN, TB_BURBUJA, TB_PULSO, TB_ORGANO, TB_METAL, TB_N };
+volatile uint8_t en_ar_tb[AR_N];                /* 0.2.28: para la pantalla */
+volatile uint8_t en_ar_tb_fijo;                 /* 0.2.28: 1-6 fija el timbre (solo el simulador lo usa) */
+static float ar_x[AR_N][STR_SB];                /* 0.2.28: lo del timbre, cada 32: ancho del pulso, relación del metal,
+                                                 * coeficiente del phaser */
+static float ar_viaje, ar_viaje_r = 1.0f / 90.0f;   /* 0.2.28: el viaje lento del filtro de BERLIN (una vuelta, 60-150 s) */
+static float ar_lfo;                            /* 0.2.28: el phaser del órgano y el pulso, un LFO para todos */
 static ar_t ar[AR_N];
 /* 0.2.11 (idea de Carlos): el estéreo de los arpegios, según la canción. 0.2.13 (Carlos): ya no hay modo fijo; la
  * canción elige, mitad y mitad, entre:
@@ -126,6 +141,37 @@ static void ar_song_load(void)
         if (k == 3)                                 /* 0.2.12: el alto, más brillante (0.2.12.1: el filtro sigue a sus */
             a->base *= 3.0f, a->send_e *= 1.2f;     /* notas, una octava arriba: antes las tapaba, 16 dB por debajo) */
         a->pan_w = k == 1 ? 0.0f : k == 3 ? 0.7f : 0.85f;   /* 0.2.2.1: más abierto; 0.2.13: arpegio y contra, 0,85 */
+        if (a->estilo == ARP_ECO)               /* 0.2.28: el pellizco de eco: corto, el filtro se cierra de golpe */
+            a->base *= 0.55f, a->depth = 2.6f, a->fdec = 0.94f, a->send_e = k == 1 ? 0.3f : 0.75f;
+    }
+    {   /* 0.2.28: el timbre de cada voz (de 100; de la semilla, sin tocar ningún azar). k: 0 medio, 1 secuencia,
+         * 2 grave (el contra), 3 alto */
+        static const uint8_t W[AR_N][TB_N] = {
+            {30, 0, 15, 20, 20, 15},            /* medio */
+            {15, 60, 10, 15, 0, 0},             /* secuencia: BERLIN por defecto */
+            {20, 35, 20, 25, 0, 0},             /* grave */
+            {25, 0, 0, 15, 30, 30},             /* alto */
+        };
+        uint32_t h = song->semilla * 0x2545F491u + 0x6C8E9CF5u;
+        for (k = 0; k < AR_N; k++) {
+            uint32_t u, c = 0;
+            h ^= h >> 15;
+            h *= 0x2C1B3C6Du;
+            h ^= h >> 12;
+            u = (h >> 8) % 100u;
+            while (c < TB_N - 1 && u >= W[k][c])
+                u -= W[k][c++];
+            if (en_ar_tb_fijo && !((k == 0 || k == 3) && en_ar_tb_fijo - 1 == TB_BERLIN) &&
+                !((k == 1 || k == 2) && (en_ar_tb_fijo - 1 == TB_METAL || en_ar_tb_fijo - 1 == TB_ORGANO)))
+                c = en_ar_tb_fijo - 1u;         /* (el simulador: para escucharlos) */
+            ar[k].tb = (uint8_t)c;
+            ar[k].s3 = ar[k].s4 = ar[k].apfb = 0.0f;
+            for (u = 0; u < 4; u++)
+                ar[k].ap[u] = 0.0f;
+            en_ar_tb[k] = (uint8_t)c;
+        }
+        ar_viaje = 0.75f;                       /* el viaje empieza en lo más cerrado y se abre */
+        ar_viaje_r = 1.0f / (60.0f + 90.0f * (float)(h >> 24) * (1.0f / 255.0f));
     }
     {   /* 0.2.11: cómo se colocan los arpegios en esta canción (de la semilla, sin tocar el azar de nadie) */
         uint32_t h = song->semilla * 0x9E3779B9u;
@@ -185,6 +231,12 @@ static void ar_song_tick(int t)
             a->acc = vel >= 90 ? 1.0f : 0.0f;
             if (!ligada || a->acc > 0.0f)
                 a->fenv = 1.0f + 0.6f * a->acc;
+            if (a->tb == TB_BURBUJA) {          /* 0.2.28: cada nota burbujea a su manera (el azar de la percusión */
+                uint32_t z = (uint32_t)t * 0x9E3779B9u ^ (uint32_t)k << 28 ^ song->semilla;   /* no: un hash) */
+                z ^= z >> 15, z *= 0x85EBCA6Bu, z ^= z >> 13;
+                a->fenv = 0.4f + 1.3f * (float)(z >> 24) * (1.0f / 255.0f) + 0.4f * a->acc;
+                slide = 0;
+            }
             a->t = 0;
             a->gate = a->estilo == ARP_PUERTA ? (int32_t)((float)dur * step_len * 0.55f)
                       : slide                 ? (int32_t)((float)dur * step_len) + (int32_t)(0.003f * EN_SR)
@@ -222,8 +274,11 @@ EN_RAM static void arp_kernel(uint32_t n, int k, float g)
     ar_t *a = &ar[k];
     uint32_t j;
     float ph = a->ph, s1 = a->s1, s2 = a->s2, inc = 0.0f, idt = 1.0f, f = 0.0f, a0 = 0.0f, da = 0.0f, pl = 0.0f,
-          pr = 0.0f;
-    const float q = a->q, se = a->send_e * (k == 1 ? seq_eco : arp_eco), sr = a->send_r;   /* 0.2.15: Eco de la secuencia */
+          pr = 0.0f, xx = 0.0f, ph2 = a->ph2, s3 = a->s3, s4 = a->s4;
+    const uint8_t tb = a->tb;
+    static const float TBG[TB_N] = {1.0f, 1.12f, 0.56f, 0.92f, 1.05f, 1.0f};   /* 0.2.28: igualados en el simulador */
+    g *= TBG[tb < TB_N ? tb : 0];
+    const float q = a->tb == TB_BURBUJA ? 0.11f : a->q, se = a->send_e * (k == 1 ? seq_eco : arp_eco), sr = a->send_r;   /* 0.2.15: Eco de la secuencia */
     const int hb = k == 0 ? 0 : k == 2 ? 1 : 2;
     const int haas = k != 1 && (k == 3 ? ar_alto_modo : ar_pan_modo) == PAN_RETARDO;
     /* la copia, al otro lado: el arpegio está a la derecha, el contra a la izquierda, el alto donde diga la semilla */
@@ -238,15 +293,54 @@ EN_RAM static void arp_kernel(uint32_t n, int k, float g)
             uint32_t sb = j >> 5;
             inc = ar_inc[k][sb], idt = ar_idt[k][sb], f = ar_f[k][sb], pl = ar_pl[k][sb], pr = ar_pr[k][sb];
             a0 = ar_amp[k][sb], da = (ar_amp[k][sb + 1] - a0) * (1.0f / 32.0f);
+            xx = ar_x[k][sb];
         }
-        x = blep_saw_i(ph, inc, idt);
+        if (tb == TB_PULSO || tb == TB_ORGANO) {   /* 0.2.28: pulso de dos sierras (sin continua); el órgano, cuadrada */
+            float p2 = ph + (tb == TB_PULSO ? xx : 0.5f);   /* y su octava */
+            if (p2 >= 1.0f)
+                p2 -= 1.0f;
+            x = 0.75f * (blep_saw_i(ph, inc, idt) - blep_saw_i(p2, inc, idt));
+            if (tb == TB_ORGANO) {
+                x = 0.6f * x + 0.45f * sine(ph2);
+                ph2 += inc + inc;
+                if (ph2 >= 1.0f)
+                    ph2 -= 1.0f;
+            }
+        } else if (tb == TB_METAL) {            /* 0.2.28: el esclavo, sincronizado al maestro, xx veces más rápido */
+            x = 0.5f * blep_saw_i(ph, inc, idt) + 0.6f * (2.0f * ph2 - 1.0f);
+            ph2 += inc * xx;
+            if (ph2 >= 1.0f)
+                ph2 -= 1.0f;
+        } else
+            x = blep_saw_i(ph, inc, idt);
         ph += inc;
-        if (ph >= 1.0f)
+        if (ph >= 1.0f) {
             ph -= 1.0f;
+            if (tb == TB_METAL)
+                ph2 = ph * xx;                  /* la sincronía */
+        }
+        if (tb == TB_BERLIN) {                  /* 0.2.28: 4 polos: un SVF sin resonancia y luego el resonante */
+            s4 += f * s3;
+            hp = x - s4 - 1.4f * s3;
+            s3 += f * hp;
+            x = s4;
+        }
         s2 += f * s1;                           /* SVF (Chamberlin): paso bajo resonante */
         hp = x - s2 - q * s1;
         s1 += f * hp;
-        x = s2 * a0 * g;
+        x = s2;
+        if (tb == TB_ORGANO) {                  /* 0.2.28: el phaser */
+            float y = x + 0.45f * a->apfb;
+            int m;
+            for (m = 0; m < 4; m++) {
+                float o = xx * y + a->ap[m];
+                a->ap[m] = y - xx * o;
+                y = o;
+            }
+            a->apfb = y;
+            x = 0.5f * (x + y);
+        }
+        x *= a0 * g;
         a0 += da;
         mixl[j] += x * pl;
         mixr[j] += x * pr;
@@ -264,8 +358,17 @@ EN_RAM static void arp_kernel(uint32_t n, int k, float g)
     if (haas)
         ar_hw[hb] = hw;
     a->ph = ph;
+    a->ph2 = ph2;
     a->s1 = en_flush(s1);
     a->s2 = en_flush(s2);
+    a->s3 = en_flush(s3);
+    a->s4 = en_flush(s4);
+    if (tb == TB_ORGANO) {
+        int m;
+        a->apfb = en_flush(a->apfb);
+        for (m = 0; m < 4; m++)
+            a->ap[m] = en_flush(a->ap[m]);
+    }
 }
 
 static void render_arps(uint32_t n)
@@ -273,7 +376,19 @@ static void render_arps(uint32_t n)
     uint32_t sb, nsb = (n + 31u) >> 5;
     int k;
     const float up = k32(0.002f), dn = k32(0.03f), pan0 = ar_pan;
+    float org_a, pwm;
     ar_pan += 0.05f * (float)n / EN_SR;         /* 0.2.11: un solo paseo para los dos (en espejo), aunque uno calle */
+    ar_viaje += ar_viaje_r * (float)n / EN_SR;  /* 0.2.28: el viaje de BERLIN */
+    if (ar_viaje >= 1.0f)
+        ar_viaje -= 1.0f;
+    ar_lfo += 0.13f * (float)n / EN_SR;         /* 0.2.28: el phaser del órgano y el ancho del pulso */
+    if (ar_lfo >= 1.0f)
+        ar_lfo -= 1.0f;
+    {
+        const float fc = 350.0f * fm_exp2f(3.0f * (0.5f + 0.5f * sine(ar_lfo))), t = fm_tanf(FM_PI * fc * (1.0f / EN_SR));
+        org_a = (t - 1.0f) / (t + 1.0f);
+        pwm = 0.5f - 0.38f * (0.5f + 0.5f * sine(ar_lfo * 2.0f + 0.25f));
+    }
     if (ar_pan >= 1.0f)
         ar_pan -= 1.0f;
     for (k = 0; k < AR_N; k++) {
@@ -305,6 +420,27 @@ static void render_arps(uint32_t n)
             ar_inc[k][sb] = mtof(a->pitch) * (1.0f / EN_SR);
             ar_idt[k][sb] = 1.0f / ar_inc[k][sb];
             fc = a->base * bri_k * (k == 1 ? seq_fk : arp_fk) * fm_exp2f(a->depth * a->fenv + 0.3f * motion * mod[2].v);   /* 0.2.5: Brillo */
+            switch (a->tb) {                    /* 0.2.28 */
+            case TB_BERLIN:                     /* el viaje: de una octava por debajo a una por encima, despacio */
+                fc *= 1.3f * fm_exp2f(1.1f * sine(ar_viaje));
+                break;
+            case TB_BURBUJA:
+                fc *= 0.8f;
+                break;
+            case TB_PULSO:
+                ar_x[k][sb] = pwm;
+                break;
+            case TB_ORGANO:
+                ar_x[k][sb] = org_a;
+                fc *= 1.4f;
+                break;
+            case TB_METAL:                      /* barre de ~3 veces a ~1,2 con la envolvente del filtro */
+                ar_x[k][sb] = 1.2f + 1.9f * fm_minf(a->fenv, 1.0f);
+                fc *= 1.6f;
+                break;
+            default:
+                ar_x[k][sb] = 0.5f;
+            }
             ar_f[k][sb] = 2.0f * fm_sin_pi(FM_PI * fm_minf(fc * (1.0f / EN_SR), 0.12f));
             if (k == 1)                         /* la secuencia, en el centro */
                 pn = 0.0f;

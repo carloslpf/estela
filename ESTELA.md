@@ -177,3 +177,8 @@ Compilar (la toolchain y el SDK de JieLi están en la copia de `compilacion/`, f
   la voz (`ap[4]`, `vz_pa`), formantes del coro (VZ_F1/F2), wow común (`vz_wow`, `vz_wow2`), deriva del synthi.
   Proyecto formato 8 (`from_v7`); host `storev7`, `expect mel_color`; test `melodia.amb`. Mezcla, canal Melodía:
   mando 1 = Sonido. La cabecera de Mezcla entra en la firma (`en_cc_*`, `en_mel_color`).
+- **0.2.28**: `estela_arp.c` `tb` por voz (TB_SIERRA, BERLIN, BURBUJA, PULSO, ORGANO, METAL) con pesos por voz y hash de
+  la semilla; `ar_x` por trozo (ancho del pulso, relación del metal, coeficiente del phaser); 4 polos `s3/s4`; viaje
+  `ar_viaje`; LFO común `ar_lfo`; ganancias TBG. ARP_ECO más pellizcado. Generador: `esc_arreglo.seq15` (flujo 11),
+  la secuencia con `(t - sec.ini) % 15`. `en_ar_tb[]`, host `arptb N`, `expect arp_tbN`, `expect seq15`; test
+  `arpegios.amb`. Página Arpegios: timbres abajo (`draw_radar`).
