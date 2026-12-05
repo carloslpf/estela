@@ -92,3 +92,6 @@ Compilar (la toolchain y el SDK de JieLi están en la copia de `compilacion/`, f
   `est_semilla_nueva`; `ui.c` V_REG, `reg_guardar` (SAVE mantenido, en lugar de la receta), `reg_viajar` (SEL),
   `reg_borrar` (SEL mantenido), PRESETS recorre el Registro (ya no las piezas), `draw_registro`. Tests: `registro.amb`
   nuevo; `help.amb` y `migrate.amb` al día.
+- **0.2.8.1**: Carlos con la 0.2.8: de cinco favoritos, dos guardados. La tarjeta de ayuda de SAVE salía a 0,9 s y
+  el favorito a 1,5 s: soltar entre medias no guardaba. `ui.c`: FAV_HOLD 1 s y SAVE sin tarjeta.
+  `tests/scenarios/favoritos.amb`.

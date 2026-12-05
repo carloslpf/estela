@@ -30,7 +30,7 @@ wait 1500
 press SAVE
 wait 1000
 shot help_save.png
-wait 700
+wait 100
 release SAVE
 wait 200
 expect par0 2

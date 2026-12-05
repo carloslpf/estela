@@ -463,6 +463,7 @@ static void midi_in(void)
  * its press, and SEL has no job here: neither has a card. */
 #define HELP_HOLD 900u
 #define RESET_HOLD 1500u
+#define FAV_HOLD 1000u                          /* ESTELA 0.2.8.1: SAVE mantenido 1 s: al Registro (sin tarjeta) */
 static void help_tick(uint32_t btn, uint32_t keys)
 {
     uint32_t now = plat_ms();
@@ -476,7 +477,7 @@ static void help_tick(uint32_t btn, uint32_t keys)
     if (!btn || (btn & (btn - 1u)) || keys)
         return;
     for (i = 0; i < NB; i++)
-        if (btn == 1u << i && i != B_PLAY && i != B_SEL && !(ui.btn_used & btn) && now - ui.down_t[i] >= HELP_HOLD &&
+        if (btn == 1u << i && i != B_PLAY && i != B_SEL && i != B_SAVE && !(ui.btn_used & btn) && now - ui.down_t[i] >= HELP_HOLD &&
             (int32_t)(ui.turn_t - ui.down_t[i]) <= 0) {
             ui.help = (uint8_t)(i + 1);
             ui.btn_used |= btn;                  /* its release now does nothing */
@@ -555,7 +556,7 @@ static void input(void)
     }
     if (!(btn >> B_SEL & 1u))
         ui.reg_hecho = 0;
-    if ((btn >> B_SAVE & 1u) && !ui.reset_done && plat_ms() - ui.down_t[B_SAVE] > RESET_HOLD) {
+    if ((btn >> B_SAVE & 1u) && !ui.reset_done && plat_ms() - ui.down_t[B_SAVE] > FAV_HOLD) {
         ui.reset_done = 1;                     /* ESTELA 0.2.8: mantenido: la canción que suena, al Registro */
         ui.btn_used |= 1u << B_SAVE;
         ui.help = 0;

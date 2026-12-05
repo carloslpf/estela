@@ -1,0 +1,42 @@
+# ESTELA 0.2.8.1: SAVE mantenido 1,2 s guarda; 0,6 s no; cinco seguidas con EDIT
+wait 300
+press SAVE
+wait 600
+release SAVE
+wait 200
+expect nfav 0
+press SAVE
+wait 1200
+release SAVE
+wait 200
+expect nfav 1
+tap EDIT
+wait 3000
+press SAVE
+wait 1200
+release SAVE
+wait 200
+expect nfav 2
+tap EDIT
+wait 3000
+press SAVE
+wait 1200
+release SAVE
+wait 200
+expect nfav 3
+tap EDIT
+wait 3000
+press SAVE
+wait 1200
+release SAVE
+wait 200
+expect nfav 4
+tap EDIT
+wait 3000
+press SAVE
+wait 1200
+release SAVE
+wait 200
+expect nfav 5
+tap EDIT
+wait 3000
