@@ -345,6 +345,7 @@ volatile uint8_t en_song_done, en_song_sec;
 volatile int16_t en_song_pos, en_song_len;
 static const esc_cancion *volatile song_next;
 static int song_t, song_e;
+static uint8_t song_pad;                        /* 0.2.0: el pad suena en este momento de la canción */
 static const esc_evento_acorde *song_ev;
 void en_song(const esc_cancion *c)
 {
@@ -380,6 +381,7 @@ static void song_load(void)
 {
     song = song_next;
     song_t = song_e = 0;
+    song_pad = 1;                               /* lo que sonaba se va si la canción nueva empieza sin pad */
     song_ev = 0;
     en_song_done = 0;
     en_song_pos = 0;
@@ -388,6 +390,7 @@ static void song_load(void)
         apply(P_TEMPO, song->bpm);
     sp_song_load();
     vz_song_load();
+    ar_song_load();
 }
 
 static void song_tick(void)                     /* cada semicorchea */
@@ -399,24 +402,36 @@ static void song_tick(void)                     /* cada semicorchea */
         en_song_done = 1;
         return;
     }
+    {                                           /* 0.2.0: el pad entra y sale donde lo dice el arreglo */
+        int on = esc_capa_activa(song, CAPA_PAD, song_t);
+        if (!on && song_pad)
+            str_all_off(str_rel());
+        else if (on && !song_pad && song_ev)
+            song_chord(song_ev, 0, 0);
+        song_pad = (uint8_t)on;
+    }
     while (song_e < song->nacs && song->acs[song_e].ini <= song_t) {
         song_ev = &song->acs[song_e++];
-        song_chord(song_ev, 1, 0);
+        if (song_pad)
+            song_chord(song_ev, 1, 0);
+        bajo_acorde(song_ev);                   /* 0.2.0: el bajo y la nota pedal */
     }
-    if (song_ev && song_ev->retardo != RET_NO && song_t == song_ev->ini + song_ev->ret_dur)
+    if (song_pad && song_ev && song_ev->retardo != RET_NO && song_t == song_ev->ini + song_ev->ret_dur)
         song_chord(song_ev, 0, 1);              /* el retardo resuelve */
+    bass.rest = (uint8_t)!esc_capa_activa(song, CAPA_BAJO, song_t);
     for (s = 0; s + 1 < song->nsec && song->sec[s + 1].ini <= song_t; s++)
         ;
     en_song_sec = song->sec[s].tipo;
     sp_song_tick(song_t);                       /* 0.1.2: los efectos de la canción */
     vz_song_tick(song_t);                       /* 0.1.3: la melodía */
+    ar_song_tick(song_t);                       /* 0.2.0: arpegio y secuencia grave */
     song_t++;
     en_song_pos = (int16_t)song_t;
 }
 
 static void song_resume(void)                   /* PLAY: las cuerdas entran en el acorde que toca */
 {
-    if (song && song_ev)
+    if (song && song_ev && song_pad)
         song_chord(song_ev, 0, 0);
     else if (!song && chord_nt && par[P_PADTONE] == 2)
         str_chord(chord_pcs, chord_nt, 0);       /* sin canción: el acorde de AMB-1 */

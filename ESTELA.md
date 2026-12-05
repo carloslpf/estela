@@ -46,3 +46,8 @@ Compilar (la toolchain y el SDK de JieLi están en la copia de `compilacion/`, f
   el simulador (`tests/scenarios/estela.amb`).
 - **0.1.3.2**: medida de Carlos con la 0.1.3.1: CPU 34 (CUE 14, ESP 3, MEL 2, ECO 14). Barridos de ruido (subida,
   caída): cola de 2,5 s (SWP_COLA) con el filtro cerrándose, curvas más llenas, caída ×1,5, paneo que cruza, +3 dB.
+- **0.2.0**: `app/dsp/estela_arp.c`: bajo de la canción con el motor de bajo de AMB-1 (`bajo_acorde`: e->bajo en
+  36-50, el más cercano; pedal sostenido; `bass.rest` por CAPA_BAJO; ganancia fija 0,15; `bass_to` no actúa con
+  canción); arpegio y secuencia grave (esc_nota_arreglo; sierra + SVF resonante con envolvente de filtro, acento,
+  slide; estilos ácido, puerta, rodante, eco; `arp_kernel` en RAM; MIDI 7 y 8). El pad sigue CAPA_PAD
+  (`song_pad`). `tests/scenarios/first.amb`: el nivel del pad se mira a los 36 s.

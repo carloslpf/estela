@@ -5,9 +5,10 @@ expect playing 1
 expect pool 0x6AD
 wait 6000
 shot garden.png
-expect pad_level >40
 wait 30000
 shot garden30.png
+# ESTELA 0.2.0: el pad entra cuando lo dice el arreglo (en la canción 1, en el compás 2: a los ~7 s)
+expect pad_level >40
 expect sixteenths >40
 expect loopnotes >0
 wavstop

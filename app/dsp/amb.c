@@ -340,6 +340,11 @@ static void vz_song_tick(int t);                /* ESTELA 0.1.3: la melodía (es
 static void vz_song_load(void);
 static void vz_stop(void);
 static void vz_quiet(void);
+static void ar_song_tick(int t);                /* ESTELA 0.2.0: bajo, arpegio y secuencia (estela_arp.c) */
+static void ar_song_load(void);
+static void ar_stop(void);
+static void ar_quiet(void);
+static void bajo_acorde(const esc_evento_acorde *e);
 static void str_chord(const int *pcs, int nt, int glide);
 
 static uint32_t rnd(void)                       /* Marsaglia's xorshift (Xorshift RNGs, 2003): shifts 13, 17, 5 */
@@ -625,6 +630,8 @@ static void pad_retarget(void)                  /* the chord's tones to the four
 static void bass_to(int pc)
 {
     int n = 36 + pc % 12 + 12 * par[P_BASSOCT];     /* C2..B2, an octave down or up */
+    if (song)
+        return;                                 /* ESTELA 0.2.0: con canción, el bajo lo pone la canción */
     bass.target = (float)n;
     if (en_playing && bass.midi_note != n && bass_vol > 0.0f && !song) {   /* ESTELA: a 0 o con canción, ni MIDI */
         midi(0x82, bass.midi_note, 0);
@@ -1310,6 +1317,7 @@ static void quiet(void)
     str_quiet();                                /* ESTELA */
     sp_quiet();
     vz_quiet();
+    ar_quiet();
     notes_off();
 }
 
@@ -1410,6 +1418,7 @@ static void play_stop(void)
     str_all_off(3.0f);                          /* ESTELA */
     sp_stop();
     vz_stop();
+    ar_stop();
     if (!en_ext)
         midi(0xFC, 0, 0);
     notes_off();
@@ -1483,6 +1492,7 @@ static float plp[4];
 #include "estela_cuerdas.c"                     /* ESTELA: la canción, las cuerdas y el guardián */
 #include "estela_espacio.c"                     /* ESTELA 0.1.2: bruma, viento, olas, barridos y cósmicos */
 #include "estela_voz.c"                         /* ESTELA 0.1.3: la melodía */
+#include "estela_arp.c"                         /* ESTELA 0.2.0: bajo, arpegio y secuencia grave */
 
 static void pad_bus(uint32_t n)
 {
@@ -1597,7 +1607,7 @@ static void render_pad(uint32_t n)
 static void render_bass(uint32_t n)
 {
     uint32_t j;
-    const float g = song ? 0.0f : bass_vol * 0.42f, tgt = en_playing && !bass.rest ? 1.0f : 0.0f,
+    const float g = song ? 0.15f : bass_vol * 0.42f, tgt = en_playing && !bass.rest ? 1.0f : 0.0f,
                 rate = tgt > 0.0f ? 1.0f / (2.5f * EN_SR) : 1.0f / (4.0f * EN_SR);
     float ph = bass.ph, amp = bass.amp, inc;
     if (amp < 1e-5f && !en_playing) {
@@ -1776,6 +1786,7 @@ static void render_chunk(int32_t *out, uint32_t n, float gain)
     render_space(n);                            /* ESTELA */
     t4 = prof_clock ? prof_clock() : 0u;
     render_voices(n);                           /* ESTELA 0.1.3 */
+    render_arps(n);                             /* ESTELA 0.2.0 */
     t2 = prof_clock ? prof_clock() : 0u;
     EN_FAR(out_kernel)(out, n, gain, rg, eg);    /* ESTELA 0.1.2: el eco, la placa y la salida, desde la RAM */
     if (prof_clock) {
