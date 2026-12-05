@@ -10,7 +10,7 @@
 
 #define APP_NAME "ESTELA"
 #ifndef APP_VERSION                      /* ESTELA: la versión va aquí (el build de desarrollo no la pone) */
-#define APP_VERSION "0.1.3"
+#define APP_VERSION "0.1.3.1"
 #endif
 #define APP_SPLASH_RGB RGB(96, 222, 255) /* ESTELA: el cian de acento de DISENO.md §11.1.2 */
 #define APP_BLOCK 256u                   /* frames per audio block: 5.8 ms at 44.1 kHz */
@@ -26,7 +26,7 @@ enum { OBJ_PROJ, OBJ_PANEL, OBJ_NOBJ };
 /* ESTELA: el proyecto en su propia ranura (0xD2000, fuera de las de AMB-1 0xFC000 y SAMSARA 0xD8000), con su propia
  * magia, para no leer ni pisar lo que guardó otro firmware; la calibración del panel (de la plataforma) se comparte */
 #define APP_STORE_MAP {0xD2000u, 0xDC000u}
-#define PROJ_MAGIC 0x31545345u           /* "EST1" */
+#define PROJ_MAGIC 0x32545345u           /* "EST2" (0.1.3.1: lo guardado antes, con piezas de AMB-1, no se carga) */
 #define PROJ_FORMAT 4u                   /* 4: the bass's and the pulse's own settings (3 is carried over;
                                           * older formats give the recipes) */
 #define NPIECES EN_NPIECES

@@ -40,3 +40,7 @@ Compilar (la toolchain y el SDK de JieLi están en la copia de `compilacion/`, f
   `estela_espacio.c`: paneo que se mueve (láser y sonda cruzan, meteoritos y gorjeo por golpe, olas que cruzan,
   viento ±0,85). Medidor con 4 partes (MEL). `notes_off` también en los canales 5 y 6. Carlos sobre la 0.1.2: "los
   efectos se escuchan, me gustaría que los efectos jugaran con el estéreo".
+- **0.1.3.1**: Carlos: "AMB todavía genera música y se entremezcla". Con canción (`song`), campanas, pulso, bajo y
+  el pad de AMB-1 no suenan ni mandan MIDI, sea cual sea su nivel o P_PADTONE. PROJ_MAGIC "EST2": lo guardado
+  antes (posiblemente una pieza de AMB-1 guardada por la 0.1.0) no se carga. Prueba: `par N V` y `amb_voices` en
+  el simulador (`tests/scenarios/estela.amb`).

@@ -29,6 +29,8 @@ int app_expect(const char *what, int *got)
         g = (int)(est_semilla & 0xFFFFu);
     else if (!strcmp(what, "song_pos"))
         g = en_song_pos;
+    else if (!strcmp(what, "amb_voices"))        /* ESTELA 0.1.3.1: con canción, AMB-1 no suena */
+        g = en_amb_voices();
     else if (!strcmp(what, "shed"))
         g = en_shed;
     else if (!strcmp(what, "sixteenths"))
@@ -62,6 +64,11 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
     (void)b, (void)c, (void)d;
     if (!strcmp(cmd, "battery")) {               /* battery N: plat_battery as N (-1..4), "battery off" its own */
         batt_host = (int8_t)(strcmp(a, "off") ? atoi(a) : -2);
+        return 1;
+    }
+    if (!strcmp(cmd, "par")) {                  /* ESTELA: par N V, el parámetro N a V (como una pieza vieja) */
+        proj.par[atoi(a)] = (int16_t)atoi(b);
+        en_set(atoi(a), atoi(b));
         return 1;
     }
     if (!strcmp(cmd, "load")) {                  /* ESTELA: load N, la carga del audio leída como N % (el guardián) */

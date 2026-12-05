@@ -119,6 +119,9 @@ extern volatile uint8_t en_shed;
  * en_set_clock(plat_ticks24) */
 extern volatile uint8_t en_prof[4];
 void en_set_clock(uint32_t (*fn)(void));
+#if defined(PLAT_HOST) || defined(EN_HOST)
+int en_amb_voices(void);
+#endif
 void en_load(uint32_t pct, uint32_t ms);
 void en_overload(void);
 #define EN_SHED_UP 62u                          /* % : a partir de aquí, un paso más (cada 0,4 s) */

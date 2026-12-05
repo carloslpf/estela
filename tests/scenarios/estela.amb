@@ -20,3 +20,10 @@ expect shed 2
 load 0
 wait 1000
 expect pad_level >5
+# 0.1.3.1: con canción, AMB-1 no suena aunque una pieza vieja (o los mandos) suban campanas, bajo, pulso o su pad
+par 1 80
+par 2 80
+par 3 80
+par 22 0
+wait 20000
+expect amb_voices 0

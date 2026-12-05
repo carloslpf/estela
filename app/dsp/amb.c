@@ -451,7 +451,7 @@ static void pad_breathe(pad_t *v, int i)        /* a new breath: its length, its
     if (en_playing && v->midi_note && v->voices < 2)
         midi(0x80, v->midi_note, 0);
     v->note = v->target;
-    v->voices = (uint8_t)par[P_PADTONE];       /* ESTELA: 2 = cuerdas, esta voz calla (y su MIDI) */
+    v->voices = song ? 2 : (uint8_t)par[P_PADTONE];   /* ESTELA: 2 = cuerdas (o canción): esta voz calla (y su MIDI) */
     v->midi_note = (uint8_t)v->target;
     if (en_playing && v->voices < 2)
         midi(0x90, v->midi_note, (uint32_t)(50.0f + 40.0f * v->peak));
@@ -626,7 +626,7 @@ static void bass_to(int pc)
 {
     int n = 36 + pc % 12 + 12 * par[P_BASSOCT];     /* C2..B2, an octave down or up */
     bass.target = (float)n;
-    if (en_playing && bass.midi_note != n && bass_vol > 0.0f) {   /* ESTELA: a 0, ni MIDI */
+    if (en_playing && bass.midi_note != n && bass_vol > 0.0f && !song) {   /* ESTELA: a 0 o con canción, ni MIDI */
         midi(0x82, bass.midi_note, 0);
         midi(0x92, (uint32_t)n, 80);
     }
@@ -920,7 +920,7 @@ static void tick(void)
             drums_evolve();
     }
     for (d = 0; d < EN_NDRUM; d++) {
-        if (drum_pat[d] >> drum_pos[d] & 1u && !pulse_rest && pulse_vol > 0.0f)   /* ESTELA: a 0, ni MIDI */
+        if (drum_pat[d] >> drum_pos[d] & 1u && !pulse_rest && pulse_vol > 0.0f && !song)   /* ESTELA: a 0 o con canción, nada */
             drum_hit(d, ((drum_pos[d] == 0 ? 0.95f : 0.6f) + 0.25f * frand()) * pa, (int)(sixteenth & 1u));
         en_drum_pos[d] = drum_pos[d];
         if (++drum_pos[d] >= EN_DRUM_N[d])
@@ -929,7 +929,7 @@ static void tick(void)
     if ((sixteenth & 3u) == 0u) {               /* the loops step in quarter notes */
         for (l = 0; l < EN_NLOOP; l++) {
             int s = loop_pos[l];
-            if (loop_note[l][s] >= 0 && !loop_rest[l] && bell_vol > 0.0f)   /* ESTELA: a 0, ni MIDI */
+            if (loop_note[l][s] >= 0 && !loop_rest[l] && bell_vol > 0.0f && !song)   /* ESTELA: a 0 o con canción, nada */
                 bell_ring(l, s);
             en_loop_pos[l] = (uint8_t)s;
             if (++loop_pos[l] >= EN_LOOP_LEN[l]) {
@@ -1393,7 +1393,7 @@ static void play_start(int from_top)
         }
     if (bass.amp < 1e-4f)
         bass.note = bass.target;
-    if (bass_vol > 0.0f)
+    if (bass_vol > 0.0f && !song)
         midi(0x92, bass.midi_note, 80);
     song_resume();                              /* ESTELA: las cuerdas, en el acorde de la canción */
     if (!en_ext)
@@ -1520,7 +1520,7 @@ static void render_pad(uint32_t n)
         float p0 = v->ph[0], p1 = v->ph[1], amp = v->amp, s0 = v->ic[0], s1 = v->ic[1], s2 = v->ic[2], s3 = v->ic[3],
               gl, gr, pn, tgt = 0.0f, idx = 0.0f;
         uint32_t j;
-        if (amp < 1e-5f && (pad_gain < 1e-4f || par[P_PADTONE] == 2)) {   /* ESTELA: con cuerdas, callan */
+        if (amp < 1e-5f && (pad_gain < 1e-4f || par[P_PADTONE] == 2 || song)) {   /* ESTELA: con cuerdas, callan */
             v->amp = 0.0f;
             continue;
         }
@@ -1533,7 +1533,7 @@ static void render_pad(uint32_t n)
                 float br;
                 pad_coefs(v, i);
                 br = breath(v->t);
-                tgt = br * v->peak * pad_gain * v->hf * (par[P_PADTONE] != 2);
+                tgt = br * v->peak * pad_gain * v->hf * (par[P_PADTONE] != 2 && !song);
                 /* the Rhodes blooms: more overtones as the breath swells (index in turns) */
                 idx = (0.04f + 0.1f * bright * 0.01f + 0.1f * br) * (1.0f + 0.4f * arcm);
             }
@@ -1585,7 +1585,7 @@ static void render_pad(uint32_t n)
     }
     render_strings(n, g * pad_gain);           /* ESTELA */
     for (i = 0; i < NSTR && i < EN_NPAD; i++)
-        if (par[P_PADTONE] == 2 && slot_v[i] >= 0) {
+        if ((par[P_PADTONE] == 2 || song) && slot_v[i] >= 0) {
             en_pad_note[i] = (uint8_t)sv[slot_v[i]].note;
             en_pad_amp[i] = sv[slot_v[i]].amp;
             lvl = fm_maxf(lvl, sv[slot_v[i]].amp);
@@ -1597,7 +1597,7 @@ static void render_pad(uint32_t n)
 static void render_bass(uint32_t n)
 {
     uint32_t j;
-    const float g = bass_vol * 0.42f, tgt = en_playing && !bass.rest ? 1.0f : 0.0f,
+    const float g = song ? 0.0f : bass_vol * 0.42f, tgt = en_playing && !bass.rest ? 1.0f : 0.0f,
                 rate = tgt > 0.0f ? 1.0f / (2.5f * EN_SR) : 1.0f / (4.0f * EN_SR);
     float ph = bass.ph, amp = bass.amp, inc;
     if (amp < 1e-5f && !en_playing) {
@@ -1825,6 +1825,21 @@ static void control(uint32_t n)                 /* once a chunk: the slow things
     for (i = 0; i < EN_NDRUM; i++)
         en_drum_glow[i] *= 0.95f;
 }
+
+#if defined(PLAT_HOST) || defined(EN_HOST)
+int en_amb_voices(void)                         /* ESTELA 0.1.3.1, para las pruebas: voces de AMB-1 que suenan */
+{
+    int i, k = 0;
+    for (i = 0; i < NBELL; i++)
+        k += bell[i].on != 0;
+    for (i = 0; i < EN_NDRUM; i++)
+        k += drum[i].on != 0;
+    for (i = 0; i < EN_NPAD; i++)
+        k += pad[i].amp > 1e-3f;
+    k += !song && en_bass_level * bass_vol > 1e-3f;   /* (con canción el bajo va a ganancia 0) */
+    return k;
+}
+#endif
 
 void en_render(int32_t *out, uint32_t n, uint32_t gain_q12)
 {
