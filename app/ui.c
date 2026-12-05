@@ -16,7 +16,7 @@
 
 /* the pages, one a layer (a button each); SELECT steps through them in this order */
 enum { V_GARDEN, V_PAD, V_BELLS, V_BASS, V_PULSE, V_SPACE, V_SETUP, V_REG, NVIEWS };   /* 0.2.8: el Registro */
-static const char *const VIEW_NAME[NVIEWS] = {"Viaje", "Mezcla", "Arpegio", "Bajo", "Secuencia", "Atmosfera", "Ajustes", "Registro"};   /* ESTELA */
+static const char *const VIEW_NAME[NVIEWS] = {"Viaje", "Mezcla", "Arpegios", "Bajo", "Secuencia", "Atmosfera", "Ajustes", "Registro"};   /* ESTELA */
 static const uint8_t VIEW_BTN[NVIEWS] = {B_HOME, B_ENV, B_ARP, B_LFO, B_SEQ, B_FX, B_GLO, NB};   /* Registro: SAVE */
 /* the four knobs of each page: a parameter, or one of these; and what the knob is called there */
 enum { K_LEDS = 100, K_CPU, K_NONE };
@@ -1069,8 +1069,10 @@ static void draw_header(void)
             }
         }
         {                                         /* 0.2.3: el nombre de la página y su detalle */
-            const char *tg = ui.view == V_PAD ? "MEZCLA" : ui.view == V_BELLS ? "ARPEGIO" : ui.view == V_SPACE ? "ATMOSFERA" :
-                             ui.view == V_REG ? "REGISTRO" : "VIAJE";
+            /* 0.2.24 (Carlos): cada página con su nombre aquí, también Bajo, Secuencia y Ajustes */
+            static const char *const TAG[NVIEWS] = {"VIAJE", "MEZCLA", "ARPEGIOS", "BAJO", "SECUENCIA", "ATMOSFERA",
+                                                    "AJUSTES", "REGISTRO"};
+            const char *tg = TAG[ui.view < NVIEWS ? ui.view : 0];
             w = text_w(&FONT_B, tg) + 14;
             cv_round(4, 4, w, 20, 6, en_playing ? K_ACC : K_DIM);
             cv_text(11, 6, &FONT_B, tg, K_BG);

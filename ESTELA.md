@@ -165,3 +165,4 @@ Compilar (la toolchain y el SDK de JieLi están en la copia de `compilacion/`, f
   se rehace). `ui.c` `estilo_elegir` en ALGO (set_mode quitado). `host.c` `expect estilo`.
 - **0.2.23**: `estela_espacio.c` FX_LASER/CZ_LASER: el Haz (2 senos con batido `cz.ratio`, octava, temblor `cz.lfo`,
   envolvente seno², caída 0,5-1 oct en 2-4,5 s). `ui.c` CZ_NOMBRE "HAZ". `tests/escucha/haz.amb`.
+- **0.2.24**: `ui.c` cabecera: TAG[NVIEWS] (una etiqueta por página); VIEW_NAME "Arpegios".
