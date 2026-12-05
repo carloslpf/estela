@@ -10,7 +10,7 @@
 
 #define APP_NAME "ESTELA"
 #ifndef APP_VERSION                      /* ESTELA: la versión va aquí (el build de desarrollo no la pone) */
-#define APP_VERSION "0.2.13"
+#define APP_VERSION "0.2.13.1"
 #endif
 #define APP_SPLASH_RGB RGB(96, 222, 255) /* ESTELA: el cian de acento de DISENO.md §11.1.2 */
 #define APP_SPLASH                       /* ESTELA 0.2.7: la pantalla de Arranque (ui.c app_splash) */

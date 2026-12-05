@@ -115,3 +115,6 @@ Compilar (la toolchain y el SDK de JieLi están en la copia de `compilacion/`, f
   (`ar_alto_modo`, bit 20) y lado (bit 21). Barrido: `ar_pan` a 0 al cargar, fases arpegio 0,25 (derecha), contra 0,75
   (izquierda), alto 0; anchura 0,85 (alto 0,7). Retardo: arpegio +1, contra −1, alto según el lado; tres copias
   (`ar_hbuf[3][1024]` int16, escala 16384) con retardos de los bits 9, 22 y 26. `tests/escucha/estereo2.amb`.
+- **0.2.13.1**: Carlos: CPU ~43-44, pico 48 con la 0.2.13. `estela_arreglo.c`: la primera estrofa no retrasa el
+  arpegio si el inicio acaba con él (misma tirada). `estela_arp.c` `ARP_BAJA` 0,75 en arpegio, contra y alto.
+  `tests/escucha/primera_a.amb`.

@@ -613,7 +613,13 @@ void esc_arreglar(esc_cancion *c)
             break;
         case SEC_ESTROFA:
             capa(a, s, CAPA_PAD, 0, 0); capa(a, s, CAPA_BAJO, 0, 0);
-            if (hay_arp) capa(a, s, CAPA_ARP, primera_estrofa && est_frand(&r) < 0.5f ? h : 0, 0);
+            if (hay_arp) {
+                /* 0.2.13.1 (Carlos): si el arpegio ya sonaba al final del inicio, sigue; antes la primera estrofa
+                 * podía dejarlo entrar a mitad y se oía callar y volver (la tirada se hace igual: el azar no cambia) */
+                const int tarde = primera_estrofa && est_frand(&r) < 0.5f;
+                const int ya = s > 0 && a->desde[s - 1][CAPA_ARP] >= 0 && a->hasta[s - 1][CAPA_ARP] == 0;
+                capa(a, s, CAPA_ARP, tarde && !ya ? h : 0, 0);
+            }
             if (hay_seq) seq_aqui = 0;
             if (a->perc) capa(a, s, CAPA_PERC, primera_estrofa && est_frand(&r) < 0.5f ? (L >= 8 ? 4 : 0) : 0, 0);
             primera_estrofa = 0;

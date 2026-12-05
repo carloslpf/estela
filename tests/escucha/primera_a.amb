@@ -1,0 +1,13 @@
+# ESTELA 0.2.13.1: cancion 5 (471603A2) desde el principio hasta pasada la primera B, mezcla completa: el arpegio entra
+# al final del inicio y ya no calla en la primera estrofa; los arpegios, 2,5 dB mas bajos que en la 0.2.13
+wait 300
+tap EDIT
+wait 1500
+tap EDIT
+wait 1500
+tap EDIT
+wait 1500
+tap EDIT
+wav cancion5.wav
+wait 120000
+wavstop

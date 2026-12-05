@@ -80,6 +80,7 @@ static ar_t ar[AR_N];
  * El alto elige por su cuenta (de la semilla) entre barrido (a un cuarto de vuelta de los otros) y retardo (a un lado,
  * con su copia al otro). La secuencia grave sigue en el centro. */
 enum { PAN_BARRIDO, PAN_RETARDO };
+#define ARP_BAJA 0.75f                          /* 0.2.13.1 (Carlos): los tres arpegios 2,5 dB más bajos, para la melodía */
 #define HAAS_N 1024                             /* 23 ms a 44,1 kHz: cabe el retardo más largo */
 #define HAAS_K 16384.0f                         /* 0.2.13: las copias en 16 bits (tres de 2 KB; en float no cabían) */
 static uint8_t ar_pan_modo, ar_alto_modo;
@@ -327,6 +328,6 @@ static void render_arps(uint32_t n)
                 break;
             }
         }
-        EN_FAR(arp_kernel)(n, k, (k == 1 ? 0.22f * seq_lv : k == 2 ? 0.30f * arp_lv : k == 3 ? 0.34f * arp_lv : 0.24f * arp_lv) * dens_g);   /* 0.2.6: niveles de ARP y SEQ */   /* bajo la melodía; 0.2.1.1 y 0.2.2.1: más alto, se perdía con ella */
+        EN_FAR(arp_kernel)(n, k, (k == 1 ? 0.22f * seq_lv : k == 2 ? 0.30f * ARP_BAJA * arp_lv : k == 3 ? 0.34f * ARP_BAJA * arp_lv : 0.24f * ARP_BAJA * arp_lv) * dens_g);   /* 0.2.6: niveles de ARP y SEQ */   /* bajo la melodía; 0.2.1.1 y 0.2.2.1: más alto, se perdía con ella */
     }
 }
