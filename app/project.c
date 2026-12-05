@@ -167,50 +167,54 @@ VIEJO(4, V4_NPARAMS)
 VIEJO(5, V5_NPARAMS)
 VIEJO(6, V6_NPARAMS)
 
-/* ESTELA 0.2.27: formato 7 (0.2.16 a 0.2.26): 38 mandos; los favoritos ya son los de ahora. Todo se conserva; el mando
- * nuevo (el sonido de la melodía), de la receta (al azar) */
+/* ESTELA 0.2.27: formato 7 (0.2.16 a 0.2.26): 38 mandos; 0.2.30: formato 8 (0.2.27 a 0.2.29): 39. Los favoritos ya
+ * son los de ahora. Todo se conserva; los mandos nuevos, de la receta */
+#define NUEVO(N, NP)                                                                                                   \
+    typedef struct {                                                                                                   \
+        int16_t par[NP];                                                                                               \
+        uint16_t pool;                                                                                                 \
+    } slot_v##N##_t;                                                                                                   \
+    typedef struct {                                                                                                   \
+        uint32_t magic, format;                                                                                        \
+        int16_t par[NP];                                                                                               \
+        uint16_t pool;                                                                                                 \
+        uint8_t leds, piece, rsv0[2];                                                                                  \
+        slot_v##N##_t slot[NPIECES];                                                                                   \
+        uint8_t rsv[16];                                                                                               \
+        uint8_t nfav, rsv1[3];                                                                                         \
+        fav_t fav[NFAV];                                                                                               \
+    } project_v##N##_t;                                                                                                \
+    static void from_v##N(const project_v##N##_t *o)                                                                   \
+    {                                                                                                                  \
+        slot_t r;                                                                                                      \
+        int i, p;                                                                                                      \
+        memset(&proj, 0, sizeof proj);                                                                                 \
+        proj.magic = PROJ_MAGIC;                                                                                       \
+        proj.format = PROJ_FORMAT;                                                                                     \
+        proj.pool = o->pool;                                                                                           \
+        proj.leds = o->leds;                                                                                           \
+        proj.piece = o->piece < NPIECES ? o->piece : 0;                                                                \
+        for (i = 0; i < NPIECES; i++) {                                                                                \
+            recipe(i, &r);                                                                                             \
+            for (p = 0; p < P_NPARAMS; p++)                                                                            \
+                proj.slot[i].par[p] = p < (NP) ? o->slot[i].par[p] : r.par[p];                                         \
+            proj.slot[i].pool = o->slot[i].pool;                                                                       \
+        }                                                                                                              \
+        recipe(proj.piece, &r);                                                                                        \
+        for (p = 0; p < P_NPARAMS; p++)                                                                                \
+            proj.par[p] = p < (NP) ? o->par[p] : r.par[p];                                                             \
+        proj.nfav = o->nfav <= NFAV ? o->nfav : 0;                                                                     \
+        for (i = 0; i < NFAV; i++) {                                                                                   \
+            proj.fav[i] = o->fav[i];                                                                                   \
+            if (proj.fav[i].mandos)             /* lo que no guardó, de la receta */                                   \
+                for (p = (NP); p < FAV_NPAR && p < P_NPARAMS; p++)                                                     \
+                    proj.fav[i].par[p] = (int8_t)r.par[p];                                                             \
+        }                                                                                                              \
+    }
 #define V7_NPARAMS (P_SEQECO + 1)
-typedef struct {
-    int16_t par[V7_NPARAMS];
-    uint16_t pool;
-} slot_v7_t;
-typedef struct {
-    uint32_t magic, format;
-    int16_t par[V7_NPARAMS];
-    uint16_t pool;
-    uint8_t leds, piece, rsv0[2];
-    slot_v7_t slot[NPIECES];
-    uint8_t rsv[16];
-    uint8_t nfav, rsv1[3];
-    fav_t fav[NFAV];
-} project_v7_t;
-static void from_v7(const project_v7_t *o)
-{
-    slot_t r;
-    int i, p;
-    memset(&proj, 0, sizeof proj);
-    proj.magic = PROJ_MAGIC;
-    proj.format = PROJ_FORMAT;
-    proj.pool = o->pool;
-    proj.leds = o->leds;
-    proj.piece = o->piece < NPIECES ? o->piece : 0;
-    for (i = 0; i < NPIECES; i++) {
-        recipe(i, &r);
-        for (p = 0; p < P_NPARAMS; p++)
-            proj.slot[i].par[p] = p < V7_NPARAMS ? o->slot[i].par[p] : r.par[p];
-        proj.slot[i].pool = o->slot[i].pool;
-    }
-    recipe(proj.piece, &r);
-    for (p = 0; p < P_NPARAMS; p++)
-        proj.par[p] = p < V7_NPARAMS ? o->par[p] : r.par[p];
-    proj.nfav = o->nfav <= NFAV ? o->nfav : 0;
-    for (i = 0; i < NFAV; i++) {
-        proj.fav[i] = o->fav[i];
-        if (proj.fav[i].mandos)                 /* lo que no guardó, al azar */
-            for (p = V7_NPARAMS; p < FAV_NPAR; p++)
-                proj.fav[i].par[p] = 0;
-    }
-}
+#define V8_NPARAMS (P_MELSON + 1)
+NUEVO(7, V7_NPARAMS)
+NUEVO(8, V8_NPARAMS)
 
 int project_load(void)
 {
@@ -221,6 +225,7 @@ int project_load(void)
         project_v5_t v5;
         project_v6_t v6;
         project_v7_t v7;
+        project_v8_t v8;
     } buf;
     int n;
     memset(&buf, 0, sizeof buf);
@@ -235,6 +240,8 @@ int project_load(void)
         from_v6(&buf.v6);                       /* ESTELA 0.2.16 */
     else if (n >= 8 && buf.now.magic == PROJ_MAGIC && buf.now.format == 7u)
         from_v7(&buf.v7);                       /* ESTELA 0.2.27 */
+    else if (n >= 8 && buf.now.magic == PROJ_MAGIC && buf.now.format == 8u)
+        from_v8(&buf.v8);                       /* ESTELA 0.2.30 */
     else
         proj = buf.now;
     if (n >= 8 && project_valid())

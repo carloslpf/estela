@@ -17,7 +17,8 @@ expect par38 7
 expect mel_color 6
 turn K1 -7
 expect par38 0
-expect mel_color 2
+# (la segunda de la cadena: lead fase desde la 0.2.30, con el metal en los pesos)
+expect mel_color 3
 # un proyecto de la 0.2.26 (formato 7) se carga entero; el sonido, al azar
 storev7 44
 reboot

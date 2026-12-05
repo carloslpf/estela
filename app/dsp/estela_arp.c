@@ -80,7 +80,7 @@ typedef struct {
 } ar_t;
 enum { TB_SIERRA, TB_BERLIN, TB_BURBUJA, TB_PULSO, TB_ORGANO, TB_METAL, TB_N };
 volatile uint8_t en_ar_tb[AR_N];                /* 0.2.28: para la pantalla */
-volatile uint8_t en_ar_tb_fijo;                 /* 0.2.28: 1-6 fija el timbre (solo el simulador lo usa) */
+static uint8_t ar_azar[AR_N];                   /* 0.2.30: el que sorteó la canción para cada voz */
 static float ar_x[AR_N][STR_SB];                /* 0.2.28: lo del timbre, cada 32: ancho del pulso, relación del metal,
                                                  * coeficiente del phaser */
 static float ar_viaje, ar_viaje_r = 1.0f / 90.0f;   /* 0.2.28: el viaje lento del filtro de BERLIN (una vuelta, 60-150 s) */
@@ -161,15 +161,9 @@ static void ar_song_load(void)
             u = (h >> 8) % 100u;
             while (c < TB_N - 1 && u >= W[k][c])
                 u -= W[k][c++];
-            if (en_ar_tb_fijo && !((k == 0 || k == 3) && en_ar_tb_fijo - 1 == TB_BERLIN) &&
-                !((k == 1 || k == 2) && (en_ar_tb_fijo - 1 == TB_METAL || en_ar_tb_fijo - 1 == TB_ORGANO)))
-                c = en_ar_tb_fijo - 1u;         /* (el simulador: para escucharlos) */
-            ar[k].tb = (uint8_t)c;
-            ar[k].s3 = ar[k].s4 = ar[k].apfb = 0.0f;
-            for (u = 0; u < 4; u++)
-                ar[k].ap[u] = 0.0f;
-            en_ar_tb[k] = (uint8_t)c;
+            ar_azar[k] = (uint8_t)c;
         }
+        ar_tb_set();
         ar_viaje = 0.75f;                       /* el viaje empieza en lo más cerrado y se abre */
         ar_viaje_r = 1.0f / (60.0f + 90.0f * (float)(h >> 24) * (1.0f / 255.0f));
     }
@@ -191,6 +185,24 @@ static void ar_song_load(void)
             for (i = 0; i < HAAS_N; i++)
                 ar_hbuf[b][i] = 0;
         }
+    }
+}
+
+/* 0.2.30 (Carlos): el timbre de cada voz: el de la canción, o el que fijen los mandos Timbre de la Mezcla (Arpegios:
+ * los tres arpegios; Secuencia: sierra, berlin, burbuja o pulso) */
+static void ar_tb_set(void)
+{
+    int k, u;
+    for (k = 0; k < AR_N; k++) {               /* (1-4 de la secuencia son los cuatro primeros timbres) */
+        const int fijo = k == 1 ? par[P_SEQTB] % 5 : par[P_ARPTB] % 7;
+        const uint8_t c = fijo ? (uint8_t)(fijo - 1) : ar_azar[k];
+        if (ar[k].tb != c) {
+            ar[k].s3 = ar[k].s4 = ar[k].apfb = 0.0f;
+            for (u = 0; u < 4; u++)
+                ar[k].ap[u] = 0.0f;
+        }
+        ar[k].tb = c;
+        en_ar_tb[k] = c;
     }
 }
 

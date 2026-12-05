@@ -1,0 +1,38 @@
+# ESTELA 0.2.30: el teclado en la Mezcla (septimo canal: nivel con PRESETS, sonido, brillo, eco) y los mandos Timbre
+# de los arpegios (Mezcla, ARPEGIOS, mando 1) y de la secuencia (Mezcla, SECUENCIA, mando 4)
+wait 3000
+tap ENV
+turn SELECT 6
+turn PRESET -20
+expect par39 50
+turn K1 1
+expect par40 1
+key 5 down
+wait 200
+expect teclado 1
+key 5 up
+turn K3 -50
+expect par42 0
+# los arpegios: fijos en organo (5) los tres; al azar vuelven al de la cancion
+turn SELECT -3
+turn K1 5
+expect par43 5
+expect arp_tb0 4
+expect arp_tb2 4
+expect arp_tb3 4
+turn K1 -5
+expect arp_tb0 0
+expect arp_tb3 5
+# la secuencia, fija en pulso (4)
+turn SELECT 1
+turn K4 4
+expect par44 4
+expect arp_tb1 3
+# un proyecto de la 0.2.29 (formato 8) se carga entero; lo nuevo, de la receta
+storev8 44
+reboot
+wait 300
+expect par0 44
+expect par39 70
+expect par43 0
+expect nfav 1

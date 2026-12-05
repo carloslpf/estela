@@ -38,13 +38,15 @@ static const en_param_t PARAMS[P_NPARAMS] = {
     {"Melody", 0, 100, 70},   {"Arp mid", 0, 100, 70},  {"Arp low", 0, 100, 70},  {"Arp high", 0, 100, 70},   /* ESTELA 0.2.14 */
     {"Pad bright", 0, 100, 50}, {"Mel bright", 0, 100, 50}, {"Mel echo", 0, 100, 50}, {"Vibrato", 0, 100, 50},
     {"Seq filter", 0, 100, 50}, {"Seq echo", 0, 100, 50},   /* ESTELA 0.2.15: 50 = como sonaba */
-    {"Mel sound", 0, 7, 0},   /* ESTELA 0.2.27: 0 al azar, 1-7 un color */
+    {"Mel sound", 0, 8, 0},   /* ESTELA 0.2.27: 0 al azar, 1-8 un color (0.2.30: y el metal) */
+    {"Keys", 0, 100, 70},     {"Keys sound", 0, 3, 0},  {"Keys bright", 0, 100, 50}, {"Keys echo", 0, 100, 50},   /* 0.2.30 */
+    {"Arp timbre", 0, 6, 0},  {"Seq timbre", 0, 4, 0},
 };
 const en_param_t *en_param_info(int i) { return (i >= 0 && i < P_NPARAMS) ? &PARAMS[i] : &PARAMS[0]; }
 
 /* the pieces: eight recipes for the whole garden (the FM-1's PRESETS, the web app's cards). Tune and
  * MIDI out are taken from here by neither: they belong to the player, not the piece */
-/*                     Pad Bel Bas Pul  Den Evo Dri Hit  Ech ET Rev Siz  Bri Swe Ton Mot  Tun MI Tem Rt Md Oc  PT  BO Gli Fif  Swi Hat  Mel AM AG AA  PBr MBr MEc Vib SFi SEc MSo
+/*                     Pad Bel Bas Pul  Den Evo Dri Hit  Ech ET Rev Siz  Bri Swe Ton Mot  Tun MI Tem Rt Md Oc  PT  BO Gli Fif  Swi Hat  Mel AM AG AA  PBr MBr MEc Vib SFi SEc MSo TLv TSo TBr TEc ATb STb
  * (PT: the pad's colour, 0 Rhodes, 1 Voices; BO: the bass's octave) */
 static const struct {
     const char *name;
@@ -52,14 +54,14 @@ static const struct {
 } PIECES[EN_NPIECES] = {
     /* ESTELA 0.1.1: el pad de cuerdas solo; la canción decide tonalidad, tempo y acordes. 0.2.6: Bel, Bas, Pul, Evo,
      * Dri, Hit, Ton, Oc, BO y Hat son ahora los mandos de ESTELA (ver arriba, apply): sus valores de fábrica, neutros */
-    {"Nebulosa",     {70, 70, 50, 70, 40, 50, 50, 70, 55, 3, 70, 85, 40, 55, 50, 50, 0, 1, 70, 4, 1, 0, 2, 0, 20, 35, 0, 50, 70, 70, 70, 70, 50, 50, 50, 50, 50, 50, 0}},
-    {"Orbita",       {65, 70, 50, 70, 35, 50, 50, 70, 45, 2, 65, 80, 55, 40, 50, 40, 0, 1, 70, 4, 1, 0, 2, 0, 30, 25, 0, 50, 70, 70, 70, 70, 50, 50, 50, 50, 50, 50, 0}},
-    {"Aurora",       {75, 70, 50, 70, 30, 50, 50, 70, 40, 4, 80, 90, 65, 70, 50, 60, 0, 1, 70, 4, 1, 0, 2, 0, 45, 30, 0, 50, 70, 70, 70, 70, 50, 50, 50, 50, 50, 50, 0}},
-    {"Eclipse",      {70, 70, 50, 70, 55, 50, 50, 70, 50, 3, 75, 90, 20, 65, 50, 35, 0, 1, 70, 4, 1, 0, 2, 0, 15, 40, 15, 50, 70, 70, 70, 70, 50, 50, 50, 50, 50, 50, 0}},
-    {"Cometa",       {65, 70, 50, 70, 45, 50, 50, 70, 70, 1, 55, 75, 50, 35, 50, 70, 0, 1, 70, 4, 1, 0, 2, 0, 10, 45, 30, 50, 70, 70, 70, 70, 50, 50, 50, 50, 50, 50, 0}},
-    {"Vacio",        {60, 70, 50, 70, 30, 50, 50, 70, 35, 5, 85, 95, 25, 85, 50, 30, 0, 1, 70, 4, 1, 0, 2, 0, 40, 20, 0, 50, 70, 70, 70, 70, 50, 50, 50, 50, 50, 50, 0}},
-    {"Marea",        {70, 70, 50, 70, 60, 50, 50, 70, 60, 3, 65, 85, 45, 60, 50, 90, 0, 1, 70, 4, 1, 0, 2, 0, 10, 30, 10, 50, 70, 70, 70, 70, 50, 50, 50, 50, 50, 50, 0}},
-    {"Deriva",       {70, 70, 50, 70, 45, 50, 50, 70, 85, 4, 60, 85, 35, 50, 50, 95, 0, 1, 70, 4, 1, 0, 2, 0, 25, 55, 10, 50, 70, 70, 70, 70, 50, 50, 50, 50, 50, 50, 0}},
+    {"Nebulosa",     {70, 70, 50, 70, 40, 50, 50, 70, 55, 3, 70, 85, 40, 55, 50, 50, 0, 1, 70, 4, 1, 0, 2, 0, 20, 35, 0, 50, 70, 70, 70, 70, 50, 50, 50, 50, 50, 50, 0, 70, 0, 50, 50, 0, 0}},
+    {"Orbita",       {65, 70, 50, 70, 35, 50, 50, 70, 45, 2, 65, 80, 55, 40, 50, 40, 0, 1, 70, 4, 1, 0, 2, 0, 30, 25, 0, 50, 70, 70, 70, 70, 50, 50, 50, 50, 50, 50, 0, 70, 0, 50, 50, 0, 0}},
+    {"Aurora",       {75, 70, 50, 70, 30, 50, 50, 70, 40, 4, 80, 90, 65, 70, 50, 60, 0, 1, 70, 4, 1, 0, 2, 0, 45, 30, 0, 50, 70, 70, 70, 70, 50, 50, 50, 50, 50, 50, 0, 70, 0, 50, 50, 0, 0}},
+    {"Eclipse",      {70, 70, 50, 70, 55, 50, 50, 70, 50, 3, 75, 90, 20, 65, 50, 35, 0, 1, 70, 4, 1, 0, 2, 0, 15, 40, 15, 50, 70, 70, 70, 70, 50, 50, 50, 50, 50, 50, 0, 70, 0, 50, 50, 0, 0}},
+    {"Cometa",       {65, 70, 50, 70, 45, 50, 50, 70, 70, 1, 55, 75, 50, 35, 50, 70, 0, 1, 70, 4, 1, 0, 2, 0, 10, 45, 30, 50, 70, 70, 70, 70, 50, 50, 50, 50, 50, 50, 0, 70, 0, 50, 50, 0, 0}},
+    {"Vacio",        {60, 70, 50, 70, 30, 50, 50, 70, 35, 5, 85, 95, 25, 85, 50, 30, 0, 1, 70, 4, 1, 0, 2, 0, 40, 20, 0, 50, 70, 70, 70, 70, 50, 50, 50, 50, 50, 50, 0, 70, 0, 50, 50, 0, 0}},
+    {"Marea",        {70, 70, 50, 70, 60, 50, 50, 70, 60, 3, 65, 85, 45, 60, 50, 90, 0, 1, 70, 4, 1, 0, 2, 0, 10, 30, 10, 50, 70, 70, 70, 70, 50, 50, 50, 50, 50, 50, 0, 70, 0, 50, 50, 0, 0}},
+    {"Deriva",       {70, 70, 50, 70, 45, 50, 50, 70, 85, 4, 60, 85, 35, 50, 50, 95, 0, 1, 70, 4, 1, 0, 2, 0, 25, 55, 10, 50, 70, 70, 70, 70, 50, 50, 50, 50, 50, 50, 0, 70, 0, 50, 50, 0, 0}},
 };
 
 const char *en_piece_name(int i) { return PIECES[(unsigned)i < EN_NPIECES ? i : 0].name; }
@@ -110,9 +112,15 @@ void en_param_text(int i, int v, char *b)
     else if (i == P_ROOT)
         s = EN_NOTE_NAME[(unsigned)v < 12u ? v : 0];
     else if (i == P_MELSON) {                   /* ESTELA 0.2.27 */
-        static const char *const SON[8] = {"Al azar", "Theremin", "Lead", "Flauta", "Lead fase", "Cuerdas", "Coro",
-                                           "Synthi"};
-        s = SON[(unsigned)v < 8u ? v : 0];
+        static const char *const SON[9] = {"Al azar", "Theremin", "Lead", "Flauta", "Lead fase", "Cuerdas", "Coro",
+                                           "Synthi", "Metal"};
+        s = SON[(unsigned)v < 9u ? v : 0];
+    } else if (i == P_TKSON) {                  /* ESTELA 0.2.30 */
+        static const char *const TS[4] = {"Sierra", "Organo", "Suave", "Pulso"};
+        s = TS[(unsigned)v < 4u ? v : 0];
+    } else if (i == P_ARPTB || i == P_SEQTB) {
+        static const char *const TB[7] = {"Al azar", "Sierra", "Berlin", "Burbuja", "Pulso", "Organo", "Metal"};
+        s = TB[(unsigned)v < 7u ? v : 0];
     }
     if (s) {
         int k = 0;
@@ -454,6 +462,9 @@ static float arp_lv = 1.0f, arp_fk = 1.0f, arp_eco = 1.0f, seq_lv = 1.0f, perc_l
              pad_bri = 0.0f, mel_bk = 1.0f, mel_eco = 1.0f, mel_vib = 1.0f, seq_fk = 1.0f, seq_eco = 1.0f;   /* 0.2.15 */
 static uint8_t mel_son;                         /* ESTELA 0.2.27: el sonido de la melodía (0 al azar) */
 static void vz_color_set(void);
+static uint8_t tk_son;                          /* ESTELA 0.2.30: el teclado */
+static float tk_lv = 1.0f, tk_bk = 1.0f, tk_eco = 1.0f;
+static void ar_tb_set(void);
 static float lv70(int v) { return (float)(v * v) * (1.0f / 4900.0f); }
 static const float PAD_PAN[EN_NPAD] = {-0.55f, -0.18f, 0.18f, 0.55f};
 static const float BREATH[EN_NPAD] = {1.0f, 1.21f, 1.43f, 1.67f};    /* unequal cycles, as 2/1's 12..20 s loops */
@@ -1265,6 +1276,11 @@ static void apply(int p, int v)
     case P_SEQF: seq_fk = fm_exp2f((float)(v - 50) * (1.0f / 40.0f)); break;
     case P_SEQECO: seq_eco = (float)v * (1.0f / 50.0f); break;
     case P_MELSON: mel_son = (uint8_t)v; vz_color_set(); break;   /* ESTELA 0.2.27 */
+    case P_TKLV: tk_lv = lv70(v); break;       /* ESTELA 0.2.30: el teclado */
+    case P_TKSON: tk_son = (uint8_t)v; break;
+    case P_TKBRI: tk_bk = fm_exp2f((float)(v - 50) * (1.0f / 40.0f)); break;
+    case P_TKECO: tk_eco = (float)v * (1.0f / 50.0f); break;
+    case P_ARPTB: case P_SEQTB: ar_tb_set(); break;   /* ESTELA 0.2.30 */
     case P_BASSOCT:
         if (nsteps)
             bass_to(bass.midi_note % 12);

@@ -1,0 +1,73 @@
+# ESTELA 0.2.30: 15 s de la melodia con el metal (cancion 1, pad bajo, sin arpegios); luego el teclado con sus
+# cuatro sonidos (sierra, organo, suave, pulso), 7 s cada uno; y 20 s del pad de la cancion 4, con el registro de 4'
+wait 300
+par 1 0
+par 2 0
+par 3 0
+par 7 0
+par 29 0
+par 30 0
+par 31 0
+par 0 40
+par 38 8
+wait 30000
+wav a.wav
+wait 15000
+par 28 0
+par 40 0
+key 1 down
+wait 700
+key 5 down
+wait 700
+key 8 down
+wait 700
+wait 1500
+key 1 up
+key 5 up
+key 8 up
+wait 2700
+par 40 1
+key 1 down
+wait 700
+key 5 down
+wait 700
+key 8 down
+wait 700
+wait 1500
+key 1 up
+key 5 up
+key 8 up
+wait 2700
+par 40 2
+key 1 down
+wait 700
+key 5 down
+wait 700
+key 8 down
+wait 700
+wait 1500
+key 1 up
+key 5 up
+key 8 up
+wait 2700
+par 40 3
+key 1 down
+wait 700
+key 5 down
+wait 700
+key 8 down
+wait 700
+wait 1500
+key 1 up
+key 5 up
+key 8 up
+wait 2700
+par 0 70
+tap EDIT
+wait 300
+tap EDIT
+wait 300
+tap EDIT
+wait 300
+wait 15000
+wavstop

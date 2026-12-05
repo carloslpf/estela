@@ -58,6 +58,8 @@ enum {
     P_MEL, P_ARPM, P_ARPG, P_ARPA,                    /* ESTELA 0.2.14, la Mezcla: melodía y cada arpegio */
     P_PADBRI, P_MELBRI, P_MELECO, P_MELVIB, P_SEQF, P_SEQECO,   /* ESTELA 0.2.15: el canal de cada capa (ENV) */
     P_MELSON,                                         /* ESTELA 0.2.27: el sonido de la melodía */
+    P_TKLV, P_TKSON, P_TKBRI, P_TKECO,                /* ESTELA 0.2.30: el teclado: nivel, sonido, brillo, eco */
+    P_ARPTB, P_SEQTB,                                 /* ESTELA 0.2.30: el timbre de los arpegios y de la secuencia */
     P_NPARAMS
 };
 typedef struct {
@@ -114,8 +116,7 @@ void en_song(const struct esc_cancion_s *c);
 extern volatile uint8_t en_song_done;           /* 1: acabó; el hilo principal entrega la siguiente */
 extern volatile uint8_t en_song_sec;            /* sección que suena (SEC_*) */
 extern volatile uint8_t en_cc_vel, en_cc_rec, en_cc_compas, en_cc_estereo, en_cc_cinta, en_cc_ens;   /* ESTELA 0.2.26: el carácter de las cuerdas */
-extern volatile uint8_t en_mel_color;          /* ESTELA 0.2.27: el color de la melodía (VC_*: theremin, lead, flauta, lead fase, cuerdas, coro, synthi) */
-extern volatile uint8_t en_ar_tb_fijo;
+extern volatile uint8_t en_mel_color, en_cc_r4;   /* (0.2.30: en_cc_r4, las cuerdas con 4') */          /* ESTELA 0.2.27: el color de la melodía (VC_*: theremin, lead, flauta, lead fase, cuerdas, coro, synthi) */
 extern volatile uint8_t en_ar_tb[4];           /* ESTELA 0.2.28: el timbre de cada arpegio (0 medio, 1 secuencia, 2 grave, 3 alto): sierra, berlin, burbuja, pulso, organo, metal */
 extern volatile int16_t en_song_pos, en_song_len;   /* semicorcheas */
 /* el guardián de CPU (como SAMSARA): el hilo principal da la carga cada cuadro; un bloque pasado de tiempo avisa

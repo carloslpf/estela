@@ -95,10 +95,12 @@ static struct {
 /* ESTELA 0.2.14.1 (Carlos): el mezclador. En ENV, SELECT elige la capa y PRESETS cambia su volumen; en ARP, SELECT
  * elige el arpegio (grave, medio, alto) y PRESETS su volumen. Las capas, en el orden de sus barras (el ruido y los
  * cósmicos no tienen volumen propio) */
-#define MIX_N 6
-static const uint8_t MIX_CAPA[MIX_N] = {CAPA_PAD, CAPA_MEL, CAPA_BAJO, CAPA_ARP, CAPA_SEQ, CAPA_PERC};
-static const uint8_t MIX_PAR[MIX_N] = {P_PAD, P_MEL, P_BASS, P_BELLS, P_PULSE, P_HITS};
-static const char *const MIX_NOMBRE[MIX_N] = {"PAD", "MELODIA", "BAJO", "ARPEGIOS", "SECUENCIA", "PERCUSION"};
+/* 0.2.30 (Carlos): y el teclado, el séptimo (sin barra: no es una capa de la canción) */
+#define MIX_N 7
+#define MIX_TECLADO 6
+static const uint8_t MIX_CAPA[MIX_N] = {CAPA_PAD, CAPA_MEL, CAPA_BAJO, CAPA_ARP, CAPA_SEQ, CAPA_PERC, 0xFF};
+static const uint8_t MIX_PAR[MIX_N] = {P_PAD, P_MEL, P_BASS, P_BELLS, P_PULSE, P_HITS, P_TKLV};
+static const char *const MIX_NOMBRE[MIX_N] = {"PAD", "MELODIA", "BAJO", "ARPEGIOS", "SECUENCIA", "PERCUSION", "TECLADO"};
 #define ARPV_N 3
 static const uint8_t ARPV_PAR[ARPV_N] = {P_ARPG, P_ARPM, P_ARPA};
 static const char *const ARPV_NOMBRE[ARPV_N] = {"GRAVE", "MEDIO", "ALTO"};
@@ -107,17 +109,19 @@ static const uint8_t MIX_KNOB[MIX_N][4] = {
     {P_PAD, P_SWELL, P_PADBRI, P_DRIFT},        /* pad: nivel, ataque, brillo (solo el pad), ensemble */
     {P_MELSON, P_MELBRI, P_MELECO, P_MELVIB},   /* melodía: sonido (0.2.27; el nivel, con PRESETS), brillo, eco, vibrato */
     {P_BASS, P_BASSOCT, P_GLIDE, K_NONE},       /* bajo: nivel, octava, glide */
-    {P_BELLS, P_BTONE, P_BOCT, P_EVOLVE},       /* arpegios: nivel, filtro, octava, eco (como en ARP) */
-    {P_PULSE, P_SEQF, P_SEQECO, K_NONE},        /* secuencia: nivel, filtro, eco */
+    {P_ARPTB, P_BTONE, P_BOCT, P_EVOLVE},       /* arpegios: timbre (0.2.30; el nivel, con PRESETS), filtro, octava, eco */
+    {P_PULSE, P_SEQF, P_SEQECO, P_SEQTB},       /* secuencia: nivel, filtro, eco, timbre (0.2.30) */
     {P_HITS, P_HATS, K_NONE, K_NONE},           /* percusión: nivel, tono */
+    {P_TKSON, P_TKBRI, P_TKECO, K_NONE},        /* 0.2.30: teclado: sonido, brillo, eco (el nivel, con PRESETS) */
 };
 static const char *const MIX_LABEL[MIX_N][4] = {
     {"Nivel", "Ataque", "Brillo", "Ensemble"},
     {"Sonido", "Brillo", "Eco", "Vibrato"},
     {"Nivel", "Octava", "Glide", ""},
-    {"Nivel", "Filtro", "Octava", "Eco"},
-    {"Nivel", "Filtro", "Eco", ""},
+    {"Timbre", "Filtro", "Octava", "Eco"},
+    {"Nivel", "Filtro", "Eco", "Timbre"},
     {"Nivel", "Tono", "", ""},
+    {"Sonido", "Brillo", "Eco", ""},
 };
 static int view_knob(int v, int i) { return v == V_PAD ? MIX_KNOB[ui.mix_sel % MIX_N][i] : VIEW_KNOB[v][i]; }
 static const char *knob_label(int v, int i) { return v == V_PAD ? MIX_LABEL[ui.mix_sel % MIX_N][i] : KNOB_LABEL[v][i]; }
@@ -1012,6 +1016,7 @@ static void draw_header(void)
                         (uint32_t)en_sp_var << 16 | (uint32_t)en_fase_lenta << 24);   /* 0.2.29 */
     if (ui.view == V_PAD)                       /* 0.2.26-0.2.27: el rasgo de las cuerdas o el sonido de la melodía */
         h = hash(h, ui.mix_sel | (uint32_t)en_mel_color << 4 | (uint32_t)en_cc_vel << 8 | (uint32_t)en_cc_cinta << 10 |
+                        (uint32_t)en_cc_r4 << 20 | (uint32_t)proj.par[P_TKSON] << 22 |
                         (uint32_t)en_cc_estereo << 11 | (uint32_t)en_cc_compas << 12 | (uint32_t)en_cc_ens << 16);
     if (msg)
         h = hash(hash(h, (uint32_t)ui.msg[0][0] << 8 | ui.msg[0][1]), ui.msg_until);
@@ -1086,8 +1091,11 @@ static void draw_header(void)
                                                  * 0.2.27: con la melodía elegida, su sonido */
             const char *a = est_buf[est_cur].estilo == EST_PULSO ? "Pulso" : "Etereo", *r[6];
             int q = 0, nr = 0, i;
-            static const char *const COLOR[7] = {"theremin", "lead", "flauta", "lead fase", "cuerdas", "coro", "synthi"};
-            if (ui.mix_sel == 1) r[nr++] = COLOR[en_mel_color < 7 ? en_mel_color : 0];   /* 0.2.27: la melodía */
+            static const char *const COLOR[8] = {"theremin", "lead", "flauta", "lead fase", "cuerdas", "coro", "synthi", "metal"};
+            static const char *const TKS[4] = {"sierra", "organo", "suave", "pulso"};
+            if (ui.mix_sel == 1) r[nr++] = COLOR[en_mel_color < 8 ? en_mel_color : 0];   /* 0.2.27: la melodía */
+            else if (ui.mix_sel == MIX_TECLADO) r[nr++] = TKS[proj.par[P_TKSON] & 3];   /* 0.2.30 */
+            else if (en_cc_r4) r[nr++] = "con 4'";   /* 0.2.30 */
             else if (en_cc_vel == 3) r[nr++] = "remolino";
             else if (en_cc_vel == 2) r[nr++] = "rapida";
             else if (en_cc_vel == 1) r[nr++] = "lenta";
@@ -1095,6 +1103,8 @@ static void draw_header(void)
             if (en_cc_estereo) r[nr++] = "estereo";
             if (en_cc_compas) r[nr++] = "al compas";
             if (en_cc_ens == 0) r[nr++] = "seca";
+            if (ui.mix_sel == MIX_TECLADO)      /* 0.2.30: el teclado no es de la canción: su nombre */
+                a = "Teclado";
             while (a[q])
                 ton[q] = a[q], q++;
             for (i = 0; i < nr && i < 1; i++) {
@@ -1719,7 +1729,7 @@ static void draw_capas(void)
         }
         text_c(cx, CAPA_Y0 + CAPA_SEG * 4 + 3, &FONT_XS, CAPA_CORTO[k], en ? col : K_LINE);
     }
-    if (vol_reciente || pk < 0) {               /* 0.2.14.1: el volumen de la elegida (o siempre, si nada va a entrar) */
+    if (vol_reciente || pk < 0 || ui.mix_sel == MIX_TECLADO) {   /* 0.2.14.1: el volumen de la elegida (o siempre, si nada va a entrar; 0.2.30: el teclado, sin barra, siempre) */
         char t[32], *p = t, v[8];
         const char *a = MIX_NOMBRE[ui.mix_sel % MIX_N];
         while (*a)

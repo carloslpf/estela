@@ -188,3 +188,8 @@ Compilar (la toolchain y el SDK de JieLi están en la copia de `compilacion/`, f
   derecha), `eco_fbx` del látigo, `rv_k` de la placa. `estela_cuerdas.c`: fase lenta (`cc_fl`, ventana en
   `cc_elegir`). Pantalla: `en_sp_var`, `en_fase_lenta`. Host: `fxprobar N`, `expect paleta|eco_tipo|cz|fase_lenta`;
   test `efectos.amb`.
+- **0.2.30**: P_TKLV/TKSON/TKBRI/TKECO, P_ARPTB, P_SEQTB (formato 9; `NUEVO(7|8)` en project.c, host `storev8`).
+  Mezcla: MIX_N 7 (TECLADO, `MIX_CAPA` 0xFF, sin barra); ARPEGIOS mando 1 Timbre, SECUENCIA mando 4 Timbre.
+  `estela_teclado.c`: 4 sonidos, `tk_lv`, `tk_bk`, `tk_eco`. `estela_arp.c`: `ar_azar[]` + `ar_tb_set()` (se quita
+  el `arptb` del simulador). `estela_voz.c`: VC_METAL (`fenv`). `estela_cuerdas.c`: `cc_r4` (4' en la capa A con
+  la fase al doble; fuera con `en_shed`). Host: `expect cuerdas4`. Test `mandos030.amb`.

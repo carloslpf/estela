@@ -4,7 +4,7 @@
  * "expect", its command, a reboot and the screen reader's dump.
  *
  * AMB-1's checks: playing frozen view piece pool dirty sixteenths ext pad_level bass_level chordroot chordN loopnotes
- * parN battery (fm1-base's own: store_writes clocks_out midi_out peak_db_max peak_db_min). Its commands: storev3 N, storev4 N, storev5 N, storev6 N, storev7 N
+ * parN battery (fm1-base's own: store_writes clocks_out midi_out peak_db_max peak_db_min). Its commands: storev3 N, storev4 N, storev5 N, storev6 N, storev7 N, storev8 N
  * (the project as AMB-1 0.9 before the layer pages wrote it, format 3, the playing piece's Pad at N); battery N (the
  * battery read as N, plat.h's plat_battery: -1..4; "battery off" the simulator's own, full). */
 
@@ -49,6 +49,8 @@ int app_expect(const char *what, int *got)
         g = en_cz_tipo;
     else if (!strcmp(what, "fase_lenta"))
         g = en_fase_lenta;
+    else if (!strcmp(what, "cuerdas4"))          /* ESTELA 0.2.30: las cuerdas llevan el registro de 4' */
+        g = en_cc_r4;
     else if (!strcmp(what, "mel_color"))         /* ESTELA 0.2.27: el sonido de la melodía (VC_*) */
         g = en_mel_color;
     else if (!strcmp(what, "teclado"))           /* ESTELA 0.2.21: las voces del teclado que suenan */
@@ -113,11 +115,6 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
     }
     if (!strcmp(cmd, "fxprobar")) {             /* ESTELA 0.2.29: fxprobar N, un efecto ahora (estela_espacio.c) */
         en_fx_probar(atoi(a));
-        return 1;
-    }
-    if (!strcmp(cmd, "arptb")) {                /* ESTELA 0.2.28: arptb N, el timbre de los arpegios fijo desde la canción
-                                                 * siguiente (1 sierra ... 6 metal; 0 el de la canción) */
-        en_ar_tb_fijo = (uint8_t)atoi(a);
         return 1;
     }
     if (!strcmp(cmd, "storev3")) {
@@ -237,6 +234,32 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
         o.fav[0].semilla = 0x12345678u, o.fav[0].dur_s = 300, o.fav[0].mandos = 1;
         o.fav[0].nombre[0] = 'A', o.fav[0].nombre[1] = 'B';
         for (k = 0; k < V7_NPARAMS; k++)
+            o.fav[0].par[k] = (int8_t)proj.par[k];
+        plat_store_save(OBJ_PROJ, &o, sizeof o);
+        return 1;
+    }
+    if (!strcmp(cmd, "storev8")) {              /* ESTELA 0.2.30: storev8 N, lo mismo de la 0.2.29 (formato 8) */
+        static project_v8_t o;
+        int i, k;
+        memset(&o, 0, sizeof o);
+        o.magic = PROJ_MAGIC;
+        o.format = 8u;
+        for (k = 0; k < V8_NPARAMS; k++)
+            o.par[k] = proj.par[k];
+        o.par[P_PAD] = (int16_t)atoi(a);
+        o.pool = proj.pool;
+        o.leds = proj.leds;
+        o.piece = proj.piece;
+        for (i = 0; i < NPIECES; i++) {
+            for (k = 0; k < V8_NPARAMS; k++)
+                o.slot[i].par[k] = proj.slot[i].par[k];
+            o.slot[i].pool = proj.slot[i].pool;
+        }
+        o.slot[proj.piece].par[P_PAD] = o.par[P_PAD];
+        o.nfav = 1;
+        o.fav[0].semilla = 0x12345678u, o.fav[0].dur_s = 300, o.fav[0].mandos = 1;
+        o.fav[0].nombre[0] = 'A', o.fav[0].nombre[1] = 'B';
+        for (k = 0; k < V8_NPARAMS; k++)
             o.fav[0].par[k] = (int8_t)proj.par[k];
         plat_store_save(OBJ_PROJ, &o, sizeof o);
         return 1;

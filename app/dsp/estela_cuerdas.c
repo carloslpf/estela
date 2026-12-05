@@ -91,6 +91,11 @@ static float cc_sec_v = 1.0f, cc_sec_c = 0.0f, cc_col = 0.45f, cc_wow[2], cc_wow
 /* 0.2.29 (ESTUDIO_efectos.md): la fase lenta. En algunas canciones (45 %), una vez, en el puente (o si no hay, al
  * empezar), el pad entero pasa unos compases (4-8) por su phaser hondo y despacio, como si girara todo; y vuelve */
 static int cc_fl_ini = -1, cc_fl_fin = -1;
+/* 0.2.30 (Carlos): el registro de 4' (como en los órganos: la misma nota una octava arriba, el brillo de violines
+ * sobre violas) en algunas canciones (~23 %): en la capa A, una sierra más al doble de la fase (sin oscilador nuevo).
+ * El guardián lo quita el primero (paso 1) */
+static uint8_t cc_r4;
+volatile uint8_t en_cc_r4;
 static float cc_fl;
 volatile uint8_t en_fase_lenta;
 volatile uint8_t en_cc_vel, en_cc_rec, en_cc_compas, en_cc_estereo, en_cc_cinta, en_cc_ens;   /* para la pantalla */
@@ -119,6 +124,8 @@ static void cc_elegir(uint32_t sem)
     cc.ens_k = ENS[cc.ens] * (cc.cinta ? 0.6f : 1.0f);   /* (la cinta, con menos coro) */
     cc.rate = VEL[cc.vel];
     cc.sem = sem;
+    cc_r4 = (uint8_t)((h * 0x85EBCA6Bu >> 24) % 100u < 20u);   /* 0.2.30: el registro de 4' (~23 %) */
+    en_cc_r4 = cc_r4;
     cc_fl_ini = cc_fl_fin = -1;                 /* 0.2.29: la fase lenta */
     if (song && (h * 0x9E3779B1u >> 25) % 100u < 45u) {
         int s, t0 = -1;
@@ -297,6 +304,7 @@ EN_RAM static void str_kernel(uint32_t n, float g, int two)
     int v, b;
     const int hs = pad_hs, hsd = pad_hs_d;
     const float est = cc.estereo ? 0.3f * gB : 0.0f;   /* 0.2.26 (sin la capa B, el guardián: al centro) */
+    const float r4 = cc_r4 && en_shed == 0u ? 0.38f : 0.0f;   /* 0.2.30: el 4' */
     for (j = 0; j < n; j++)
         strA[j] = strB[j] = 0.0f;
     for (v = 0; v < NSTR; v++) {
@@ -313,6 +321,12 @@ EN_RAM static void str_kernel(uint32_t n, float g, int two)
             }
             amp += (tgt - amp) * k;
             a = blep_saw_i(p0, i0, d0);
+            if (r4 > 0.0f) {                    /* 0.2.30: la octava: la misma fase, al doble */
+                float p2 = p0 + p0;
+                if (p2 >= 1.0f)
+                    p2 -= 1.0f;
+                a += r4 * blep_saw_i(p2, i0 + i0, 0.5f * d0);
+            }
             p0 += i0;
             if (p0 >= 1.0f)
                 p0 -= 1.0f;
