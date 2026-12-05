@@ -60,3 +60,8 @@ Compilar (la toolchain y el SDK de JieLi están en la copia de `compilacion/`, f
 - **0.2.1.1**: medida de Carlos con la 0.2.1: CPU 37 (CUE 11, ESP 5, MEL 5, ECO 14). El arpegio se perdía bajo la
   melodía: en `esc_nota_arreglo` la velocidad baja −6 con melodía (antes −14; también en `melodia/src`), y la
   ganancia del arpegio pasa de 0,14 a 0,18.
+- **0.2.2**: `app/ui.c`: paleta Nebulosa (K_*), cabecera (VIAJE, tonalidad en castellano, semilla, batería) y
+  `draw_viaje` en lugar del jardín (estrellas del flujo 3 de la semilla, carta estelar con constelación del acorde,
+  cometa de la melodía, anillo del bajo, ruta de secciones). El motor publica `en_mel_pitch`, `en_mel_env`,
+  `en_bass_note`, `en_bass_hits`. `est_escala` pasa el tempo de cada canción nueva a `proj.par[P_TEMPO]`. La escucha
+  hace capturas a las 2:45 (Pulso) y al final.

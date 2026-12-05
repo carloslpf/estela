@@ -9,7 +9,9 @@ shot inicio.png
 wait 120000
 shot cancion1.png
 tap EDIT
-wait 180000
-shot cancion2.png
+wait 45000
+shot pulso.png
+wait 135000
+shot cancion3.png
 wavstop
 expect peak_db_max -0.5

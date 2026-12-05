@@ -118,6 +118,10 @@ extern volatile uint8_t en_shed;
  * voces y el espacio (ruido y cósmicos), 2 (0.1.3) la melodía, 3 el eco y la placa. Hace falta un reloj:
  * en_set_clock(plat_ticks24) */
 extern volatile uint8_t en_prof[4];
+/* 0.2.2, para la pantalla: la melodía (nota MIDI con su bend y vibrato, y su envolvente) y el bajo (nota MIDI, 0
+ * callado; en_bass_hits cuenta las notas, para el latido del anillo) */
+extern volatile float en_mel_pitch, en_mel_env;
+extern volatile uint8_t en_bass_note, en_bass_hits;
 void en_set_clock(uint32_t (*fn)(void));
 #if defined(PLAT_HOST) || defined(EN_HOST)
 int en_amb_voices(void);

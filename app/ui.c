@@ -39,25 +39,29 @@ static const char *const KNOB_LABEL[NVIEWS][4] = {
     {"Root", "Tune", "MIDI out", "Lights"},
 };
 
-/* the screen's colours: the cover of Ambient 1: Music for Airports (1978), as the web app and the site.
- * The map's paper, its ink; the land's greens for the pad (the chord) and the scale, its rivers for the
- * bells; the bass and the pulse in darker inks. Each layer has a pale tint for the shapes at rest. */
-#define K_BG RGB(246, 238, 181)
-#define K_PANEL RGB(255, 251, 224)
-#define K_LINE RGB(208, 214, 150)
-#define K_DIM RGB(112, 106, 58)
-#define K_TEXT RGB(29, 27, 2)
-#define K_ACC RGB(64, 128, 124)          /* the accent: the page, the knob being turned, a message's word */
-#define K_BELL RGB(84, 153, 149)
-#define K_BELL_T RGB(176, 214, 206)
-#define K_PAD RGB(112, 142, 62)
-#define K_PAD_T RGB(208, 220, 146)
-#define K_PULSE RGB(70, 66, 28)
-#define K_PULSE_T RGB(214, 214, 160)
-#define K_BASS RGB(138, 128, 52)
-#define K_BASS_T RGB(222, 218, 160)
-#define K_FROST RGB(60, 132, 160)
-#define K_FROST_T RGB(170, 210, 216)
+/* ESTELA 0.2.2 (DISENO.md §11.1.2): la paleta "Nebulosa": espacio profundo, la consola de una nave. Un color por
+ * capa, el mismo en todas partes: pad violeta, melodía oro, bajo azul, percusión rojo de enana roja; cada uno con un
+ * tono apagado para lo que está en reposo. El cian es el acento: solo lo que se toca y dónde estamos. */
+#define K_BG RGB(5, 7, 18)
+#define K_PANEL RGB(18, 24, 48)
+#define K_LINE RGB(30, 40, 70)
+#define K_DIM RGB(120, 138, 180)
+#define K_TEXT RGB(224, 232, 248)
+#define K_ACC RGB(96, 222, 255)          /* the accent: the page, the knob being turned, a message's word */
+#define K_BELL RGB(255, 200, 84)         /* ESTELA: la melodía, oro estelar */
+#define K_BELL_T RGB(92, 74, 38)
+#define K_PAD RGB(170, 124, 255)         /* el pad, violeta nebulosa */
+#define K_PAD_T RGB(64, 48, 110)
+#define K_PULSE RGB(255, 96, 80)         /* la percusión */
+#define K_PULSE_T RGB(96, 40, 40)
+#define K_BASS RGB(72, 132, 255)         /* el bajo, azul profundo */
+#define K_BASS_T RGB(28, 48, 104)
+#define K_FROST RGB(150, 200, 255)
+#define K_FROST_T RGB(50, 70, 100)
+#define K_DIAL RGB(150, 170, 215)        /* el valor de un mando en reposo */
+#define K_STAR0 RGB(38, 44, 66)          /* estrellas: lejanas, medias, cercanas */
+#define K_STAR1 RGB(92, 100, 132)
+#define K_STAR2 RGB(210, 218, 240)
 
 static struct {
     uint8_t view;
@@ -630,7 +634,7 @@ static int batt(void) { return batt_host > -2 ? batt_host : plat_battery(); }
 #else
 #define batt() plat_battery()
 #endif
-#define K_LOW RGB(196, 84, 52)                 /* the battery at one bar or none */
+#define K_LOW RGB(255, 86, 70)                 /* the battery at one bar or none (ESTELA: la alarma) */
 #define BATT_W 20                              /* the body 18 wide and its nub */
 /* lying down at the header's right, its middle on the beat light's: three bars, rust at one or none; a
  * bolt instead on USB power; nothing until it is read */
@@ -648,7 +652,7 @@ static void draw_batt(int32_t x, int b)
         return;
     }
     for (i = 0; i < b && i < 3; i++)
-        cv_rect(x + 2 + i * 5, 11, 4, 6, b <= 1 ? K_LOW : K_PAD);
+        cv_rect(x + 2 + i * 5, 11, 4, 6, b <= 1 ? K_LOW : K_DIM);
 }
 static const char *batt_words(int b)
 {
@@ -657,12 +661,24 @@ static const char *batt_words(int b)
     return b >= 0 && b <= 4 ? W[b] : 0;
 }
 
-/* the header: the piece in a tag, its root and mode; on the right, the battery, the tempo with a slow
- * beat light (a play triangle while resting) and a dot while there is something unsaved. Messages take
- * its place for a moment. */
+/* ESTELA 0.2.2: los nombres en castellano, sin tildes (las letras de la pantalla son ASCII) */
+static const char *const ES_NOTA[12] = {"Do", "Do#", "Re", "Mib", "Mi", "Fa", "Fa#", "Sol", "Lab", "La", "Sib", "Si"};
+static const char *const ES_MODO[6] = {"jonico", "dorico", "frigio", "lidio", "mixolidio", "eolico"};
+static void tonalidad(char *t)                  /* "Mi dorico" */
+{
+    const char *a = ES_NOTA[proj.par[P_ROOT] % 12], *b = proj.par[P_MODE] < 6 ? ES_MODO[proj.par[P_MODE]] : mode_name();
+    while (*a)
+        *t++ = *a++;
+    *t++ = ' ';
+    while (*b)
+        *t++ = *b++;
+    *t = 0;
+}
+
+/* the header (ESTELA 0.2.2): VIAJE in a tag, the key; on the right the seed, a dot while there is something
+ * unsaved, and the battery. Messages take its place for a moment. */
 static void draw_header(void)
 {
-    char t[24];
     int msg = plat_ms() < ui.msg_until;
     uint32_t h = hash(hash(hash(2166136261u, proj.piece | (uint32_t)proj.par[P_ROOT] << 8 | (uint32_t)proj.pool << 12),
                            en_playing | ui.dirty << 4 | (uint32_t)msg << 5 | (uint32_t)en_ext << 6 | (uint32_t)proj.par[P_MODE] << 8),
@@ -679,47 +695,26 @@ static void draw_header(void)
     if (msg) {
         int32_t x = cv_text(10, 6, &FONT_B, ui.msg[0], K_TEXT);
         cv_text(x + 8, 6, &FONT_B, ui.msg[1], K_ACC);
-    } else {
+    } else {                                     /* ESTELA 0.2.2: VIAJE en su cápsula, la tonalidad; a la derecha la
+                                                  * semilla, lo no guardado y la batería (el tempo va en la carta) */
         int32_t x = 232, w;
+        char ton[24];
         if (batt() >= 0) {
             x -= BATT_W;
             draw_batt(x, batt());
-            x -= 6;
+            x -= 8;
         }
         if (ui.dirty) {                            /* unsaved */
             cv_round(x - 5, 12, 5, 5, 2, K_DIM);
             x -= 11;
         }
-        if (en_ext) {
-            t[0] = 'E';
-            t[1] = 'X';
-            t[2] = 'T';
-            t[3] = 0;
-        } else {
-            itoa_u((uint32_t)proj.par[P_TEMPO], t);
-        }
         if (ui.view == V_SETUP) {                 /* Setup: the audio load too */
             char c[12] = "CPU ";
             itoa_u(plat_cpu_pct(), c + 4);
             x -= text_w(&FONT_XS, c);
-            cv_text(x, 8, &FONT_XS, c, K_DIM);
-            x -= 10;
+            cv_text(x, 8, &FONT_XS, c, plat_cpu_pct() >= 65u ? K_LOW : K_DIM);
+            x -= 8;
         }
-        x -= text_w(&FONT_S, t);
-        cv_text(x, 6, &FONT_S, t, en_playing ? K_TEXT : K_DIM);
-        x -= 16;
-        if (en_playing) {                         /* a slow beat light */
-            int on = ((en_bars / 4u) & 1u) == 0u;
-            cv_round(x, 9, 10, 10, 5, on ? K_PAD : K_PAD_T);
-        } else {
-            int32_t j;                            /* resting: a play triangle */
-            for (j = 0; j < 5; j++)
-                cv_rect(x + 2 + j, 9 + j, 1, 11 - 2 * j, K_DIM);
-        }
-        w = text_w(&FONT_B, piece_name(proj.piece)) + 12;   /* the piece, in a coral tag */
-        cv_round(4, 4, w, 20, 6, K_TEXT);
-        cv_text(10, 6, &FONT_B, piece_name(proj.piece), K_BG);
-        w += 8;                                   /* ESTELA: la semilla de la canción */
         {
             static const char HX[16] = {'0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'A', 'B', 'C', 'D', 'E', 'F'};
             char sm[9];
@@ -727,24 +722,34 @@ static void draw_header(void)
             for (k = 0; k < 8; k++)
                 sm[k] = HX[est_semilla >> (28 - 4 * k) & 15u];
             sm[8] = 0;
-            if (w + text_w(&FONT_XS, sm) + 4 <= x)
-                w = cv_text(w, 8, &FONT_XS, sm, K_ACC) + 6;
-        }                                             /* the root, then the mode, where they clear the right side */
-        if (w + text_w(&FONT_XS, EN_NOTE_NAME[proj.par[P_ROOT]]) + 4 <= x) {
-            w = cv_text(w, 8, &FONT_XS, EN_NOTE_NAME[proj.par[P_ROOT]], K_TEXT);
-            if (w + 3 + text_w(&FONT_XS, mode_name()) + 4 <= x)
-                cv_text(w + 3, 8, &FONT_XS, mode_name(), K_DIM);
+            x -= text_w(&FONT_XS, sm);
+            cv_text(x, 8, &FONT_XS, sm, K_DIM);
+            x -= 8;
         }
+        w = text_w(&FONT_B, "VIAJE") + 14;
+        cv_round(4, 4, w, 20, 6, en_playing ? K_ACC : K_DIM);
+        cv_text(11, 6, &FONT_B, "VIAJE", K_BG);
+        w += 12;
+        tonalidad(ton);
+        if (w + text_w(&FONT_S, ton) <= x)
+            cv_text(w, 6, &FONT_S, ton, K_TEXT);
+        else if (w + text_w(&FONT_XS, ton) <= x)
+            cv_text(w, 8, &FONT_XS, ton, K_TEXT);
     }
     cv_blit(0, 0);
 }
 
-/* the garden: the scale as a ring of twelve, the chord lit in it; the four bell loops around it, each
- * a ring of its steps with its notes on it and its playhead going round; the three pulses on the
- * right, the four layers' levels on the left */
+/* ESTELA 0.2.2 (DISENO.md §11.1.3): el Viaje, la página central de todas. Sobre un fondo de estrellas que se desplaza
+ * con el tempo, la carta estelar: las doce notas como un reloj (Do arriba); el acorde es una constelación violeta
+ * (sus notas, unidas), que se desliza a su sitio nuevo en medio segundo; la melodía es un cometa dorado con la estela
+ * de sus últimas notas (con vibrato tiembla, con glide se desliza); el bajo, un anillo azul alrededor del nombre del
+ * acorde que late con cada nota. Abajo, la ruta: la forma de la canción como planetas, y la nave avanzando.
+ * Las estrellas salen de la semilla con su propio azar (flujo 3): mirar la pantalla no cambia lo que suena. */
 #define CX 120
-#define CY 84
-static const int32_t LOOP_R[EN_NLOOP] = {36, 43, 50, 57};
+#define CY 58
+#define CR 38                                   /* el radio de la carta */
+#define RUTA_Y 124
+#define NSTAR 110
 
 static void polar(int32_t cx, int32_t cy, float r, int i, int n, int32_t *x, int32_t *y)
 {
@@ -752,6 +757,13 @@ static void polar(int32_t cx, int32_t cy, float r, int i, int n, int32_t *x, int
     float sx = fm_sinf(a) * r, sy = fm_cosf(a) * r;
     *x = cx + (int32_t)(sx + (sx < 0.0f ? -0.5f : 0.5f));
     *y = cy - (int32_t)(sy + (sy < 0.0f ? -0.5f : 0.5f));
+}
+
+static void polar_f(float turn, float r, float *x, float *y)   /* una vuelta = las doce notas, Do arriba */
+{
+    float a = turn * FM_TWO_PI;
+    *x = (float)CX + fm_sinf(a) * r;
+    *y = (float)CY - fm_cosf(a) * r;
 }
 
 static const char *chord_now(char *nm)          /* the chord's name, as the garden shows it ("Em7") */
@@ -763,95 +775,293 @@ static const char *chord_now(char *nm)          /* the chord's name, as the gard
     return en_chord_name(pcs, EN_NPAD + 1, nm);
 }
 
-static void draw_ring(void)
+static void acorde_es(char *t)                  /* "Mim7": la raíz en castellano, el resto como lo nombra AMB-1 */
 {
-    uint32_t abs_pool = pool_abs(), chord = 0;
-    int i, l;
-    for (i = 0; i < EN_NPAD; i++)
-        chord |= 1u << (en_chord[i] % 12u);
-    for (l = 0; l < EN_NLOOP; l++) {
-        int len = EN_LOOP_LEN[l], s, pos = en_loop_pos[l], g = q16(en_loop_glow[l]);
-        for (s = 0; s < len; s++) {
-            int32_t x, y;
-            polar(CX, CY, (float)LOOP_R[l], s, len, &x, &y);
-            if (en_loop_note[l][s] >= 0)
-                cv_disc(x, y, 2, (s == pos && en_playing) ? mix(K_BELL, K_FROST, g / 2) : mix(K_BELL_T, K_BELL, 12));
-            else
-                cv_rect(x, y, 2, 2, K_LINE);
-        }
-        if (en_playing) {                        /* the playhead */
-            int32_t x, y;
-            polar(CX, CY, (float)LOOP_R[l], pos, len, &x, &y);
-            cv_disc(x, y, 1 + g / 6, mix(K_DIM, K_BELL, g));
-        }
-    }
-    for (i = 0; i < 12; i++) {                  /* the scale: C at the top */
-        int32_t x, y;
-        int in = (int)(abs_pool >> i & 1u), ch = (int)(chord >> i & 1u);
-        polar(CX, CY, 24.0f, i, 12, &x, &y);
-        if (i == proj.par[P_ROOT])
-            cv_disc(x, y, 5, K_TEXT);           /* the root: ringed in ink */
-        if (ch)
-            cv_disc(x, y, 4, mix(K_PAD_T, K_PAD, 6 + q16(en_pad_level) * 10 / 16));
-        else if (in)
-            cv_disc(x, y, 3, mix(K_PAD_T, K_PAD, 7));
-        else
-            cv_disc(x, y, 1, K_LINE);
-    }
-    {   /* the chord's name, in the middle */
-        char nm[16];
-        chord_now(nm);
-        if (text_w(&FONT_B, nm) <= 38)
-            text_c(CX, CY - 8, &FONT_B, nm, en_frozen ? K_FROST : K_TEXT);
-        else
-            text_c(CX, CY - 6, &FONT_XS, nm, en_frozen ? K_FROST : K_TEXT);
-    }
+    char nm[16];
+    const char *q = chord_now(nm), *r = EN_NOTE_NAME[en_chord_root % 12u], *a = ES_NOTA[en_chord_root % 12u];
+    while (*r && *q == *r)
+        q++, r++;
+    while (*a)
+        *t++ = *a++;
+    while (*q)
+        *t++ = *q++;
+    *t = 0;
 }
 
-static void draw_meters(void)                    /* left: the four layers */
+static struct {
+    uint8_t x[NSTAR], y[NSTAR], plano[NSTAR];
+    uint32_t semilla;
+    float off[3];                               /* cuánto se ha desplazado cada plano (px) */
+    uint32_t t;                                 /* el último cuadro (ms) */
+    float ang[EN_NPAD];                         /* la constelación: dónde está cada estrella ahora (vueltas) */
+    int8_t ang_ok;
+    float cola[3];                              /* la melodía: sus tres notas anteriores (vueltas) y su brillo */
+    float cola_g[3];
+    int16_t mel_ult;                            /* la última nota entera de la melodía */
+    uint8_t bajo_hits;
+    uint32_t bajo_t;
+} vj;
+
+static void vj_estrellas(void)                  /* de la semilla, flujo 3: 70 lejanas, 31 medias, 9 cercanas */
 {
-    static const uint16_t C[4] = {K_PAD, K_BELL, K_BASS, K_PULSE}, T[4] = {K_PAD_T, K_BELL_T, K_BASS_T, K_PULSE_T};
-    float lv[4], bm = 0.0f, dm = 0.0f;
+    est_rng r;
     int i;
-    for (i = 0; i < EN_NLOOP; i++)
-        bm = fm_maxf(bm, en_loop_glow[i]);
-    for (i = 0; i < EN_NDRUM; i++)
-        dm = fm_maxf(dm, en_drum_glow[i]);
-    lv[0] = en_pad_level * (float)proj.par[P_PAD] * 0.01f;
-    lv[1] = bm * (float)proj.par[P_BELLS] * 0.01f;
-    lv[2] = en_bass_level * (float)proj.par[P_BASS] * 0.01f;
-    lv[3] = dm * (float)proj.par[P_PULSE] * 0.01f;
-    for (i = 0; i < 4; i++) {
-        int32_t x = 10 + i * 11, h = (int32_t)(fm_clampf(lv[i], 0.0f, 1.0f) * 80.0f + 0.5f);
-        cv_round(x, 46, 7, 86, 3, T[i]);
-        if (h > 0)
-            cv_round(x, 46 + 86 - h - 2, 7, h + 2, 3, C[i]);
+    est_rng_init(&r, est_semilla, 3u);
+    for (i = 0; i < NSTAR; i++) {
+        vj.x[i] = (uint8_t)est_irand(&r, 240);
+        vj.y[i] = (uint8_t)est_irand(&r, RUTA_Y - 6);
+        vj.plano[i] = (uint8_t)(i < 70 ? 0 : i < 101 ? 1 : 2);
+    }
+    vj.semilla = est_semilla;
+}
+
+static float vueltas_pc(float nota) { return (nota - 12.0f * fm_floorf(nota * (1.0f / 12.0f))) * (1.0f / 12.0f); }
+
+static void vj_mover(uint32_t ms)               /* el paso del tiempo: estrellas, constelación, cometa, latido */
+{
+    float dt = (float)(ms - vj.t) * 0.001f;
+    int i, n = 0;
+    uint8_t pcs[EN_NPAD];
+    vj.t = ms;
+    if (dt > 0.25f)
+        dt = 0.25f;
+    if (vj.semilla != est_semilla)
+        vj_estrellas();
+    if (en_playing && !en_frozen && !en_shed) {   /* parado, congelado o con el guardián: quietas */
+        static const float V[3] = {1.0f, 2.2f, 4.5f};   /* px/s a 90 de tempo */
+        const float k = (float)proj.par[P_TEMPO] * (1.0f / 90.0f);
+        for (i = 0; i < 3; i++) {
+            vj.off[i] += V[i] * k * dt;
+            if (vj.off[i] >= 240.0f)
+                vj.off[i] -= 240.0f;
+        }
+    }
+    for (i = 0; i < EN_NPAD; i++) {             /* la constelación: las notas distintas del acorde, en orden de vuelta */
+        int pc = en_chord[i] % 12, j, dup = 0;
+        for (j = 0; j < n; j++)
+            dup |= pcs[j] == pc;
+        if (!dup)
+            pcs[n++] = (uint8_t)pc;
+    }
+    for (i = 1; i < n; i++) {
+        uint8_t v = pcs[i];
+        int j = i - 1;
+        for (; j >= 0 && pcs[j] > v; j--)
+            pcs[j + 1] = pcs[j];
+        pcs[j + 1] = v;
+    }
+    for (i = 0; i < EN_NPAD; i++) {
+        float tgt = (float)pcs[i < n ? i : n - 1] * (1.0f / 12.0f), d;
+        if (!vj.ang_ok) {
+            vj.ang[i] = tgt;
+            continue;
+        }
+        d = tgt - vj.ang[i];                    /* por el camino corto */
+        if (d > 0.5f)
+            d -= 1.0f;
+        if (d < -0.5f)
+            d += 1.0f;
+        vj.ang[i] += d * fm_minf(dt * 7.0f, 1.0f);   /* ~0,5 s */
+        if (vj.ang[i] < 0.0f)
+            vj.ang[i] += 1.0f;
+        if (vj.ang[i] >= 1.0f)
+            vj.ang[i] -= 1.0f;
+    }
+    vj.ang_ok = 1;
+    if (en_mel_env > 0.05f) {                   /* el cometa: una nota nueva empuja la estela */
+        int nota = (int)(en_mel_pitch + 0.5f);
+        if (nota != vj.mel_ult) {
+            if (vj.mel_ult > 0) {
+                vj.cola[2] = vj.cola[1], vj.cola_g[2] = vj.cola_g[1];
+                vj.cola[1] = vj.cola[0], vj.cola_g[1] = vj.cola_g[0];
+                vj.cola[0] = vueltas_pc((float)vj.mel_ult), vj.cola_g[0] = 1.0f;
+            }
+            vj.mel_ult = (int16_t)nota;
+        }
+    }
+    for (i = 0; i < 3; i++)                     /* la estela se apaga en ~3 s */
+        vj.cola_g[i] = fm_maxf(vj.cola_g[i] - dt * 0.35f, 0.0f);
+    if (vj.bajo_hits != en_bass_hits) {
+        vj.bajo_hits = en_bass_hits;
+        vj.bajo_t = ms;
     }
 }
 
-static void draw_pulse(void)                     /* right: the three Euclidean rings */
+static void circulo(float r, uint16_t c, uint32_t a, int punteado)   /* una órbita, con antialias */
 {
-    int d;
-    for (d = 0; d < EN_NDRUM; d++) {
-        int32_t cx = 212, cy = 52 + d * 34, s, n = EN_DRUM_N[d];
-        int g = q16(en_drum_glow[d]);
-        uint32_t p = en_drum_pat[d];
-        for (s = 0; s < n; s++) {
-            int32_t x, y;
-            int cur = en_playing && s == en_drum_pos[d];
-            polar(cx, cy, 13.0f, s, n, &x, &y);
-            if ((p >> s & 1u) && en_pulse_rest)   /* sitting a few bars out: faded */
-                cv_disc(x, y, 2, K_LINE);
-            else if (p >> s & 1u)
-                cv_disc(x, y, cur ? 3 : 2, cur ? K_PULSE : mix(K_PULSE_T, K_PULSE, 10));
-            else if (cur)
-                cv_disc(x, y, 1, K_DIM);
-            else
-                cv_rect(x, y, 2, 2, K_LINE);
-        }
-        if (g)
-            cv_disc(cx, cy, 1 + g / 4, mix(K_BG, K_PULSE, g));
+    int i, n = (int)(r * 6.3f);
+    for (i = 0; i < n; i++) {
+        float x, y;
+        if (punteado && (i & 3))
+            continue;
+        polar_f((float)i / (float)n, r, &x, &y);
+        px_blend((int32_t)x, (int32_t)y, c, a);
     }
+}
+
+static void draw_estrellas(void)
+{
+    static const uint16_t C[3] = {K_STAR0, K_STAR1, K_STAR2};
+    int i;
+    for (i = 0; i < NSTAR; i++) {
+        int p = vj.plano[i];
+        int32_t x = (int32_t)vj.x[i] - (int32_t)vj.off[p], y = vj.y[i];
+        uint16_t c = en_playing ? C[p] : mix(K_BG, C[p], 9);
+        if (x < 0)
+            x += 240;
+        if (p == 2) {                           /* las cercanas, en cruz */
+            cv_rect(x - 1, y, 3, 1, mix(K_BG, c, 8));
+            cv_rect(x, y - 1, 1, 3, mix(K_BG, c, 8));
+        }
+        cv_pset(x, y, c);
+    }
+}
+
+static int seccion_ahora(const esc_cancion *c)
+{
+    int s;
+    for (s = 0; s + 1 < c->nsec && c->sec[s + 1].ini <= en_song_pos; s++)
+        ;
+    return s;
+}
+
+static void draw_ruta(const esc_cancion *c)    /* la forma: planetas en línea y la nave */
+{
+    static const char LETRA[SEC_N] = {'I', 'A', 'B', 'C', 'F'};
+    int s, n = c->nsec, ahora = seccion_ahora(c);
+    int32_t x0 = 16, paso = n > 1 ? (240 - 2 * x0) / (n - 1) : 0;
+    for (s = 0; s < n; s++) {
+        int32_t x = x0 + s * paso;
+        char l[2] = {LETRA[c->sec[s].tipo % SEC_N], 0};
+        if (s + 1 < n) {                        /* el tramo hasta el siguiente: hecho, o por hacer */
+            int32_t k;
+            if (s < ahora)
+                cv_rect(x + 5, RUTA_Y, paso - 10, 1, K_DIM);
+            else
+                for (k = x + 7; k < x + paso - 6; k += 4)
+                    cv_pset(k, RUTA_Y, K_LINE);
+        }
+        if (s < ahora)
+            cv_disc(x, RUTA_Y, 4, K_DIM);
+        else if (s == ahora) {
+            cv_disc(x, RUTA_Y, 5, K_ACC);
+            cv_disc(x, RUTA_Y, 3, K_BG);
+        } else {
+            cv_disc(x, RUTA_Y, 4, K_LINE);
+            cv_disc(x, RUTA_Y, 2, K_BG);
+        }
+        text_c(x, RUTA_Y + 6, &FONT_XS, l, s == ahora ? K_ACC : K_DIM);
+    }
+    if (en_playing && n > 1 && ahora + 1 < n) {  /* la nave, entre el planeta de ahora y el siguiente */
+        const int ini = c->sec[ahora].ini, fin = c->sec[ahora + 1].ini;
+        float f = fin > ini ? (float)(en_song_pos - ini) / (float)(fin - ini) : 0.0f;
+        int32_t x = x0 + ahora * paso + 7 + (int32_t)(fm_clampf(f, 0.0f, 1.0f) * (float)(paso - 14)), j;
+        for (j = 0; j < 4; j++)                 /* un triángulo hacia la derecha, con su estela */
+            cv_rect(x + j, RUTA_Y - 3 + j, 1, 7 - 2 * j, K_TEXT);
+        cv_rect(x - 4, RUTA_Y, 3, 1, mix(K_BG, K_ACC, 8));
+    }
+}
+
+static void draw_carta(void)
+{
+    int i;
+    uint32_t ms = plat_ms();
+    circulo((float)CR, K_LINE, 16u, 0);         /* la órbita de las notas, y una más fuera, punteada */
+    circulo((float)CR + 8.0f, K_LINE, 12u, 1);
+    for (i = 0; i < 12; i++) {                  /* las doce, como un reloj */
+        float x, y;
+        polar_f((float)i / 12.0f, (float)CR, &x, &y);
+        cv_rect((int32_t)x, (int32_t)y, 1, 1, K_DIM);
+    }
+    {                                           /* la constelación del acorde */
+        float px[EN_NPAD], py[EN_NPAD];
+        const int g = 8 + q16(en_pad_level) / 2;
+        for (i = 0; i < EN_NPAD; i++)
+            polar_f(vj.ang[i], (float)CR, &px[i], &py[i]);
+        for (i = 0; i < EN_NPAD; i++) {
+            int j = (i + 1) % EN_NPAD;
+            cv_line((int32_t)px[i], (int32_t)py[i], (int32_t)px[j], (int32_t)py[j], mix(K_BG, K_PAD, 7));
+        }
+        for (i = 0; i < EN_NPAD; i++) {
+            float lx, ly;
+            int k, ya = 0;
+            for (k = 0; k < i; k++)             /* una nota repetida, un solo nombre */
+                ya |= fm_fabsf(vj.ang[k] - vj.ang[i]) < 0.02f;
+            disc(px[i], py[i], 3.0f, mix(K_PAD_T, K_PAD, g));
+            if (ya)
+                continue;
+            polar_f(vj.ang[i], (float)CR + 13.0f, &lx, &ly);
+            {
+                char t[6];
+                caps(t, ES_NOTA[(int)(vj.ang[i] * 12.0f + 0.5f) % 12], sizeof t);
+                text_c((int32_t)lx, (int32_t)ly - 7, &FONT_XS, t, K_DIM);
+            }
+        }
+    }
+    {                                           /* el anillo del bajo y el nombre del acorde */
+        const float lat = en_bass_level > 0.02f ? fm_maxf(1.0f - (float)(ms - vj.bajo_t) * (1.0f / 500.0f), 0.0f) : 0.0f;
+        const uint16_t c = mix(K_BASS_T, K_BASS, 6 + q16(en_bass_level) / 3 + (int)(lat * 6.0f));
+        char nm[16];
+        circulo(17.0f + 1.5f * lat, c, 16u, 0);
+        circulo(16.0f + 1.5f * lat, c, 10u, 0);
+        acorde_es(nm);
+        if (text_w(&FONT_B, nm) <= 30)
+            text_c(CX, CY - 10, &FONT_B, nm, en_frozen ? K_FROST : K_TEXT);
+        else
+            text_c(CX, CY - 7, &FONT_XS, nm, en_frozen ? K_FROST : K_TEXT);
+    }
+    for (i = 2; i >= 0; i--)                    /* la estela del cometa */
+        if (vj.cola_g[i] > 0.0f) {
+            float x, y;
+            polar_f(vj.cola[i], (float)CR, &x, &y);
+            disc(x, y, 1.6f, mix(K_BG, K_BELL, (int)(vj.cola_g[i] * (12 - 3 * i))));
+        }
+    if (en_mel_env > 0.05f) {                   /* y el cometa */
+        float x, y, x1, y1;
+        polar_f(vueltas_pc(en_mel_pitch), (float)CR, &x, &y);
+        if (vj.cola_g[0] > 0.0f) {
+            polar_f(vj.cola[0], (float)CR, &x1, &y1);
+            cv_line((int32_t)x1, (int32_t)y1, (int32_t)x, (int32_t)y, mix(K_BG, K_BELL, (int)(vj.cola_g[0] * 7.0f)));
+        }
+        disc(x, y, 5.0f, mix(K_BG, K_BELL, (int)(en_mel_env * 5.0f)));
+        disc(x, y, 2.8f, mix(K_BELL_T, K_BELL, q16(en_mel_env)));
+    }
+}
+
+static void draw_viaje(void)
+{
+    const esc_cancion *c = &est_buf[est_cur];
+    char t[24];
+    draw_estrellas();
+    draw_carta();
+    {                                           /* arriba: Etéreo o Pulso y el tempo; la sección */
+        int32_t x = cv_text(6, 0, &FONT_XS, c->estilo == EST_PULSO ? "PULSO" : "ETEREO", c->estilo == EST_PULSO ? K_PULSE : K_PAD);
+        if (en_ext) {
+            t[0] = 'E', t[1] = 'X', t[2] = 'T', t[3] = 0;
+        } else
+            itoa_u((uint32_t)proj.par[P_TEMPO], t);
+        cv_text(x + 6, 0, &FONT_XS, t, en_playing ? K_TEXT : K_DIM);
+    }
+    if (en_frozen)
+        cv_text(234 - text_w(&FONT_XS, "CONGELADO"), 0, &FONT_XS, "CONGELADO", K_FROST);
+    else if (c->nsec) {
+        static const char *const SEC[SEC_N] = {"INICIO", "ESTROFA", "ESTRIBILLO", "PUENTE", "FINAL"};
+        int s = seccion_ahora(c), k, n = 0, tipo = c->sec[s].tipo % SEC_N;
+        char *p = t;
+        const char *a = SEC[tipo];
+        for (k = 0; k <= s; k++)
+            n += c->sec[k].tipo == c->sec[s].tipo;
+        while (*a)
+            *p++ = *a++;
+        if (tipo == SEC_ESTROFA || tipo == SEC_ESTRIBILLO) {
+            *p++ = ' ';
+            itoa_u((uint32_t)n, p);
+        } else
+            *p = 0;
+        cv_text(234 - text_w(&FONT_XS, t), 0, &FONT_XS, t, K_ACC);
+    }
+    if (c->nsec)
+        draw_ruta(c);
 }
 
 /* a button's card (help_tick): its name, then what it does, in the garden's place. A line starting with a
@@ -910,34 +1120,20 @@ static void draw_main(void)
         }
         return;
     }
+    vj_mover(plat_ms());                         /* ESTELA 0.2.2: el Viaje */
     for (i = 0; i < EN_NPAD; i++)
-        h = hash(h, en_chord[i]);
-    for (i = 0; i < EN_NLOOP; i++) {
-        uint32_t s;
-        h = hash(h, en_loop_pos[i] | (uint32_t)q16(en_loop_glow[i]) << 8);
-        for (s = 0; s < EN_LOOP_LEN[i]; s++)
-            h = hash(h, (uint32_t)(en_loop_note[i][s] >= 0));
-    }
-    for (i = 0; i < EN_NDRUM; i++)
-        h = hash(h, en_drum_pos[i] | (uint32_t)q16(en_drum_glow[i]) << 8 | en_drum_pat[i] << 13 | (uint32_t)en_pulse_rest << 31);
-    h = hash(h, (uint32_t)(en_drift * 40.0f) | (uint32_t)q16(en_pad_level) << 8 | (uint32_t)q16(en_bass_level) << 13);
-    for (i = 0; i < 4; i++)
-        h = hash(h, (uint32_t)proj.par[i]);
+        h = hash(h, (uint32_t)(vj.ang[i] * 720.0f));
+    for (i = 0; i < 3; i++)
+        h = hash(h, (uint32_t)vj.off[i] | (uint32_t)q16(vj.cola_g[i]) << 16);
+    h = hash(h, (uint32_t)(en_mel_pitch * 24.0f) | (uint32_t)q16(en_mel_env) << 16 | (uint32_t)en_ext << 21);
+    h = hash(h, (uint32_t)q16(en_pad_level) | (uint32_t)q16(en_bass_level) << 5 | (uint32_t)fm_minf((float)(plat_ms() - vj.bajo_t) * 0.01f, 6.0f) << 10 |
+                    (uint32_t)en_song_pos << 11);
+    h = hash(h, est_semilla ^ (uint32_t)proj.par[P_TEMPO]);
     if (h == ui.sig[1])
         return;
     ui.sig[1] = h;
     cv_begin(240, MAIN_H, K_BG);
-    if (en_frozen) {                             /* the way to the next chord, top right (held: frozen) */
-        cv_text(232 - text_w(&FONT_XS, "held"), 4, &FONT_XS, "held", K_FROST);
-    } else {
-        int32_t w = 30, f = (int32_t)(en_drift * (float)w + 0.5f);
-        cv_round(232 - w, 8, w, 6, 3, K_LINE);
-        if (f > 0)
-            cv_round(232 - w, 8, f < 6 ? 6 : f, 6, 3, K_PAD);
-    }
-    draw_ring();
-    draw_meters();
-    draw_pulse();
+    draw_viaje();
     cv_blit(0, MAIN_Y);
 }
 
@@ -992,7 +1188,7 @@ static void draw_knobs(void)
         int k = VIEW_KNOB[ui.view][i], lo, hi, v, hot = now_touch && ui.touched == (int)i;
         int32_t x = (int32_t)i * 60, cx = x + 30;
         char t[16];
-        uint16_t bg = hot ? K_PANEL : K_BG, fill = hot ? K_ACC : K_PAD;
+        uint16_t bg = hot ? K_PANEL : K_BG, fill = hot ? K_ACC : K_DIAL;
         if (k == K_NONE)
             continue;
         if (i)

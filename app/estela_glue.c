@@ -48,6 +48,12 @@ static void est_preparar(void)                  /* la siguiente, en el otro búf
 static void est_escala(void)
 {
     const esc_cancion *c = &est_buf[est_cur];
+    static uint32_t tempo_de;                   /* 0.2.2: el tempo de cada canción nueva, también en la pantalla y el mando */
+    if (tempo_de != est_semilla + 1u) {
+        tempo_de = est_semilla + 1u;
+        if (c->bpm)
+            proj.par[P_TEMPO] = c->bpm;
+    }
     if (proj.par[P_ROOT] == c->tonica_pc && proj.par[P_MODE] == c->modo)
         return;
     proj.par[P_ROOT] = c->tonica_pc;

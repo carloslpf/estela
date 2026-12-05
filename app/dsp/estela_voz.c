@@ -309,6 +309,8 @@ EN_RAM static void voz_kernel(uint32_t n, int k, float g)
     v->lp = lp;
 }
 
+volatile float en_mel_pitch, en_mel_env;  /* 0.2.2: para la pantalla */
+
 static void render_voices(uint32_t n)
 {
     uint32_t sb, nsb = (n + 31u) >> 5;
@@ -384,6 +386,8 @@ static void render_voices(uint32_t n)
                 break;
             }
         }
-        EN_FAR(voz_kernel)(n, k, k ? 0.3f : 0.48f);   /* la melodía, ~1 dB sobre el pad (medido en el simulador) */
+        EN_FAR(voz_kernel)(n, k, k ? 0.3f : 0.48f);
+        if (!k)
+            en_mel_pitch = v->pitch + v->bend, en_mel_env = v->env;   /* la melodía, ~1 dB sobre el pad (medido en el simulador) */
     }
 }

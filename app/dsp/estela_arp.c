@@ -19,6 +19,7 @@
 
 /* ------------------------------------------------------------------ el bajo --- */
 static int bajo_prev = 43, bajo_pedal = -1;
+volatile uint8_t en_bass_note, en_bass_hits;    /* 0.2.2: para la pantalla */
 
 static void bajo_nota(int n)
 {
@@ -31,6 +32,8 @@ static void bajo_nota(int n)
         midi(0x92, (uint32_t)n, 72);
     }
     bass.midi_note = (uint8_t)n;
+    en_bass_note = (uint8_t)n;
+    en_bass_hits++;
 }
 
 static void bajo_acorde(const esc_evento_acorde *e)   /* un acorde nuevo de la canción */
