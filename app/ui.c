@@ -274,8 +274,7 @@ static void knob_set(int k, int v)
         proj.leds = (uint8_t)v;
     } else if (k == K_VAR) {                     /* 0.3.0: la siguiente, otra vez con la variedad nueva */
         est_variedad_poner(v);
-        if (est_lista && !est_esperando && !est_fijada && !en_song_done)
-            est_preparar();
+        est_rehacer_pedir();
     }
     mark_dirty();
 }
@@ -348,8 +347,7 @@ static void estilo_elegir(int d)                /* ESTELA 0.2.22 (Carlos): ALGO,
 {                                               /* 0.3.0: y los tres nuevos */
     static const char *const NOM[ESTX_N + 1] = {"AL AZAR", "ETEREO", "PULSO", "HIPNOTICO", "DERIVA", "CANTICO"};
     est_pref = (uint8_t)((est_pref + ESTX_N + 1 + (d > 0 ? 1 : -1)) % (ESTX_N + 1));
-    if (est_lista && !est_esperando && !est_fijada && !en_song_done)   /* la siguiente ya hecha: otra vez, con el estilo nuevo */
-        est_preparar();
+    est_rehacer_pedir();                        /* la siguiente, otra vez con el estilo nuevo (0.3.0.1: al parar de girar) */
     say("ESTILO", NOM[est_pref]);
 }
 

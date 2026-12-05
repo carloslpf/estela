@@ -44,3 +44,20 @@ expect algo 0
 tap EDIT
 wait 3000
 expect gen 1
+# 0.3.0.1: girar ALGO paso a paso ya no rehace la siguiente en cada paso; EDIT enseguida trae la del estilo elegido,
+# y tras parar de girar, también
+tap GLO
+turn K1 1
+turn ALGO 1
+turn ALGO 1
+turn ALGO 1
+expect algo 3
+wait 100
+tap EDIT
+wait 3000
+expect caracter 1
+turn ALGO 1
+wait 1500
+tap EDIT
+wait 3000
+expect caracter 2

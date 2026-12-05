@@ -76,6 +76,17 @@ static uint8_t est_estilo_de(uint32_t s, uint8_t anterior)
     return ESC_PERFIL(e, var);
 }
 
+/* ESTELA 0.3.0.1 (Carlos: al girar ALGO varias veces, el menú iba a saltos): cambiar el estilo o la Variedad ya no
+ * rehace la siguiente canción en cada paso del mando (generarla en el aparato lleva su rato y frenaba la pantalla):
+ * se apunta y se rehace una vez, 0,8 s después del último paso (o antes, si la canción se acaba) */
+static uint8_t est_rehacer;
+static uint32_t est_rehacer_t;
+static void est_rehacer_pedir(void)
+{
+    est_rehacer = 1;
+    est_rehacer_t = plat_ms();
+}
+
 static void est_preparar(void)                  /* la siguiente, en el otro búfer */
 {
     est_semilla_sig = est_siguiente(est_semilla);
@@ -186,6 +197,11 @@ static uint32_t est_semilla_nueva(uint32_t ruido)   /* splitmix: del reloj y la 
 static void estela_frame(void)                  /* cada cuadro del hilo principal */
 {
     en_load(est_carga(), plat_ms());
+    if (est_rehacer && (en_song_done || plat_ms() - est_rehacer_t >= 800u)) {   /* 0.3.0.1 */
+        est_rehacer = 0;
+        if (est_lista && !est_esperando && !est_fijada)
+            est_preparar();
+    }
     if (est_esperando) {
         if (en_song_done)
             return;                             /* el render aún no ha cogido la nueva */

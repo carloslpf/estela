@@ -207,3 +207,6 @@ Compilar (la toolchain y el SDK de JieLi están en la copia de `compilacion/`, f
   Ajustes: mando 1 Variedad (antes Tónica, que la pone la canción). ALGO: 6 posiciones. Viaje: el estilo con su
   color y ARCO/CRECE/TEMA. Host: `variedad N`, `algo N`, `generar N P`, `expect caracter|forma|tema|crece|gen|
   variedad|algo|fav0_estilo`; test `generador_v2.amb`. `melodia/pc/comprobar_canciones.c -g P`.
+- **0.3.0.1**: `estela_glue.c` `est_rehacer_pedir()`: ALGO y Variedad ya no llaman a `est_preparar` en cada paso;
+  `estela_frame` rehace la siguiente 800 ms después del último paso o al acabar la canción (EDIT). Test
+  `generador_v2.amb` ampliado.
