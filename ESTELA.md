@@ -141,3 +141,6 @@ Compilar (la toolchain y el SDK de JieLi están en la copia de `compilacion/`, f
   `nom_empezar/terminar/letra/decir`, EDIT en V_REG, SELECT cursor y PRESETS letra; `draw_registro` y la tira.
   Ojo: en `draw_knobs` el hash de `touched` (-1) llena los bits altos: lo nuevo, en otro `hash()`. `host.c` storev6,
   `expect fav0_nombre/fav0_mandos`. Tests favoritos.amb (corto abre el Registro) y favoritos2.amb.
+- **0.2.17**: `estela_cuerdas.c` `pad_hs` (+1/-1/0), `pad_hs_d` (12-20 ms) de un hash de la semilla (0x9E3779B1, al
+  cambiar de canción en `render_strings`); en `str_kernel` el centro `m` de un lado se cambia por `ens[ens_w - d]`.
+  `tests/escucha/pad_retardo.amb`.

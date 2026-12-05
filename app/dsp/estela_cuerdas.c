@@ -66,6 +66,11 @@ static float gB = 1.0f, ens_g = 1.0f, ens_w2 = 0.0f;   /* 0.2.9: ens_w2, el anch
 static float ph_lfo[2], ph_a[2], ph_s[2][4], ph_fb[2];
 #define ENS_N 1024
 static float ens[ENS_N];
+/* 0.2.17 (idea de Carlos, como en los arpegios): en algunas canciones (4 de cada 10, de la semilla) el centro del pad va
+ * a un lado y su copia, 12-20 ms más tarde, al otro: más ancho sin sonar a eco. La copia se lee del búfer del ensemble
+ * (que ya guarda el pad de los últimos 23 ms): no gasta memoria. El coro del ensemble sigue igual. */
+static uint32_t pad_hs_sem = 1u;
+static int pad_hs = 0, pad_hs_d = 700;          /* 0 sin retardo; +1 el pad a la izquierda y la copia a la derecha; -1 al revés */
 static int ens_w;
 static float ens_lfo[2];
 
@@ -222,6 +227,7 @@ EN_RAM static void str_kernel(uint32_t n, float g, int two)
 {
     uint32_t j;
     int v, b;
+    const int hs = pad_hs, hsd = pad_hs_d;
     for (j = 0; j < n; j++)
         strA[j] = strB[j] = 0.0f;
     for (v = 0; v < NSTR; v++) {
@@ -255,13 +261,14 @@ EN_RAM static void str_kernel(uint32_t n, float g, int two)
         s->amp = amp;
     }
     for (j = 0; j < n; j++) {
-        float m, t[3], l, r, pa0 = sb_pa[0][j >> 5], pa1 = sb_pa[1][j >> 5];
+        float m, md, t[3], l, r, pa0 = sb_pa[0][j >> 5], pa1 = sb_pa[1][j >> 5];
         const float *ed = sb_ed[j >> 5];
         m = phaser(0, pa0, strA[j]);
         if (two)
             m += gB * phaser(1, pa1, strB[j]);
         m *= 0.5f;                              /* ~ el nivel de AMB-1 con todas sus capas */
         ens[ens_w] = m;
+        md = hs ? ens[(ens_w - hsd) & (ENS_N - 1)] : m;   /* 0.2.17: el pad, retrasado */
         for (b = 0; b < 3; b++) {
             float d = (float)ens_w - ed[b];
             int i0;
@@ -277,8 +284,9 @@ EN_RAM static void str_kernel(uint32_t n, float g, int two)
             ens_w = 0;
         {                                       /* 0.2.9: con ancho, menos centro, más coro y cada lado resta el otro */
             const float c0 = 0.8f - 0.3f * ens_g - 0.15f * ens_w2, c1 = ens_g * (0.45f + 0.15f * ens_w2), c2 = 0.25f * ens_w2;
-            l = m * c0 + c1 * (t[0] + 0.6f * t[1]) - c2 * t[2];
-            r = m * c0 + c1 * (t[2] + 0.6f * t[1]) - c2 * t[0];
+            const float ml = hs < 0 ? md : m, mr = hs > 0 ? md : m;   /* 0.2.17: la copia al otro lado */
+            l = ml * c0 + c1 * (t[0] + 0.6f * t[1]) - c2 * t[2];
+            r = mr * c0 + c1 * (t[2] + 0.6f * t[1]) - c2 * t[0];
         }
         padl[j] += l * g;
         padr[j] += r * g;
@@ -289,6 +297,15 @@ static void render_strings(uint32_t n, float g)
 {
     uint32_t sb, nsb = (n + 31u) >> 5;
     int v, b;
+    if (song && song->semilla != pad_hs_sem) {  /* 0.2.17: el retardo del pad, de la semilla (sin tocar el azar) */
+        uint32_t h = song->semilla * 0x9E3779B1u;
+        h ^= h >> 15;
+        h *= 0x846CA68Bu;
+        h ^= h >> 16;
+        pad_hs_sem = song->semilla;
+        pad_hs = h % 10u < 4u ? ((h >> 8 & 1u) ? 1 : -1) : 0;
+        pad_hs_d = (int)((0.012f + 0.008f * (float)(h >> 12 & 15u) * (1.0f / 15.0f)) * EN_SR);   /* 12-20 ms */
+    }
     const int two = gB > 1e-3f;
     const float rel_short = env_k(0.3f);
     int tails = 0;

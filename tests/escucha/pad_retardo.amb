@@ -1,0 +1,17 @@
+# ESTELA 0.2.17: el retardo estereo del pad. Cancion 1 (4806B9BC, con retardo: el pad a la izquierda y su copia 12 ms
+# despues a la derecha), 30 s solo el pad (los demas niveles a 0); luego la cancion 2 (48DAB3E2, sin retardo), 30 s
+wait 300
+par 1 0
+par 2 0
+par 3 0
+par 7 0
+par 28 0
+wait 20000
+wav p1.wav
+wait 30000
+wavstop
+tap EDIT
+wait 20000
+wav p2.wav
+wait 30000
+wavstop
