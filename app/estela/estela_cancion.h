@@ -41,6 +41,25 @@ enum { RET_NO, RET_43, RET_98 };                                  /* retardo del
 enum { ZONA_NO, ZONA_RELATIVO, ZONA_TONO };                       /* cambio de zona tonal (§6.5) */
 enum { VEL_LENTA, VEL_MEDIA, VEL_RAPIDA };                        /* velocidad armónica de la canción */
 
+/* ---- ESTELA 0.3.0, generador v2 (ESTUDIO_generador_v2.md, fase 1) ----
+ * El perfil de una canción (un byte, el que guardan el historial y los favoritos): los bits 0-3, el estilo (ESTX_*);
+ * los bits 4-5, la variedad (VAR_*). Un perfil 0 o 1 (Etéreo o Pulso, CLASICO) es el generador v1 tal cual: los
+ * favoritos de antes, que guardaban 0 o 1, suenan igual. Los estilos nuevos montan sobre uno de los dos de siempre
+ * (Hipnótico sobre Pulso; Deriva y Cántico sobre Etéreo): c->estilo sigue siendo EST_ETEREO o EST_PULSO, y lo nuevo
+ * va en c->caracter. Las decisiones del v2 tiran de flujos propios (12 la canción, 13 el arreglo), así que lo que
+ * el v2 no toca sale como en el v1. */
+enum { ESTX_ETEREO, ESTX_PULSO, ESTX_HIPNOTICO, ESTX_DERIVA, ESTX_CANTICO, ESTX_N };
+enum { CAR_NO, CAR_HIPNOTICO, CAR_DERIVA, CAR_CANTICO };
+enum { VAR_CLASICO, VAR_MEDIO, VAR_AVENTURERO, VAR_N };
+#define ESC_PERFIL(estx, var) ((uint8_t)(((estx) & 15) | ((var) & 3) << 4))
+#define ESC_PERFIL_ESTX(p) ((int)((p) & 15) < ESTX_N ? (int)((p) & 15) : ESTX_ETEREO)
+#define ESC_PERFIL_VAR(p) ((int)((p) >> 4 & 3) < VAR_N ? (int)((p) >> 4 & 3) : VAR_CLASICO)
+#define ESC_ESTX_BASE(e) ((e) == ESTX_PULSO || (e) == ESTX_HIPNOTICO ? EST_PULSO : EST_ETEREO)
+#define ESC_PERFIL_BASE(p) ESC_ESTX_BASE(ESC_PERFIL_ESTX(p))
+enum { FORMA_ARCO = 5, FORMA_CRECE = 6 };                         /* formas nuevas (las 0-4 son las del v1) */
+#define ESC_NFORMAS 7
+extern const char *const ESC_NOMBRE_ESTX[ESTX_N];                 /* "ETEREO"... (pantalla) */
+
 /* marcas de la melodía (esc_nota.orn) */
 #define ORN_ESCALA 1u         /* nota de un impulso de escala (adorno de enlace, no cuenta como nota del motivo) */
 #define ORN_APOY 2u           /* apoyatura antes de la nota (al tocar) */
@@ -194,7 +213,12 @@ typedef struct {             /* para comprobar las reglas */
 
 typedef struct esc_cancion_s {
     uint32_t semilla;
-    uint8_t estilo;          /* EST_ETEREO o EST_PULSO */
+    uint8_t estilo;          /* EST_ETEREO o EST_PULSO (con el v2, el de base del estilo) */
+    uint8_t perfil;          /* 0.3.0: ESC_PERFIL(estilo, variedad), el que se pidió (lo guardan los favoritos) */
+    uint8_t caracter;        /* 0.3.0: CAR_* (CAR_NO: Etéreo o Pulso) */
+    uint8_t gen;             /* 1 o 2: con qué generador salió */
+    uint8_t tema;            /* 0.3.0: el tema vuelve (el puente lo desarrolla, el final lo recuerda) */
+    uint8_t crece;           /* 0.3.0: forma que crece: una capa más en cada sección */
     uint8_t modo;            /* EST_EOLICO... */
     uint8_t menor;           /* 1 si la tonalidad es menor (eólico, dórico, frigio) */
     uint8_t tonica_pc;       /* 0 = Do */
@@ -239,7 +263,8 @@ extern const char *const ESC_NOMBRE_FORMA[];
 extern const char *const ESC_NOMBRE_MARCA[MAR_N];
 #define ESC_NVOCAB 20
 
-/* Genera la canción entera de la semilla (flujo de azar 0). estilo: EST_ETEREO o EST_PULSO. inversion: A o B. */
+/* Genera la canción entera de la semilla (flujo de azar 0). estilo: el perfil (ESC_PERFIL; 0 Etéreo y 1 Pulso, del
+ * v1, como antes). inversion: A o B. */
 void esc_generar(uint32_t semilla, int estilo, int inversion, esc_cancion *c);
 int esc_tonica_de(uint32_t semilla);            /* ESTELA 0.2.22: la tónica de esa semilla (0 = Do) */
 

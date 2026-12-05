@@ -21,6 +21,8 @@ int app_expect(const char *what, int *got)
         g = est_buf[est_cur].arr.contra_en + 10 * est_buf[est_cur].arr.arp[0].estilo + 100 * est_buf[est_cur].arr.alto_en;
     else if (!strcmp(what, "fav0_nombre"))       /* ESTELA 0.2.16: las dos primeras letras del primer favorito */
         g = (int)((uint8_t)proj.fav[0].nombre[0] | (uint8_t)proj.fav[0].nombre[1] << 8);
+    else if (!strcmp(what, "fav0_estilo"))       /* ESTELA 0.3.0: el perfil del primer favorito */
+        g = proj.fav[0].estilo;
     else if (!strcmp(what, "fav0_mandos"))
         g = proj.fav[0].mandos;
     else if (!strcmp(what, "nfav"))              /* ESTELA 0.2.8: favoritos en el Registro */
@@ -35,8 +37,22 @@ int app_expect(const char *what, int *got)
         g = ui.dirty;
     else if (!strcmp(what, "seed_lo"))           /* ESTELA: la semilla que suena (16 bits bajos) y el guardián */
         g = (int)(est_semilla & 0xFFFFu);
-    else if (!strcmp(what, "estilo"))            /* ESTELA 0.2.22: el estilo de la que suena (EST_*) */
+    else if (!strcmp(what, "estilo"))            /* ESTELA 0.2.22: el estilo de la que suena (EST_*; 0.3.0: el perfil) */
         g = est_estilo;
+    else if (!strcmp(what, "caracter"))          /* ESTELA 0.3.0: el generador v2: CAR_*, la forma, el tema, crece, gen */
+        g = est_buf[est_cur].caracter;
+    else if (!strcmp(what, "forma"))
+        g = est_buf[est_cur].forma;
+    else if (!strcmp(what, "tema"))
+        g = est_buf[est_cur].tema;
+    else if (!strcmp(what, "crece"))
+        g = est_buf[est_cur].crece;
+    else if (!strcmp(what, "gen"))
+        g = est_buf[est_cur].gen;
+    else if (!strcmp(what, "variedad"))          /* VAR_*: 0 clásico, 1 medio, 2 aventurero */
+        g = est_variedad();
+    else if (!strcmp(what, "algo"))              /* ALGO: 0 al azar, 1-5 el estilo fijo */
+        g = est_pref;
     else if (!strncmp(what, "arp_tb", 6))        /* ESTELA 0.2.28: arp_tbN, el timbre de la voz N (0 medio, 1 secuencia, 2 grave, 3 alto) */
         g = en_ar_tb[atoi(what + 6) & 3];
     else if (!strcmp(what, "seq15"))             /* ESTELA 0.2.28: la secuencia, 15 contra 16 */
@@ -111,6 +127,48 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
     }
     if (!strcmp(cmd, "load")) {                  /* ESTELA: load N, la carga del audio leída como N % (el guardián) */
         est_carga_host = (uint32_t)atoi(a);
+        return 1;
+    }
+    if (!strcmp(cmd, "variedad")) {             /* ESTELA 0.3.0: variedad N (VAR_*), como el mando de Ajustes */
+        est_variedad_poner(atoi(a));
+        if (est_lista && !est_esperando && !est_fijada && !en_song_done)
+            est_preparar();
+        return 1;
+    }
+    if (!strcmp(cmd, "algo")) {                 /* ESTELA 0.3.0: algo N, el estilo de las siguientes (0 al azar, 1-5) */
+        est_pref = (uint8_t)(atoi(a) % (ESTX_N + 1));
+        if (est_lista && !est_esperando && !est_fijada && !en_song_done)
+            est_preparar();
+        return 1;
+    }
+    if (!strcmp(cmd, "generar")) {              /* ESTELA 0.3.0: generar N P: N canciones del perfil P, sus cuentas */
+        static esc_cancion cc;
+        int n = atoi(a), p = atoi(b), i, k, forma[ESC_NFORMAS] = {0}, tema = 0, crece = 0, car[4] = {0};
+        long notas = 0, secs = 0, vacias = 0, llenas = 0, bpm_min = 999, bpm_max = 0, sin_mel = 0, arp_n = 0, seq_n = 0;
+        uint32_t sem = 74565u;     /* (una semilla cualquiera) */
+        for (i = 0; i < n; i++) {
+            sem = sem * 1664525u + 1013904223u;
+            esc_generar(sem, p, EST_INV_A, &cc);
+            forma[cc.forma % ESC_NFORMAS]++;
+            tema += cc.tema;
+            crece += cc.crece;
+            car[cc.caracter & 3]++;
+            notas += cc.nmel;
+            secs += cc.bpm ? (long)cc.total * 15 / cc.bpm : 0;
+            if (cc.nmel == 0) sin_mel++;
+            if (cc.nmel >= ESC_MAXMEL || cc.nacs >= ESC_MAXACS || cc.arr.nfx >= ESC_MAXFX) llenas++;
+            if (cc.total <= 0) vacias++;
+            if (cc.bpm < bpm_min) bpm_min = cc.bpm;
+            if (cc.bpm > bpm_max) bpm_max = cc.bpm;
+            arp_n += cc.arr.arp[0].estilo != ARP_NO;
+            seq_n += cc.arr.seq.estilo != ARP_NO;
+        }
+        printf("generar %d perfil %d: notas/cancion %ld, s/cancion %ld, bpm %ld-%ld, sin melodia %ld, llenas %ld, vacias %ld\n",
+               n, p, notas / (n ? n : 1), secs / (n ? n : 1), bpm_min, bpm_max, sin_mel, llenas, vacias);
+        printf("  formas:");
+        for (k = 0; k < ESC_NFORMAS; k++) printf(" %d", forma[k]);
+        printf("  tema %d crece %d  caracter %d %d %d %d  arp %ld seq %ld\n", tema, crece, car[0], car[1], car[2], car[3],
+               arp_n, seq_n);
         return 1;
     }
     if (!strcmp(cmd, "fxprobar")) {             /* ESTELA 0.2.29: fxprobar N, un efecto ahora (estela_espacio.c) */

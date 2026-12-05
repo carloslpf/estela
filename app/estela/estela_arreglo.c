@@ -444,13 +444,13 @@ static int nota_cosmica(est_rng *r, const esc_cancion *c)
 
 static void gen_efectos(est_rng *r, esc_cancion *c)
 {
-    int s, etereo = c->estilo == EST_ETEREO;
+    int s, etereo = c->estilo == EST_ETEREO, deriva = c->caracter == CAR_DERIVA;
     for (s = 0; s < c->nsec; s++) {
         const esc_seccion *se = &c->sec[s];
         int ini = se->ini, L = se->compases * 16, fin = ini + L, tipo = se->tipo, k;
         /* lecho de ruido: viento en Inicio y Final; olas en Etéreo cada 4-8 compases en Inicio, Puente y Final */
         if (tipo == SEC_INICIO || tipo == SEC_FINAL) poner_fx(c, FX_VIENTO, ini, L, 0, etereo ? 70 : 55);
-        if (etereo && (tipo == SEC_INICIO || tipo == SEC_PUENTE || tipo == SEC_FINAL))
+        if (etereo && (tipo == SEC_INICIO || tipo == SEC_PUENTE || tipo == SEC_FINAL || deriva))   /* 0.3.0: la Deriva, en todas */
             for (k = ini + 16 * est_irand(r, 2); k < fin - 32; k += 16 * (4 + est_irand(r, 5)))
                 poner_fx(c, FX_OLAS, k, 16 * (2 + est_irand(r, 2)), 0, 60 + est_irand(r, 30));
         /* subida de ruido antes del estribillo; caída al empezar el puente y el final */
@@ -469,7 +469,7 @@ static void gen_efectos(est_rng *r, esc_cancion *c)
                 int d = tp == FX_SONDA ? 32 : tp == FX_METEORITOS ? 16 + 16 * est_irand(r, 2) : 4 + 4 * est_irand(r, 2);
                 poner_fx(c, tp, t0, d, nota_cosmica(r, c), 70 + est_irand(r, 30));
             }
-        } else if (est_frand(r) < 0.5f) {
+        } else if (est_frand(r) < (deriva ? 0.9f : 0.5f)) {   /* 0.3.0: la Deriva, casi en cada sección */
             static const float WE[FX_N] = {0, 0, 0, 0, 0.10f, 0.35f, 0.30f, 0.25f};
             static const float WP[FX_N] = {0, 0, 0, 0, 0.40f, 0.20f, 0.30f, 0.10f};
             int tp = est_pick(r, etereo ? WE : WP, FX_N), intento;
@@ -572,12 +572,47 @@ static void gen_contra(esc_cancion *c)
     }
 }
 
+/* 0.3.0 (v2): la forma que crece. Las capas entran de una en una, cada una en una sección (a mitad de ella), y ninguna
+ * se va hasta el final: pad, bajo, arpegio, secuencia y percusión, las que tenga la canción */
+static void arreglo_crece(esc_cancion *c, int hay_arp, int hay_seq)
+{
+    esc_arreglo *a = &c->arr;
+    uint8_t cp[5];
+    int n = 0, j, s, tramo = c->nsec - 2;
+    cp[n++] = CAPA_PAD;
+    if (c->caracter == CAR_HIPNOTICO && hay_seq) {      /* el Hipnótico: la secuencia, lo primero tras el pad */
+        cp[n++] = CAPA_SEQ;
+        if (c->pedal_cancion) cp[n++] = CAPA_BAJO;
+        if (hay_arp) cp[n++] = CAPA_ARP;
+    } else {
+        cp[n++] = CAPA_BAJO;
+        if (hay_arp) cp[n++] = CAPA_ARP;
+        if (hay_seq) cp[n++] = CAPA_SEQ;
+    }
+    if (a->perc) cp[n++] = CAPA_PERC;
+    if (tramo < 1) return;
+    for (s = 0; s + 1 < c->nsec; s++) {
+        const int h = c->sec[s].compases / 2;
+        for (j = 0; j < n; j++) {
+            const int entra = j * tramo / n;
+            if (s < entra) capa(a, s, cp[j], -1, 0);
+            else capa(a, s, cp[j], s == entra && j > 0 ? h : 0, 0);
+        }
+        /* la secuencia grave hace de bajo (como en el resto): el bajo largo calla desde que entra, salvo el pedal */
+        if (a->desde[s][CAPA_SEQ] >= 0 && !c->pedal_cancion && a->desde[s][CAPA_BAJO] >= 0) {
+            if (a->desde[s][CAPA_BAJO] >= a->desde[s][CAPA_SEQ]) a->desde[s][CAPA_BAJO] = -1;
+            else a->hasta[s][CAPA_BAJO] = a->desde[s][CAPA_SEQ];
+        }
+    }
+}
+
 void esc_arreglar(esc_cancion *c)
 {
-    est_rng r;
+    est_rng r, r2;
     esc_arreglo *a = &c->arr;
-    int s, k, etereo = c->estilo == EST_ETEREO, hay_arp, hay_seq, primera_estrofa = 1;
+    int s, k, etereo = c->estilo == EST_ETEREO, hay_arp, hay_seq, primera_estrofa = 1, car = c->caracter;
     est_rng_init(&r, c->semilla, 2);
+    est_rng_init(&r2, c->semilla, 13);              /* 0.3.0: lo del v2, aparte */
     for (s = 0; s < ESC_MAXSEC; s++)
         for (k = 0; k < CAPA_N; k++) { a->desde[s][k] = -1; a->hasta[s][k] = 0; }
     a->nfx = 0;
@@ -585,6 +620,19 @@ void esc_arreglar(esc_cancion *c)
     /* qué lleva la canción (valores de partida, §8.5) */
     hay_arp = est_frand(&r) < (etereo ? 0.65f : 0.9f);
     hay_seq = est_frand(&r) < (etereo ? 0.3f : 0.75f);
+    if (car == CAR_HIPNOTICO) {                         /* 0.3.0: el Hipnótico vive de la secuencia */
+        hay_seq = 1;
+        hay_arp = est_frand(&r2) < 0.6f;
+    } else if (car == CAR_DERIVA) {                     /* sin pulso */
+        hay_arp = hay_seq = 0;
+    } else if (car == CAR_CANTICO) {                    /* poco que le tape a la melodía */
+        hay_arp = est_frand(&r2) < 0.5f;
+        hay_seq = 0;
+    }
+    if (c->crece && car != CAR_DERIVA) {                /* que tenga qué crecer */
+        hay_arp = 1;
+        if (!etereo) hay_seq = 1;
+    }
     a->arp[0].estilo = a->arp[1].estilo = a->seq.estilo = ARP_NO;
     if (hay_arp) {
         static const float WE[ARP_N] = {0, 0, 0.20f, 0.30f, 0.50f};
@@ -603,12 +651,15 @@ void esc_arreglar(esc_cancion *c)
         est_rng r15;
         est_rng_init(&r15, c->semilla, 11);
         a->seq15 = (uint8_t)(est_frand(&r15) < 0.3f);
+        if (car == CAR_HIPNOTICO) a->seq15 = (uint8_t)(est_frand(&r2) < 0.5f);
     }
     a->perc = PERC_NO;                                  /* §5: nunca en Etéreo */
     if (!etereo && est_frand(&r) < 0.85f) {
         static const float W[PERC_N] = {0, 0.2f, 0.5f, 0.3f};
         a->perc = (uint8_t)est_pick(&r, W, PERC_N);
     }
+    if (car == CAR_HIPNOTICO)                           /* 0.3.0: latidos, nunca la caja */
+        a->perc = (uint8_t)(est_frand(&r2) < 0.65f ? (est_frand(&r2) < 0.5f ? PERC_LATIDO : PERC_DOBLE) : PERC_NO);
     gen_percusion(&r, a);
     {   /* con qué empieza */
         float w[INI_N];
@@ -618,6 +669,7 @@ void esc_arreglar(esc_cancion *c)
         w[INI_SECUENCIA] = hay_seq ? (etereo ? 0.05f : 0.30f) : 0.0f;
         w[INI_PEDAL] = c->pedal_cancion ? (etereo ? 0.30f : 0.20f) : 0.0f;
         a->inicio = (uint8_t)est_pick(&r, w, INI_N);
+        if (car == CAR_HIPNOTICO && est_frand(&r2) < 0.6f) a->inicio = INI_SECUENCIA;
     }
 
     /* capas por sección: desde qué compás suena cada una */
@@ -676,6 +728,7 @@ void esc_arreglar(esc_cancion *c)
             capa(a, s, CAPA_PAD, 0, 0); capa(a, s, CAPA_BAJO, 0, 0);
             if (hay_arp && (etereo || est_frand(&r) < 0.5f)) capa(a, s, CAPA_ARP, 0, 0);
             if (hay_seq && est_frand(&r) < 0.3f) seq_aqui = h;
+            if (car == CAR_HIPNOTICO && hay_seq) seq_aqui = 0;   /* 0.3.0: la secuencia no para */
             break;
         default:                                         /* Final: las capas se van yendo */
             capa(a, s, CAPA_PAD, 0, 0); capa(a, s, CAPA_BAJO, 0, 0);
@@ -692,5 +745,6 @@ void esc_arreglar(esc_cancion *c)
             }
         }
     }
+    if (c->crece) arreglo_crece(c, hay_arp, hay_seq);
     gen_efectos(&r, c);
 }

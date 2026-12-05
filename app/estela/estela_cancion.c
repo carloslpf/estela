@@ -110,20 +110,31 @@ const char *const ESC_NOMBRE_MARCA[MAR_N] = {
     "secuencia", "gancho de nota repetida", "impulso de escala", "imitacion", "imitacion cortada", "contramelodia",
     "bajo de lamento", "cambio de zona", "V7", "retardo", "pedal de dominante"};
 
-#define NFORMAS 5
-static const uint8_t FORMAS[NFORMAS][9] = {   /* terminadas en 255 */
+#define NFORMAS 5                              /* las del v1 (las que sortea) */
+static const uint8_t FORMAS[ESC_NFORMAS][9] = {   /* terminadas en 255 */
     {SEC_INICIO, SEC_ESTROFA, SEC_ESTRIBILLO, SEC_PUENTE, SEC_ESTRIBILLO, SEC_ESTRIBILLO, SEC_FINAL, 255},
     {SEC_INICIO, SEC_ESTROFA, SEC_ESTRIBILLO, SEC_ESTROFA, SEC_ESTRIBILLO, SEC_PUENTE, SEC_ESTRIBILLO, SEC_FINAL, 255},
     {SEC_INICIO, SEC_ESTROFA, SEC_ESTROFA, SEC_ESTRIBILLO, SEC_PUENTE, SEC_ESTRIBILLO, SEC_ESTRIBILLO, SEC_FINAL, 255},
     {SEC_INICIO, SEC_ESTROFA, SEC_ESTRIBILLO, SEC_ESTROFA, SEC_ESTRIBILLO, SEC_ESTRIBILLO, SEC_FINAL, 255},
     {SEC_INICIO, SEC_ESTROFA, SEC_PUENTE, SEC_ESTRIBILLO, SEC_ESTROFA, SEC_FINAL, 255},
+    /* 0.3.0 (v2): el arco, que vuelve sobre sus pasos; y la que crece (una capa más en cada sección) */
+    {SEC_INICIO, SEC_ESTROFA, SEC_ESTRIBILLO, SEC_PUENTE, SEC_ESTRIBILLO, SEC_ESTROFA, SEC_FINAL, 255},
+    {SEC_INICIO, SEC_ESTROFA, SEC_ESTROFA, SEC_ESTRIBILLO, SEC_ESTRIBILLO, SEC_ESTRIBILLO, SEC_FINAL, 255},
 };
 static const float PESO_FORMA[NFORMAS] = {0.30f, 0.25f, 0.15f, 0.15f, 0.15f};
-const char *const ESC_NOMBRE_FORMA[NFORMAS] = {
+const char *const ESC_NOMBRE_FORMA[ESC_NFORMAS] = {
     "Inicio-A-B-C-B-B-Final", "Inicio-A-B-A-B-C-B-Final", "Inicio-A-A-B-C-B-B-Final",
-    "Inicio-A-B-A-B-B-Final", "Inicio-A-C-B-A-Final"};
+    "Inicio-A-B-A-B-B-Final", "Inicio-A-C-B-A-Final", "Inicio-A-B-C-B-A-Final (arco)",
+    "Inicio-A-A-B-B-B-Final (crece)"};
+const char *const ESC_NOMBRE_ESTX[ESTX_N] = {"ETEREO", "PULSO", "HIPNOTICO", "DERIVA", "CANTICO"};
 
 static int tiene(int id, int f) { return (ESC_VOCAB[id].funcion & f) != 0; }
+static int primera_estrofa_de(const esc_cancion *c)   /* 0.3.0: la sección de la primera estrofa */
+{
+    int s;
+    for (s = 0; s < c->nsec; s++) if (c->sec[s].tipo == SEC_ESTROFA) return s;
+    return -1;
+}
 
 /* ===================================================== tonos y escalas === */
 int esc_tonos(esc_acorde a, uint8_t pcs[4])
@@ -1671,9 +1682,14 @@ int esc_tonica_de(uint32_t semilla)
     return est_irand(&r, 12);
 }
 
-void esc_generar(uint32_t semilla, int estilo, int inversion, esc_cancion *c)
+void esc_generar(uint32_t semilla, int perfil, int inversion, esc_cancion *c)
 {
-    est_rng r;
+    est_rng r, r2;
+    /* 0.3.0: el perfil: el estilo (con los nuevos), la variedad y qué novedades del v2 lleva (flujo 12) */
+    const int estx = ESC_PERFIL_ESTX(perfil), variedad = ESC_PERFIL_VAR(perfil), estilo = ESC_ESTX_BASE(estx);
+    const int v2 = estx >= ESTX_HIPNOTICO || variedad != VAR_CLASICO;
+    const int car = estx >= ESTX_HIPNOTICO ? estx - 1 : CAR_NO;
+    int nov_forma = 0, dg_tema = 0, ultima_estrofa = -1;
     static const float PESO_MODO[5] = {0.45f, 0.25f, 0.10f, 0.10f, 0.10f};
     static const uint8_t MODO_DE[5] = {EST_EOLICO, EST_DORICO, EST_FRIGIO, EST_JONICO, EST_MIXOLIDIO};
     int i, s, t, sorpresas = 0, centroA, centroB, comp[SEC_N], pedal_inicio, pedal_puente, pedal_final;
@@ -1682,8 +1698,24 @@ void esc_generar(uint32_t semilla, int estilo, int inversion, esc_cancion *c)
 
     for (i = 0; i < (int)sizeof *c; i++) ((uint8_t *)c)[i] = 0;
     est_rng_init(&r, semilla, 0);
+    est_rng_init(&r2, semilla, 12);
     c->semilla = semilla;
     c->estilo = (uint8_t)estilo;
+    c->perfil = (uint8_t)ESC_PERFIL(estx, variedad);
+    c->caracter = (uint8_t)car;
+    c->gen = (uint8_t)(v2 ? 2 : 1);
+    if (v2) {
+        /* presupuesto de sorpresa (ESTUDIO_generador_v2.md): MEDIO, ninguna o una novedad; AVENTURERO, una o dos.
+         * El estilo no cuenta: es el marco. El Cántico lleva siempre el tema que vuelve (es lo suyo). */
+        const float x = est_frand(&r2), y = est_frand(&r2);
+        const int n = variedad == VAR_MEDIO ? x < 0.6f : variedad == VAR_AVENTURERO ? 1 + (x < 0.5f) : 0;
+        c->tema = (uint8_t)(n == 2 || (n == 1 && y < 0.5f) || car == CAR_CANTICO);
+        nov_forma = n == 2 || (n == 1 && y >= 0.5f);
+        {
+            static const int8_t DG[3] = {2, 3, -2};    /* el desarrollo del puente: una 3ª o una 4ª arriba, o una 3ª abajo */
+            dg_tema = DG[est_irand(&r2, 3)];
+        }
+    }
     c->inversion = (uint8_t)inversion;
     c->modo = MODO_DE[est_pick(&r, PESO_MODO, 5)];
     c->menor = (uint8_t)modo_menor(c->modo);
@@ -1691,19 +1723,34 @@ void esc_generar(uint32_t semilla, int estilo, int inversion, esc_cancion *c)
     c->tonica = (uint8_t)(55 + (c->tonica_pc + 5) % 12);   /* 55..66 */
     c->bpm = (uint8_t)(estilo == EST_PULSO ? 90 + est_irand(&r, 21) : 60 + est_irand(&r, 13));
     c->forma = (uint8_t)est_pick(&r, PESO_FORMA, NFORMAS);
+    if (v2) {                                   /* 0.3.0: el tempo de los estilos nuevos; las formas nuevas */
+        const float x = est_frand(&r2);
+        static const float P_CRECE[4] = {0.5f, 0.7f, 0.4f, 0.3f};   /* por carácter: la que crece o el arco */
+        if (car == CAR_HIPNOTICO) c->bpm = (uint8_t)(96 + est_irand(&r2, 21));
+        else if (car == CAR_DERIVA) c->bpm = (uint8_t)(54 + est_irand(&r2, 9));
+        else if (car == CAR_CANTICO) c->bpm = (uint8_t)(66 + est_irand(&r2, 15));
+        if (nov_forma) c->forma = (uint8_t)(x < P_CRECE[car] ? FORMA_CRECE : FORMA_ARCO);
+        c->crece = (uint8_t)(c->forma == FORMA_CRECE);
+    }
     for (s = 0; FORMAS[c->forma][s] != 255; s++) hay_puente |= FORMAS[c->forma][s] == SEC_PUENTE;
 
     /* color de la canción (§6.5): paleta, velocidad armónica, lamento, V7, cambio de zona */
     /* canción sobre pedal (§6.6, valor de partida: Etéreo 0,35, Pulso 0,25): la tónica suena en el bajo toda la
      * canción y los acordes se montan encima (sin los que chocan con ella) */
     c->pedal_cancion = (uint8_t)(est_frand(&r) < (estilo == EST_ETEREO ? 0.35f : 0.25f));
+    if (car == CAR_HIPNOTICO || car == CAR_DERIVA)   /* 0.3.0: más canciones sobre pedal: pocos cambios */
+        c->pedal_cancion = (uint8_t)(est_frand(&r2) < 0.55f);
     c->paleta = gen_paleta(&r, c->modo, c->pedal_cancion ? excluir_pedal(0, c->modo) : 0u);
     {
         static const float VE[3] = {0.40f, 0.45f, 0.15f}, VP[3] = {0.15f, 0.45f, 0.40f};
         c->vel_arm = (uint8_t)est_pick(&r, estilo == EST_ETEREO ? VE : VP, 3);
+        if (car == CAR_HIPNOTICO || car == CAR_DERIVA)
+            c->vel_arm = VEL_LENTA;
     }
     lamento = c->menor && est_frand(&r) < 0.15f;
     c->v7 = (uint8_t)(est_frand(&r) < 0.2f);
+    if (car == CAR_CANTICO && est_frand(&r2) < 0.25f)  /* 0.3.0: el Cántico, más cadencias con V7 */
+        c->v7 = 1;
     if (est_frand(&r) < 0.2f) {
         if (c->menor && hay_puente && est_frand(&r) < 0.5f) c->zona = ZONA_RELATIVO;
         else c->zona = ZONA_TONO;
@@ -1739,6 +1786,13 @@ void esc_generar(uint32_t semilla, int estilo, int inversion, esc_cancion *c)
         }
         c->v7 = (uint8_t)hecho;
     }
+    if (car == CAR_DERIVA)                      /* 0.3.0: la Deriva, acordes el doble de largos (8 o 16 compases) */
+        for (i = 0; i < 3; i++) {
+            esc_bucle *b = &c->bucle[i];
+            int k;
+            for (k = 0; k < b->n; k++) b->compases[k] = (uint8_t)(b->compases[k] * 2);
+            b->total = (uint8_t)(b->total * 2);
+        }
 
     /* compases por sección; pedales (más en Etéreo, §6.5.3) */
     comp[SEC_INICIO] = est_frand(&r) < 0.5f ? 8 : 16;
@@ -1746,6 +1800,8 @@ void esc_generar(uint32_t semilla, int estilo, int inversion, esc_cancion *c)
     comp[SEC_ESTRIBILLO] = est_frand(&r) < (estilo == EST_ETEREO ? 0.6f : 0.5f) ? 16 : 8;
     comp[SEC_PUENTE] = 8;
     comp[SEC_FINAL] = est_frand(&r) < 0.5f ? 8 : 16;
+    if (car == CAR_HIPNOTICO || car == CAR_DERIVA)   /* 0.3.0: secciones largas */
+        comp[SEC_ESTROFA] = comp[SEC_ESTRIBILLO] = 16;
     pedal_inicio = est_frand(&r) < (estilo == EST_ETEREO ? 0.7f : 0.5f);
     pedal_puente = est_frand(&r) < (estilo == EST_ETEREO ? 0.5f : 0.3f);
     if (pedal_puente && est_frand(&r) < 0.4f) pedal_puente = PEDAL_DOMINANTE;
@@ -1768,6 +1824,9 @@ void esc_generar(uint32_t semilla, int estilo, int inversion, esc_cancion *c)
     {
         float x = est_frand(&r);
         c->puente_mel = (uint8_t)(x < 0.4f ? PUENTE_SIN : x < 0.7f ? PUENTE_FRAG_A : PUENTE_C);
+        if (car == CAR_HIPNOTICO) c->puente_mel = PUENTE_SIN;       /* 0.3.0: el puente, solo la secuencia */
+        else if (car == CAR_DERIVA) c->puente_mel = PUENTE_FRAG_A;
+        else if (car == CAR_CANTICO && est_frand(&r2) < 0.6f) c->puente_mel = PUENTE_C;
     }
     if (c->puente_mel == PUENTE_C)
         gen_frase(&r, c, &c->bucle[2], 2, c->zona == ZONA_RELATIVO ? centroA - 1 : centroA + 1, &c->per[0], &c->per[2]);
@@ -1787,12 +1846,21 @@ void esc_generar(uint32_t semilla, int estilo, int inversion, esc_cancion *c)
         c->imi_grados = (int8_t)(x < 0.5f ? -7 : x < 0.8f ? -4 : -3);
     }
     c->contra = (uint8_t)(est_frand(&r) < 0.4f);
+    if (car == CAR_CANTICO) {                   /* 0.3.0: el Cántico, la melodía manda: más voces que le responden */
+        if (est_frand(&r2) < 0.55f) c->imitacion = 1;
+        if (est_frand(&r2) < 0.5f) c->contra = 1;
+        c->estribillo_largo = 1;
+    } else if (car == CAR_DERIVA || car == CAR_HIPNOTICO) {
+        c->imitacion = 0;
+        if (car == CAR_DERIVA) c->contra = 0;
+    }
 
     /* secciones */
     for (s = 0; FORMAS[c->forma][s] != 255; s++) {
         c->sec[s].tipo = FORMAS[c->forma][s];
         c->sec[s].compases = (uint8_t)comp[c->sec[s].tipo];
         if (c->sec[s].tipo == SEC_ESTRIBILLO) ultimo_estribillo = s;
+        if (c->sec[s].tipo == SEC_ESTROFA) ultima_estrofa = s;
     }
     c->nsec = (uint8_t)s;
     if (ultimo_estribillo >= 0 && est_frand(&r) < 0.5f) c->sec[ultimo_estribillo].variante = 1;
@@ -1887,8 +1955,15 @@ void esc_generar(uint32_t semilla, int estilo, int inversion, esc_cancion *c)
         switch (sec->tipo) {
         case SEC_ESTROFA:
             for (f = 0; f < nf; f++) {
+                const int primera = vez_estrofa == 0;
                 if (vez_estrofa++ == 0) var = c->per[0];
                 else variar_frase(&r, c, &c->bucle[0], &c->per[0], &var);
+                /* 0.3.0: el tema vuelve: la última estrofa empieza como sonó la primera */
+                if (c->tema && !primera && s == ultima_estrofa && f == 0) var = c->per[0];
+                /* la melodía escasa: el Hipnótico la deja entrar tarde (nada en la primera estrofa, luego una frase
+                 * de cada dos); la Deriva aparece y desaparece (la primera frase de cada sección) */
+                if ((car == CAR_HIPNOTICO && (s == primera_estrofa_de(c) || f % 2 == 0)) || (car == CAR_DERIVA && f > 0))
+                    continue;
                 if (var.tipo == FRASE_SECUENCIA) marca(c, MAR_SECUENCIA, sec->ini + f * ESC_FRASE + ESC_MITAD);
                 poner_notas(c, var.nt, var.n, sec->ini + f * ESC_FRASE, 0, &nfrase);
             }
@@ -1896,6 +1971,8 @@ void esc_generar(uint32_t semilla, int estilo, int inversion, esc_cancion *c)
             break;
         case SEC_ESTRIBILLO:
             for (f = 0; f < nf; f++) {
+                if (car == CAR_DERIVA && f > 0)
+                    continue;
                 var = c->per[1];                      /* casi idéntico: solo la microvariación al tocar */
                 if (s == ultimo_estribillo && f == nf - 1 && c->estribillo_largo) {
                     int d = var.nt[var.n - 1].dur * 2;
@@ -1908,7 +1985,21 @@ void esc_generar(uint32_t semilla, int estilo, int inversion, esc_cancion *c)
             sec->frases = (uint8_t)nf;
             break;
         case SEC_PUENTE:
-            if (c->puente_mel == PUENTE_FRAG_A) {   /* las 3 primeras notas de A, con duraciones × 2 */
+            if (c->tema) {                          /* 0.3.0: el desarrollo: la pregunta de A, el doble de lenta y en otro grado */
+                esc_nota fr[ESC_MAXNF];
+                int k = 0;
+                for (i = 0; i < c->per[0].nq && k < ESC_MAXNF; i++) {
+                    const int ini = c->per[0].nt[i].ini * 2;
+                    if (ini < 0 || ini >= sec->compases * 16) continue;
+                    fr[k] = c->per[0].nt[i];
+                    fr[k].ini = (int16_t)ini;
+                    fr[k].dur = (uint8_t)(fr[k].dur * 2 > 64 ? 64 : fr[k].dur * 2);
+                    fr[k].liga = 0;
+                    k++;
+                }
+                poner_notas(c, fr, k, sec->ini, dg + dg_tema, &nfrase);
+                sec->frases = 1;
+            } else if (c->puente_mel == PUENTE_FRAG_A) {   /* las 3 primeras notas de A, con duraciones × 2 */
                 esc_nota fr[3];
                 int k = c->per[0].nq < 3 ? c->per[0].nq : 3, u = 16;
                 for (i = 0; i < k; i++) {
@@ -1926,7 +2017,18 @@ void esc_generar(uint32_t semilla, int estilo, int inversion, esc_cancion *c)
             }
             break;
         case SEC_FINAL:
-            if (c->final_mel) {                      /* las 3 últimas notas de B, más lentas */
+            if (c->tema) {                          /* 0.3.0: el tema vuelve, como al principio: la pregunta de A */
+                esc_nota fr[ESC_MAXNF];
+                int k = 0;
+                for (i = 0; i < c->per[0].nq && k < ESC_MAXNF; i++) {
+                    fr[k] = c->per[0].nt[i];
+                    fr[k].ini = (int16_t)(fr[k].ini + 16);
+                    if (fr[k].ini < 0) continue;
+                    k++;
+                }
+                poner_notas(c, fr, k, sec->ini, 0, &nfrase);
+                sec->frases = 1;
+            } else if (c->final_mel) {                      /* las 3 últimas notas de B, más lentas */
                 esc_nota fr[3];
                 int k = c->per[1].n - c->per[1].nq, u = 16, j0;
                 if (k > 3) k = 3;

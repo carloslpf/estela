@@ -42,6 +42,10 @@ void project_defaults(void)
         proj.par[i] = en_param_info(i)->def;
     take(&proj.slot[0]);
     proj.leds = 1;
+#ifdef PLAT_HOST
+    proj.variedad = 2;                           /* ESTELA 0.3.0: el simulador empieza en CLASICO (los guiones de siempre
+                                                  * dan las mismas canciones); el aparato, en MEDIO */
+#endif
 }
 
 static int pool_ok(uint32_t p)                   /* the root and at least two more notes */

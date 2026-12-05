@@ -17,7 +17,7 @@ static esc_cancion est_buf[2];
 static int est_cur;                             /* el búfer que suena */
 static uint8_t est_lista, est_esperando;        /* la siguiente está generada; el render aún no cogió la última */
 static uint32_t est_semilla, est_semilla_sig;   /* la que suena y la siguiente */
-static uint8_t est_estilo, est_estilo_sig;      /* EST_ETEREO o EST_PULSO */
+static uint8_t est_estilo, est_estilo_sig;      /* el perfil (0.3.0: ESC_PERFIL; 0 Etéreo y 1 Pulso del v1) */
 static uint32_t est_semilla_ant;                /* 0.2.19: la de antes (el simulador: ¿la nueva es de la cadena?) */
 static uint16_t est_n;                          /* 0.2.7: canciones que han empezado tras la primera (el Salto) */
 
@@ -43,15 +43,37 @@ static uint32_t est_siguiente(uint32_t s)
 
 static uint8_t est_fijada;                      /* 0.2.22: la siguiente la puso est_viajar (no se rehace) */
 static uint8_t est_pref;                        /* 0.2.22 (Carlos): ALGO, el estilo de las siguientes: 0 al azar */
+/* ESTELA 0.3.0: el generador v2 (ESTUDIO_generador_v2.md). La variedad, de Ajustes (proj.variedad: 0 MEDIO,
+ * 1 AVENTURERO, 2 CLASICO, para que lo guardado antes, que trae 0, ya use el v2) */
+static int est_variedad(void) { return (proj.variedad % 3u + 1u) % 3u; }
+static void est_variedad_poner(int v) { proj.variedad = (uint8_t)((v + 2) % 3); }
+/* el perfil de la siguiente (ESC_PERFIL: el estilo y la variedad). Al azar: tras una Pulso (o Hipnótica), siempre
+ * una Etérea (o Deriva, o Cántico); tras una Etérea, Pulso con P 0,6 (flujo 8, como en el v1). Con el v2, una parte
+ * de las Pulso son Hipnóticas y una de las Etéreas, Deriva o Cántico (flujo 13: lo del v1 no cambia). ALGO: 1-5, el
+ * estilo fijo (ESTX + 1) */
 static uint8_t est_estilo_de(uint32_t s, uint8_t anterior)
 {
     est_rng r;
-    if (est_pref)                               /* 1 Etérea, 2 Pulso: siempre esa */
-        return est_pref == 2 ? EST_PULSO : EST_ETEREO;
-    if (anterior == EST_PULSO)
-        return EST_ETEREO;
-    est_rng_init(&r, s, 8u);
-    return est_frand(&r) < 0.6f ? EST_PULSO : EST_ETEREO;
+    const int var = est_variedad();
+    int e;
+    if (est_pref)
+        return ESC_PERFIL(est_pref - 1, var);
+    if (ESC_PERFIL_BASE(anterior) == EST_PULSO) {
+        e = ESTX_ETEREO;
+    } else {
+        est_rng_init(&r, s, 8u);
+        e = est_frand(&r) < 0.6f ? ESTX_PULSO : ESTX_ETEREO;
+    }
+    if (var != VAR_CLASICO) {
+        const float q = var == VAR_MEDIO ? 0.15f : 0.25f, x = (est_rng_init(&r, s, 13u), est_frand(&r));
+        if (e == ESTX_PULSO && x < 2.0f * q)
+            e = ESTX_HIPNOTICO;
+        else if (e == ESTX_ETEREO && x < q)
+            e = ESTX_DERIVA;
+        else if (e == ESTX_ETEREO && x < 2.0f * q)
+            e = ESTX_CANTICO;
+    }
+    return ESC_PERFIL(e, var);
 }
 
 static void est_preparar(void)                  /* la siguiente, en el otro búfer */

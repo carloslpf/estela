@@ -193,3 +193,17 @@ Compilar (la toolchain y el SDK de JieLi están en la copia de `compilacion/`, f
   `estela_teclado.c`: 4 sonidos, `tk_lv`, `tk_bk`, `tk_eco`. `estela_arp.c`: `ar_azar[]` + `ar_tb_set()` (se quita
   el `arptb` del simulador). `estela_voz.c`: VC_METAL (`fenv`). `estela_cuerdas.c`: `cc_r4` (4' en la capa A con
   la fase al doble; fuera con `en_shed`). Host: `expect cuerdas4`. Test `mandos030.amb`.
+- **0.3.0**: generador v2, fase 1 (`../ESTUDIO_generador_v2.md`). `estela_cancion.h`: perfil de canción
+  (`ESC_PERFIL`: estilo ESTX_* en los bits 0-3, variedad VAR_* en los 4-5; 0 y 1 son el v1 tal cual), `ESTX_*`
+  (Hipnótico sobre Pulso; Deriva y Cántico sobre Etéreo), `CAR_*`, campos `perfil`, `caracter`, `gen`, `tema`,
+  `crece`; formas 5 (arco) y 6 (crece). `esc_generar`: lo del v2 tira del flujo 12 (presupuesto de novedades,
+  tempo de los estilos, forma, pedal, velocidad armónica, Deriva con bucles al doble, melodía escasa, tema que
+  vuelve en la última estrofa, desarrollo en el puente y recuerdo en el final). `esc_arreglar`: flujo 13
+  (capas por carácter, secuencia que no para en el Hipnótico, `arreglo_crece`); `gen_efectos`: la Deriva, olas y
+  cósmicos en todas las secciones. Comprobado: 3000 canciones de cada perfil v1 dan lo mismo que la 0.2.30 (notas,
+  acordes, arreglo). `estela_glue.c`: `est_estilo_de` da el perfil (flujo 13 para los estilos nuevos),
+  `est_variedad()` de `proj.variedad` (0 MEDIO, 1 AVENTURERO, 2 CLASICO: lo guardado antes trae 0; el simulador
+  empieza en 2). Sin cambio de formato: `variedad` ocupa `rsv0[0]`; los favoritos guardan el perfil en `estilo`.
+  Ajustes: mando 1 Variedad (antes Tónica, que la pone la canción). ALGO: 6 posiciones. Viaje: el estilo con su
+  color y ARCO/CRECE/TEMA. Host: `variedad N`, `algo N`, `generar N P`, `expect caracter|forma|tema|crece|gen|
+  variedad|algo|fav0_estilo`; test `generador_v2.amb`. `melodia/pc/comprobar_canciones.c -g P`.

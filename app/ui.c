@@ -19,7 +19,7 @@ enum { V_GARDEN, V_PAD, V_BELLS, V_BASS, V_PULSE, V_SPACE, V_SETUP, V_REG, NVIEW
 static const char *const VIEW_NAME[NVIEWS] = {"Viaje", "Mezcla", "Arpegios", "Bajo", "Secuencia", "Atmosfera", "Ajustes", "Registro"};   /* ESTELA */
 static const uint8_t VIEW_BTN[NVIEWS] = {B_HOME, B_ENV, B_ARP, B_LFO, B_SEQ, B_FX, B_GLO, NB};   /* Registro: SAVE */
 /* the four knobs of each page: a parameter, or one of these; and what the knob is called there */
-enum { K_LEDS = 100, K_CPU, K_NONE };
+enum { K_LEDS = 100, K_CPU, K_NONE, K_VAR };      /* ESTELA 0.3.0: K_VAR, la variedad del generador */
 static const uint8_t VIEW_KNOB[NVIEWS][4] = {
     {P_BRIGHT, P_DENSITY, P_MOTION, P_REVERB},  /* ESTELA 0.2.5: Brillo, Densidad, Deriva, Espacio (§11) */
     {P_PAD, P_SWELL, P_BRIGHT, P_DRIFT},        /* ESTELA 0.2.6: ENV, el pad: nivel, ataque, brillo, ensemble */
@@ -27,7 +27,7 @@ static const uint8_t VIEW_KNOB[NVIEWS][4] = {
     {P_BASS, P_BASSOCT, P_GLIDE, K_NONE},       /* LFO: el bajo */
     {P_PULSE, P_HITS, P_HATS, K_NONE},          /* SEQ: la secuencia grave y la percusión */
     {P_ECHO, P_ETIME, P_REVERB, P_SIZE},
-    {P_ROOT, P_TUNE, P_MIDI, K_LEDS},
+    {K_VAR, P_TUNE, P_MIDI, K_LEDS},             /* 0.3.0: la Variedad, donde estaba la Tónica (la pone la canción) */
     {K_NONE, K_NONE, K_NONE, K_NONE},           /* 0.2.8: el Registro no tiene mandos */
 };
 static const char *const KNOB_LABEL[NVIEWS][4] = {
@@ -37,7 +37,7 @@ static const char *const KNOB_LABEL[NVIEWS][4] = {
     {"Nivel", "Octava", "Glide", ""},
     {"Secuencia", "Percusion", "Tono", ""},
     {"Eco", "Tiempo eco", "Reverb", "Tamano"},
-    {"Tonica", "Afinar", "MIDI", "Luces"},
+    {"Variedad", "Afinar", "MIDI", "Luces"},
     {"", "", "", ""},
 };
 
@@ -210,6 +210,8 @@ static int knob_get(int k)
         return proj.par[k];
     if (k == K_LEDS)
         return proj.leds;
+    if (k == K_VAR)
+        return est_variedad();
     if (k == K_CPU)
         return (int)plat_cpu_pct();
     return 0;
@@ -221,14 +223,14 @@ static void knob_range(int k, int *lo, int *hi)
         *hi = en_param_info(k)->hi;
     } else {
         *lo = 0;
-        *hi = k == K_LEDS ? 2 : k == K_CPU ? 100 : 0;
+        *hi = k == K_LEDS || k == K_VAR ? 2 : k == K_CPU ? 100 : 0;
     }
 }
 static const char *knob_name(int k)
 {
     if (k < P_NPARAMS)
         return en_param_info(k)->name;
-    return k == K_LEDS ? "Luces" : k == K_CPU ? "CPU" : "";
+    return k == K_LEDS ? "Luces" : k == K_VAR ? "Variedad" : k == K_CPU ? "CPU" : "";
 }
 static void knob_text(int k, char *b)
 {
@@ -239,6 +241,10 @@ static void knob_text(int k, char *b)
         en_param_text(k, v, b);
     } else if (k == K_LEDS) {                    /* On: the keys, and the unlit buttons glow; Keys: no glow */
         const char *n = v == 2 ? "Teclas" : v ? "Si" : "No";
+        while ((*b++ = *n++))
+            ;
+    } else if (k == K_VAR) {                     /* 0.3.0: el generador v1, o el v2 con poca o mucha novedad */
+        const char *n = v == VAR_CLASICO ? "Clasico" : v == VAR_MEDIO ? "Medio" : "Aventura";
         while ((*b++ = *n++))
             ;
     } else if (k == K_CPU) {
@@ -266,6 +272,10 @@ static void knob_set(int k, int v)
         en_set(k, v);
     } else if (k == K_LEDS) {
         proj.leds = (uint8_t)v;
+    } else if (k == K_VAR) {                     /* 0.3.0: la siguiente, otra vez con la variedad nueva */
+        est_variedad_poner(v);
+        if (est_lista && !est_esperando && !est_fijada && !en_song_done)
+            est_preparar();
     }
     mark_dirty();
 }
@@ -328,10 +338,16 @@ static int tk_tocar(int n, int vel)             /* la nota que suena de verdad *
     return m;
 }
 
-static void estilo_elegir(int d)                /* ESTELA 0.2.22 (Carlos): ALGO, el estilo de las canciones que vienen */
+static uint16_t estx_color(int ex)              /* 0.3.0: el color de cada estilo */
 {
-    static const char *const NOM[3] = {"AL AZAR", "ETEREO", "PULSO"};
-    est_pref = (uint8_t)((est_pref + 3 + (d > 0 ? 1 : -1)) % 3);
+    static const uint16_t C[ESTX_N] = {K_PAD, K_PULSE, RGB(80, 224, 140), K_FROST, K_BELL};
+    return C[ex % ESTX_N];
+}
+
+static void estilo_elegir(int d)                /* ESTELA 0.2.22 (Carlos): ALGO, el estilo de las canciones que vienen */
+{                                               /* 0.3.0: y los tres nuevos */
+    static const char *const NOM[ESTX_N + 1] = {"AL AZAR", "ETEREO", "PULSO", "HIPNOTICO", "DERIVA", "CANTICO"};
+    est_pref = (uint8_t)((est_pref + ESTX_N + 1 + (d > 0 ? 1 : -1)) % (ESTX_N + 1));
     if (est_lista && !est_esperando && !est_fijada && !en_song_done)   /* la siguiente ya hecha: otra vez, con el estilo nuevo */
         est_preparar();
     say("ESTILO", NOM[est_pref]);
@@ -394,7 +410,7 @@ static void reg_guardar(void)
         fav_t *f = &proj.fav[proj.nfav];
         memset(f, 0, sizeof *f);
         f->semilla = est_semilla;
-        f->estilo = c->estilo;
+        f->estilo = c->perfil;                   /* 0.3.0: el perfil (0 y 1, Etéreo y Pulso del v1, como antes) */
         f->tonica_pc = c->tonica_pc;
         f->modo = c->modo;
         f->dur_s = (uint16_t)(c->bpm ? (uint32_t)c->total * 15u / c->bpm : 0u);
@@ -496,7 +512,7 @@ static void reg_viajar(void)
         }
     } else {
         s = est_semilla_nueva(plat_ms() ^ ui.keys << 7);
-        e = EST_ETEREO;                          /* como al encender: la primera, Etérea */
+        e = ESC_PERFIL(ESTX_ETEREO, est_variedad());   /* como al encender: la primera, Etérea */
     }
     hex8(s, t);
     if (est_viajar(s, e) == 0)
@@ -1089,7 +1105,8 @@ static void draw_header(void)
         }
         if (ui.view == V_PAD) {                 /* 0.2.26: el estilo y el rasgo principal de las cuerdas (no cabe más);
                                                  * 0.2.27: con la melodía elegida, su sonido */
-            const char *a = est_buf[est_cur].estilo == EST_PULSO ? "Pulso" : "Etereo", *r[6];
+            static const char *const EX[ESTX_N] = {"Etereo", "Pulso", "Hipnotico", "Deriva", "Cantico"};
+            const char *a = EX[ESC_PERFIL_ESTX(est_buf[est_cur].perfil)], *r[6];
             int q = 0, nr = 0, i;
             static const char *const COLOR[8] = {"theremin", "lead", "flauta", "lead fase", "cuerdas", "coro", "synthi", "metal"};
             static const char *const TKS[4] = {"sierra", "organo", "suave", "pulso"};
@@ -1436,12 +1453,18 @@ static void draw_viaje(void)
     draw_estrellas();
     draw_carta();
     {                                           /* arriba: Etéreo o Pulso y el tempo; la sección */
-        int32_t x = cv_text(6, 0, &FONT_XS, c->estilo == EST_PULSO ? "PULSO" : "ETEREO", c->estilo == EST_PULSO ? K_PULSE : K_PAD);
+        const int ex = ESC_PERFIL_ESTX(c->perfil);
+        int32_t x = cv_text(6, 0, &FONT_XS, ESC_NOMBRE_ESTX[ex], estx_color(ex));
         if (en_ext) {
             t[0] = 'E', t[1] = 'X', t[2] = 'T', t[3] = 0;
         } else
             itoa_u((uint32_t)proj.par[P_TEMPO], t);
-        cv_text(x + 6, 0, &FONT_XS, t, en_playing ? K_TEXT : K_DIM);
+        x = cv_text(x + 6, 0, &FONT_XS, t, en_playing ? K_TEXT : K_DIM);
+        /* 0.3.0: las novedades del v2 que lleva: la forma nueva y el tema que vuelve */
+        if (c->forma == FORMA_ARCO || c->forma == FORMA_CRECE)
+            x = cv_text(x + 6, 0, &FONT_XS, c->forma == FORMA_ARCO ? "ARCO" : "CRECE", K_DIM);
+        if (c->tema)
+            cv_text(x + 6, 0, &FONT_XS, "TEMA", K_DIM);
     }
     if (en_frozen)
         cv_text(234 - text_w(&FONT_XS, "CONGELADO"), 0, &FONT_XS, "CONGELADO", K_FROST);
@@ -1588,7 +1611,7 @@ static void draw_registro(void)
         }
         {
             const fav_t *f = &proj.fav[i - 1];
-            uint16_t c = f->estilo == EST_PULSO ? K_PULSE : K_PAD;
+            uint16_t c = estx_color(ESC_PERFIL_ESTX(f->estilo));   /* 0.3.0: el perfil */
             int32_t cy = y + (REG_FILA - 2) / 2;
             cv_rect(10, cy, 9, 1, mix(K_BG, c, 6));      /* una estrella en cruz */
             cv_rect(14, cy - 4, 1, 9, mix(K_BG, c, 6));
@@ -2054,7 +2077,7 @@ static int help_lines(int b, const char *l[HELP_LINES])
     case B_LFO: L("EL BAJO"); L("NIVEL, OCTAVA, GLIDE"); break;
     case B_SEQ: L("LA SECUENCIA"); L("SECUENCIA, PERCUSION, TONO"); break;
     case B_FX: L("LA ATMOSFERA"); L("ECO, TIEMPO DE ECO,"); L(" REVERB, TAMANO"); break;
-    case B_GLO: L("AJUSTES"); L("TONICA, AFINACION,"); L(" SALIDA MIDI, LUCES"); break;
+    case B_GLO: L("AJUSTES"); L("VARIEDAD, AFINACION,"); L(" SALIDA MIDI, LUCES"); break;
     case B_EDIT: L("UNA CANCION NUEVA, AL AZAR"); L("CON UNA TECLA: EN ESA TONICA"); L("EN EL REGISTRO: EL NOMBRE"); break;
     case B_REC: L("CONGELAR: LA CANCION"); L(" SE QUEDA EN SU ACORDE"); L("OTRA VEZ: SIGUE"); break;
     case B_OCTDN: L("LA CANCION ANTERIOR"); L("(LAS ULTIMAS 8)"); L("CON OCT+, 5 S: ACTUALIZAR"); break;

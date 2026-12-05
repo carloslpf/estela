@@ -1,0 +1,46 @@
+# ESTELA 0.3.0: el generador v2. El simulador empieza en CLASICO (las canciones del v1); Ajustes, mando 1, la
+# Variedad; ALGO, los cinco estilos; el favorito guarda el perfil y vuelve a la misma cancion
+wait 3000
+expect variedad 0
+expect gen 1
+tap GLO
+turn K1 1
+expect variedad 1
+turn K1 5
+expect variedad 2
+# ALGO: Hipnotico (3)
+turn ALGO 3
+expect algo 3
+tap EDIT
+wait 3000
+expect gen 2
+expect caracter 1
+expect estilo 34
+# Cantico (5): siempre con el tema que vuelve
+turn ALGO 2
+expect algo 5
+tap EDIT
+wait 3000
+expect caracter 3
+expect tema 1
+expect estilo 36
+press SAVE
+wait 1200
+release SAVE
+wait 200
+expect nfav 1
+expect fav0_estilo 36
+# Deriva (4)
+turn ALGO -1
+tap EDIT
+wait 3000
+expect caracter 2
+# CLASICO y al azar: el v1
+tap GLO
+turn K1 -5
+expect variedad 0
+turn ALGO -4
+expect algo 0
+tap EDIT
+wait 3000
+expect gen 1
