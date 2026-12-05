@@ -120,3 +120,5 @@ Compilar (la toolchain y el SDK de JieLi están en la copia de `compilacion/`, f
   `tests/escucha/primera_a.amb`.
 - **0.2.13.2**: `estela_arreglo.c` `nota_de_melodia`: si los tonos del acorde chocan todos con la melodía (nota de
   paso larga), arpegio, contra y alto tocan la nota de la melodía en su registro; la secuencia sigue callando.
+- **0.2.13.3**: `ALT` {0,1,2,3} (antes sin la 3ª). `nota_de_escala` sustituye a `nota_de_melodia`: la nota de la
+  escala local más cercana que no choque ni doble la melodía.

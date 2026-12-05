@@ -270,21 +270,34 @@ static int nota_paso(const esc_cancion *c, const esc_patron *pt, const esc_event
     return n;
 }
 
-/* 0.2.13.2 (Carlos: el arpegio se cortaba ~1 s en la canción 5). Cuando la melodía se queda en una nota de paso larga
- * (fuera del acorde), los tres tonos del acorde chocan con ella y el arpegio callaba. Entonces toca la nota de la
- * melodía, en su registro: no choca con nadie y el arpegio sigue. -1 si tampoco vale (la melodía cambia y choca). */
-static int nota_de_melodia(const esc_cancion *c, const esc_patron *pt, int grave, int oct, int t, int dur)
+/* 0.2.13.2 (Carlos: el arpegio se cortaba ~1 s en la canción 5): si todos los tonos del acorde chocan con la
+ * melodía, el arpegio callaba. 0.2.13.3 (Carlos: que los arpegios vayan siempre en la escala): ahora toca la nota de la
+ * escala que suena (la local del acorde, la misma de la melodía) más cercana a la que quería, que no choque con la
+ * melodía ni la doble; en 0.2.13.2 doblaba la de la melodía y se oía como si bajara el volumen. -1 si no hay. */
+static int nota_de_escala(const esc_cancion *c, const esc_evento_acorde *e, int quiere, int t, int dur)
 {
-    const esc_nota *m = mel_en(c, t);
-    int n, k;
-    if (!m) return -1;
-    n = pt->base + mod12(c->tonica + m->semi - pt->base) + 12 * oct;
-    if (grave && n > 50) n -= 12;
-    for (k = 1; k < dur; k++) {
-        const esc_nota *m2 = mel_en(c, t + k);
-        if (m2 && choca(c->tonica + m2->semi, n)) return -1;
+    uint8_t esc[7];
+    int d, k, mejor = -1, dist = 99;
+    esc_escala_local(c, e->ac, esc);
+    for (d = -6; d <= 6; d++) {
+        const int n = quiere + d, pc = mod12(n - c->tonica);
+        int ok = 0, i;
+        for (i = 0; i < 7; i++)
+            if (mod12(esc[i]) == pc) ok = 1;
+        for (k = 0; ok && k < dur; k++) {
+            const esc_nota *m = mel_en(c, t + k);
+            if (m && (choca(c->tonica + m->semi, n) || mod12(c->tonica + m->semi - n) == 0)) ok = 0;
+        }
+        if (ok && (d < 0 ? -d : d) < dist) mejor = n, dist = d < 0 ? -d : d;
     }
-    return n;
+    return mejor;
+}
+
+/* la nota que el paso quería, sin mirar la melodía (para buscar la vecina de la escala) */
+static int nota_querida(const esc_cancion *c, const esc_patron *pt, const esc_evento_acorde *e, int tono, int oct)
+{
+    int raiz, iv = intervalo_tono(e, 0, tono, &raiz);
+    return pt->base + mod12(c->tonica_pc + raiz - pt->base) + iv + 12 * oct;
 }
 
 int esc_nota_arreglo(const esc_cancion *c, int voz, int t, int *vel, int *dur, int *slide)
@@ -293,7 +306,7 @@ int esc_nota_arreglo(const esc_cancion *c, int voz, int t, int *vel, int *dur, i
     const esc_paso *ps;
     const esc_evento_acorde *e;
     int s, i, compas, n, eco = 0, k, oct, tono;
-    static const int ALT[3] = {0, 2, 3};
+    static const int ALT[4] = {0, 1, 2, 3};   /* 0.2.13.3: también la 3ª (antes no se probaba) */
     if (voz == 3) {                                     /* 0.2.12: el arpegio alto */
         int tipo;
         if (!c->arr.alto_en || !esc_capa_activa(c, CAPA_ARP, t)) return 0;
@@ -310,9 +323,9 @@ int esc_nota_arreglo(const esc_cancion *c, int voz, int t, int *vel, int *dur, i
         if (*dur < 1) *dur = 1;
         *slide = 0;
         n = nota_paso(c, &c->arr.alto, e, 0, ps->tono, 1, t, *dur);
-        for (k = 0; k < 3 && n < 0; k++)
+        for (k = 0; k < 4 && n < 0; k++)
             if (ALT[k] != ps->tono) n = nota_paso(c, &c->arr.alto, e, 0, ALT[k], 1, t, *dur);
-        if (n < 0) n = nota_de_melodia(c, &c->arr.alto, 0, 1, t, *dur);
+        if (n < 0) n = nota_de_escala(c, e, nota_querida(c, &c->arr.alto, e, ps->tono, 1), t, *dur);
         if (n < 0) return 0;
         *vel = 80;                                      /* 0.2.12.1: más presente (antes 70, -6 con la melodía) */
         if (mel_en(c, t)) *vel -= 3;                    /* arriba, cerca de la melodía: un poco más bajo con ella */
@@ -328,9 +341,9 @@ int esc_nota_arreglo(const esc_cancion *c, int voz, int t, int *vel, int *dur, i
         *slide = 0;
         e = esc_acorde_en(c, t);
         n = nota_paso(c, &c->arr.contra, e, 0, ps->tono, -1, t, 1);
-        for (k = 0; k < 3 && n < 0; k++)
+        for (k = 0; k < 4 && n < 0; k++)
             if (ALT[k] != ps->tono) n = nota_paso(c, &c->arr.contra, e, 0, ALT[k], -1, t, 1);
-        if (n < 0) n = nota_de_melodia(c, &c->arr.contra, 0, -1, t, 1);
+        if (n < 0) n = nota_de_escala(c, e, nota_querida(c, &c->arr.contra, e, ps->tono, -1), t, 1);
         if (n < 0) return 0;
         *vel = ps->acento ? 86 : 66;
         if (mel_en(c, t)) *vel -= 2;
@@ -370,9 +383,9 @@ int esc_nota_arreglo(const esc_cancion *c, int voz, int t, int *vel, int *dur, i
     if (*dur < 1) *dur = 1;
     tono = ps->tono;
     n = nota_paso(c, pt, e, voz, tono, oct, t, *dur);
-    for (k = 0; k < 3 && n < 0; k++)                    /* si choca, otro tono del acorde */
+    for (k = 0; k < 4 && n < 0; k++)                    /* si choca, otro tono del acorde */
         if (ALT[k] != tono) n = nota_paso(c, pt, e, voz, ALT[k], oct, t, *dur);
-    if (n < 0 && !voz) n = nota_de_melodia(c, pt, 0, oct, t, *dur);   /* (la secuencia grave hace de bajo: calla) */
+    if (n < 0 && !voz) n = nota_de_escala(c, e, nota_querida(c, pt, e, tono, oct), t, *dur);   /* (la secuencia grave hace de bajo: calla) */
     if (n < 0) return 0;
     *slide = ps->slide && pt->estilo == ARP_ACIDO && !eco;
     *vel = voz ? (ps->acento ? 104 : 80) : (ps->acento ? 92 : 68);
