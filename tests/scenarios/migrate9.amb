@@ -1,0 +1,11 @@
+# ESTELA 0.3.1: un proyecto de la 0.3.0 (formato 9) se carga con sus mandos, su Registro y su Variedad; el nivel del
+# ruido y de los cosmicos (par45, par46) empieza en 70, como sonaba
+wait 300
+storev9 44
+reboot
+wait 300
+expect par0 44
+expect nfav 1
+expect par45 70
+expect par46 70
+expect variedad 2

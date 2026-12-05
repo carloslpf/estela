@@ -96,11 +96,12 @@ static struct {
  * elige el arpegio (grave, medio, alto) y PRESETS su volumen. Las capas, en el orden de sus barras (el ruido y los
  * cósmicos no tienen volumen propio) */
 /* 0.2.30 (Carlos): y el teclado, el séptimo (sin barra: no es una capa de la canción) */
-#define MIX_N 7
-#define MIX_TECLADO 6
-static const uint8_t MIX_CAPA[MIX_N] = {CAPA_PAD, CAPA_MEL, CAPA_BAJO, CAPA_ARP, CAPA_SEQ, CAPA_PERC, 0xFF};
-static const uint8_t MIX_PAR[MIX_N] = {P_PAD, P_MEL, P_BASS, P_BELLS, P_PULSE, P_HITS, P_TKLV};
-static const char *const MIX_NOMBRE[MIX_N] = {"PAD", "MELODIA", "BAJO", "ARPEGIOS", "SECUENCIA", "PERCUSION", "TECLADO"};
+/* 0.3.1 (Carlos): y el ruido y los cósmicos, en el orden de sus barras */
+#define MIX_N 9
+#define MIX_TECLADO 8
+static const uint8_t MIX_CAPA[MIX_N] = {CAPA_PAD, CAPA_MEL, CAPA_BAJO, CAPA_ARP, CAPA_SEQ, CAPA_RUIDO, CAPA_COSMICO, CAPA_PERC, 0xFF};
+static const uint8_t MIX_PAR[MIX_N] = {P_PAD, P_MEL, P_BASS, P_BELLS, P_PULSE, P_RUI, P_COS, P_HITS, P_TKLV};
+static const char *const MIX_NOMBRE[MIX_N] = {"PAD", "MELODIA", "BAJO", "ARPEGIOS", "SECUENCIA", "RUIDO", "COSMICOS", "PERCUSION", "TECLADO"};
 #define ARPV_N 3
 static const uint8_t ARPV_PAR[ARPV_N] = {P_ARPG, P_ARPM, P_ARPA};
 static const char *const ARPV_NOMBRE[ARPV_N] = {"GRAVE", "MEDIO", "ALTO"};
@@ -111,6 +112,8 @@ static const uint8_t MIX_KNOB[MIX_N][4] = {
     {P_BASS, P_BASSOCT, P_GLIDE, K_NONE},       /* bajo: nivel, octava, glide */
     {P_ARPTB, P_BTONE, P_BOCT, P_EVOLVE},       /* arpegios: timbre (0.2.30; el nivel, con PRESETS), filtro, octava, eco */
     {P_PULSE, P_SEQF, P_SEQECO, P_SEQTB},       /* secuencia: nivel, filtro, eco, timbre (0.2.30) */
+    {P_RUI, K_NONE, K_NONE, K_NONE},            /* 0.3.1: ruido: nivel */
+    {P_COS, K_NONE, K_NONE, K_NONE},            /* 0.3.1: cósmicos: nivel */
     {P_HITS, P_HATS, K_NONE, K_NONE},           /* percusión: nivel, tono */
     {P_TKSON, P_TKBRI, P_TKECO, K_NONE},        /* 0.2.30: teclado: sonido, brillo, eco (el nivel, con PRESETS) */
 };
@@ -120,6 +123,8 @@ static const char *const MIX_LABEL[MIX_N][4] = {
     {"Nivel", "Octava", "Glide", ""},
     {"Timbre", "Filtro", "Octava", "Eco"},
     {"Nivel", "Filtro", "Eco", "Timbre"},
+    {"Nivel", "", "", ""},
+    {"Nivel", "", "", ""},
     {"Nivel", "Tono", "", ""},
     {"Sonido", "Brillo", "Eco", ""},
 };

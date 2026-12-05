@@ -197,6 +197,7 @@ VIEJO(6, V6_NPARAMS)
         proj.format = PROJ_FORMAT;                                                                                     \
         proj.pool = o->pool;                                                                                           \
         proj.leds = o->leds;                                                                                           \
+        proj.variedad = o->rsv0[0];                    /* 0.3.0: la Variedad (antes, 0) */                             \
         proj.piece = o->piece < NPIECES ? o->piece : 0;                                                                \
         for (i = 0; i < NPIECES; i++) {                                                                                \
             recipe(i, &r);                                                                                             \
@@ -217,8 +218,10 @@ VIEJO(6, V6_NPARAMS)
     }
 #define V7_NPARAMS (P_SEQECO + 1)
 #define V8_NPARAMS (P_MELSON + 1)
+#define V9_NPARAMS (P_SEQTB + 1)
 NUEVO(7, V7_NPARAMS)
 NUEVO(8, V8_NPARAMS)
+NUEVO(9, V9_NPARAMS)
 
 int project_load(void)
 {
@@ -230,6 +233,7 @@ int project_load(void)
         project_v6_t v6;
         project_v7_t v7;
         project_v8_t v8;
+        project_v9_t v9;
     } buf;
     int n;
     memset(&buf, 0, sizeof buf);
@@ -246,6 +250,8 @@ int project_load(void)
         from_v7(&buf.v7);                       /* ESTELA 0.2.27 */
     else if (n >= 8 && buf.now.magic == PROJ_MAGIC && buf.now.format == 8u)
         from_v8(&buf.v8);                       /* ESTELA 0.2.30 */
+    else if (n >= 8 && buf.now.magic == PROJ_MAGIC && buf.now.format == 9u)
+        from_v9(&buf.v9);                       /* ESTELA 0.3.1 */
     else
         proj = buf.now;
     if (n >= 8 && project_valid())

@@ -210,3 +210,7 @@ Compilar (la toolchain y el SDK de JieLi están en la copia de `compilacion/`, f
 - **0.3.0.1**: `estela_glue.c` `est_rehacer_pedir()`: ALGO y Variedad ya no llaman a `est_preparar` en cada paso;
   `estela_frame` rehace la siguiente 800 ms después del último paso o al acabar la canción (EDIT). Test
   `generador_v2.amb` ampliado.
+- **0.3.1**: P_RUI, P_COS (formato 10; `NUEVO(9)`, que conserva también `variedad`; host `storev9`). `amb.c`: `rui_lv`,
+  `cos_lv` (lv70). `estela_espacio.c`: el ruido (bruma, viento, olas, barridos, estruendo) por `rg = dens_g *
+  rui_lv`; los cósmicos por `cos_lv`. Mezcla: MIX_N 9 (RUIDO y COSMICOS antes de PERCUSION; TECLADO, 8). Tests
+  `migrate9.amb`, `mandos030.amb` ampliado.

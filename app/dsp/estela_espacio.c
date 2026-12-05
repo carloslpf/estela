@@ -492,8 +492,9 @@ EN_RAM static void sp_kernel(uint32_t n, float bg, float kb, float wl, float wr,
 static void render_space(uint32_t n)
 {
     uint32_t j, sb, nsb = (n + 31u) >> 5;
-    const float bg = br_g * 0.012f;             /* bruma: unos -32 dB por debajo del pad (medido en el simulador) */
-    const float wl = dens_g * fm_cosf((wind_pan + 1.0f) * (FM_PI / 4.0f)), wr = dens_g * fm_sinf((wind_pan + 1.0f) * (FM_PI / 4.0f));   /* 0.2.5: Densidad */
+    const float rg = dens_g * rui_lv;           /* 0.3.1: el ruido con su nivel de la Mezcla (y la Densidad) */
+    const float bg = br_g * 0.012f * rui_lv;    /* bruma: unos -32 dB por debajo del pad (medido en el simulador) */
+    const float wl = rg * fm_cosf((wind_pan + 1.0f) * (FM_PI / 4.0f)), wr = rg * fm_sinf((wind_pan + 1.0f) * (FM_PI / 4.0f));   /* 0.2.5: Densidad */
     const int on_w = wind.g > 1e-4f || wind.tgt > 0.0f, on_v = wave.g > 1e-4f || wave_left, on_s = swp.g > 1e-4f || swp_dir;
     const float kb = 1.0f - fm_expf(-FM_TWO_PI * 1100.0f / EN_SR);
     if (bg < 1e-6f && !on_w && !on_v && !on_s && cz.tipo == CZ_NO)
@@ -510,8 +511,8 @@ static void render_space(uint32_t n)
         sb_wgt[sb] = e * wave.tgt;
         {                                       /* 0.1.3: la ola cruza mientras sube y baja */
             float x = (float)wave_t / (float)(wave_up + wave_dn), pn = wave_side * 0.75f * (2.0f * fm_minf(x, 1.0f) - 1.0f);
-            sb_wl[sb] = 1.3f * dens_g * fm_cosf((pn + 1.0f) * (FM_PI / 4.0f));
-            sb_wr[sb] = 1.3f * dens_g * fm_sinf((pn + 1.0f) * (FM_PI / 4.0f));
+            sb_wl[sb] = 1.3f * rg * fm_cosf((pn + 1.0f) * (FM_PI / 4.0f));
+            sb_wr[sb] = 1.3f * rg * fm_sinf((pn + 1.0f) * (FM_PI / 4.0f));
         }
         if (sp_resp) {                          /* 0.2.29: la respiración: un "hhaa" de 350 Hz a 1,1 kHz, resonante */
             sb_wf[sb] = svf_f(350.0f * fm_exp2f(1.6f * e / fm_maxf(wave_peak, 0.1f)));
@@ -553,8 +554,8 @@ static void render_space(uint32_t n)
             float pr = fm_minf((float)swp_t / ((float)swp_len + SWP_COLA * EN_SR), 1.0f), pn;
             pr = pr * pr * (3.0f - 2.0f * pr);
             pn = swp_pan0 + (swp_pan1 - swp_pan0) * pr;
-            sb_sl[sb] = 1.4f * dens_g * fm_cosf((pn + 1.0f) * (FM_PI / 4.0f));
-            sb_sr[sb] = 1.4f * dens_g * fm_sinf((pn + 1.0f) * (FM_PI / 4.0f));
+            sb_sl[sb] = 1.4f * rg * fm_cosf((pn + 1.0f) * (FM_PI / 4.0f));
+            sb_sr[sb] = 1.4f * rg * fm_sinf((pn + 1.0f) * (FM_PI / 4.0f));
         }
         swp.q = 0.8f;
         swp_t += 32u;
@@ -569,7 +570,7 @@ static void render_space(uint32_t n)
     for (j = 0; j < 2; j++)
         br_lp[j] = fm_flush(br_lp[j]);
     if (boom.on) {                              /* 0.2.29: el estruendo: ruido grave y un subgrave que baja, mucha placa */
-        const float g = 0.3f * boom.g * dens_g;
+        const float g = 0.3f * boom.g * rg;
         for (j = 0; j < n; j++) {
             float x, at = fm_minf((float)boom.t * (1.0f / (0.012f * EN_SR)), 1.0f);
             sp_nz[0] = sp_nz[0] * 1664525u + 1013904223u;
@@ -594,7 +595,7 @@ static void render_space(uint32_t n)
         return;
     {
         float gl = 0.0f, gr = 0.0f;
-        const float g = cz.lvl * 0.4f * dens_g; /* picos ~8 dB bajo los del pad, y el eco; 0.2.5: Densidad */
+        const float g = cz.lvl * 0.4f * dens_g * cos_lv; /* 0.3.1: y su nivel de la Mezcla; picos ~8 dB bajo los del pad, y el eco; 0.2.5: Densidad */
         for (j = 0; j < n; j++) {
             float x;
             if (!(j & 31u)) {                   /* 0.1.3: el estéreo se mueve (Carlos: "que jueguen con el estéreo") */

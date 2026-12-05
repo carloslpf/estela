@@ -60,6 +60,7 @@ enum {
     P_MELSON,                                         /* ESTELA 0.2.27: el sonido de la melodía */
     P_TKLV, P_TKSON, P_TKBRI, P_TKECO,                /* ESTELA 0.2.30: el teclado: nivel, sonido, brillo, eco */
     P_ARPTB, P_SEQTB,                                 /* ESTELA 0.2.30: el timbre de los arpegios y de la secuencia */
+    P_RUI, P_COS,                                     /* ESTELA 0.3.1: el nivel del ruido y de los cósmicos */
     P_NPARAMS
 };
 typedef struct {

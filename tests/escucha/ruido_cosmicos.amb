@@ -1,0 +1,30 @@
+# ESTELA 0.3.1: los niveles nuevos de la Mezcla. Sobre la cancion 1 (el inicio, con viento y bruma), con la melodia,
+# arpegios, bajo y percusion callados y el pad bajo: 7 s del ruido a 70 (como sonaba), 7 s a 100 y 7 s a 0; luego
+# la lluvia de estrellas (cosmico) a 70, a 0 y a 100, 9 s cada una
+wait 300
+par 1 0
+par 2 0
+par 3 0
+par 7 0
+par 28 0
+par 29 0
+par 30 0
+par 31 0
+par 0 35
+wait 4000
+wav a.wav
+wait 7000
+par 45 100
+wait 7000
+par 45 0
+wait 7000
+par 45 70
+fxprobar 6
+wait 9000
+par 46 0
+fxprobar 6
+wait 9000
+par 46 100
+fxprobar 6
+wait 9000
+wavstop

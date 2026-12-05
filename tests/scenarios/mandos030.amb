@@ -1,8 +1,8 @@
-# ESTELA 0.2.30: el teclado en la Mezcla (septimo canal: nivel con PRESETS, sonido, brillo, eco) y los mandos Timbre
+# ESTELA 0.2.30: el teclado en la Mezcla (0.3.1: noveno canal: nivel con PRESETS, sonido, brillo, eco) y los mandos Timbre
 # de los arpegios (Mezcla, ARPEGIOS, mando 1) y de la secuencia (Mezcla, SECUENCIA, mando 4)
 wait 3000
 tap ENV
-turn SELECT 6
+turn SELECT 8
 turn PRESET -20
 expect par39 50
 turn K1 1
@@ -14,7 +14,7 @@ key 5 up
 turn K3 -50
 expect par42 0
 # los arpegios: fijos en organo (5) los tres; al azar vuelven al de la cancion
-turn SELECT -3
+turn SELECT -5
 turn K1 5
 expect par43 5
 expect arp_tb0 4
@@ -36,3 +36,11 @@ expect par0 44
 expect par39 70
 expect par43 0
 expect nfav 1
+# 0.3.1: el ruido y los cosmicos, con su nivel (PRESETS) entre la secuencia y la percusion
+tap ENV
+turn SELECT 5
+turn PRESET -20
+expect par45 50
+turn SELECT 1
+turn PRESET -70
+expect par46 0
