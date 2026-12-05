@@ -105,3 +105,4 @@ Compilar (la toolchain y el SDK de JieLi están en la copia de `compilacion/`, f
 - **0.2.11**: el estéreo de los arpegios: `estela_arp.c` `ar_pan_modo` (BARRIDO, FIJO, RETARDO, de un hash de la
   semilla), `ar_lado`, un solo paseo `ar_pan` (el contra en espejo), copia retrasada en `arp_kernel` (`ar_hbuf`, 1024
   muestras, 12-24 ms). `host.c` `expect seed_hi`. `tests/escucha/estereo.amb`.
+- **0.2.11.1**: PAN_FIJO solo con CONTRA_SIEMPRE; si no, barrido o retardo (bit 13 del hash).

@@ -72,7 +72,7 @@ static ar_t ar[AR_N];
 /* 0.2.11 (idea de Carlos): el estéreo de los arpegios, según la canción:
  *   BARRIDO  como hasta ahora, pasean de un lado a otro (~20 s la vuelta); con contra-arpegio, en espejo: cuando uno va
  *            a la izquierda el otro va a la derecha
- *   FIJO     quietos: el arpegio a un lado, el contra al otro
+ *   FIJO     quietos: el arpegio a un lado, el contra al otro (0.2.11.1: solo si el contra suena en toda la canción)
  *   RETARDO  el arpegio a un lado y una copia retrasada 12-24 ms al otro (efecto de precedencia: más ancho sin que se
  *            oiga como eco); el contra, si lo hay, más hacia el centro del otro lado
  * La secuencia grave sigue en el centro. */
@@ -127,6 +127,9 @@ static void ar_song_load(void)
         h *= 0x85EBCA6Bu;
         h ^= h >> 13;
         ar_pan_modo = (uint8_t)(h % 10u < 4u ? PAN_BARRIDO : h % 10u < 7u ? PAN_FIJO : PAN_RETARDO);
+        if (ar_pan_modo == PAN_FIJO && song->arr.contra_en != CONTRA_SIEMPRE)   /* 0.2.11.1: fijo solo con el contra */
+            ar_pan_modo = (uint8_t)((h >> 13 & 1u) ? PAN_BARRIDO : PAN_RETARDO);   /* siempre al otro lado; si no, */
+                                                                                   /* el arpegio se quedaba solo en uno */
         ar_lado = (h >> 8 & 1u) ? 1.0f : -1.0f;
         ar_haas_d = (int)((0.012f + 0.012f * (float)(h >> 9 & 15u) * (1.0f / 15.0f)) * EN_SR);   /* 12-24 ms */
         for (i = 0; i < HAAS_N; i++)
