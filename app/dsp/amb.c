@@ -1100,6 +1100,13 @@ static void plate_init(void)
 static int16_t tape[TAPE_N] EN_POOL;
 static int tape_w, tape_ph;
 static float tape_acc, tape_lp, tape_hp, tape_p1, tape_p2, tape_c1, tape_c2;
+/* ESTELA 0.2.29 (ESTUDIO_efectos.md): el carácter del eco y de la placa, uno por canción (estela_espacio.c lo sortea):
+ * cinta normal, oscura (cada vuelta más apagada y algo más larga), clara, o ida y vuelta (una tercera cabeza a medio
+ * camino, a la derecha: las repeticiones saltan de un lado al otro); la placa, más corta o más larga. Y el látigo de
+ * eco sube un momento la realimentación (eco_fbx, se va en ~4 s) */
+enum { ECO_NORMAL, ECO_OSCURO, ECO_CLARO, ECO_IDAVUELTA };
+static uint8_t eco_tipo;
+static float eco_lp = 0.55f, eco_fbk = 0.0f, eco_fbx, rv_k = 1.0f, tape_p3, tape_c3;
 static const float HEAD2[5] = {0.75f, 0.6667f, 0.625f, 0.5f, 0.375f};   /* the second head's parts */
 static float head2 = 0.75f, head2_t = 0.75f, head2_v;   /* its place (of the loop), target, speed */
 static float fb_lean;                            /* 0..1: how much of the feedback is the second head's */
@@ -1199,12 +1206,14 @@ EN_INL void echoes(float in, float *el, float *er, float *xl, float *xr)
             d = (float)(TAPE_N - 4);
         h1 = tape_read(d);
         h2 = tape_read(d * head2);
-        tape_lp += 0.55f * (h1 + fb_lean * (h2 - h1) - tape_lp);   /* each time round: darker, thinner */
-        tape_hp += 0.03f * (tape_lp - tape_hp);
+        tape_lp += eco_lp * (h1 + fb_lean * (h2 - h1) - tape_lp);   /* each time round: darker, thinner (ESTELA 0.2.29: */
+        tape_hp += 0.03f * (tape_lp - tape_hp);                       /* cuánto, según la canción) */
         fb = tape_lp - tape_hp;
         if (++tape_w >= TAPE_N)
             tape_w = 0;
-        tape[tape_w] = s16(tape_acc * 0.25f + echo_fb * fb);
+        tape[tape_w] = s16(tape_acc * 0.25f + fm_minf(echo_fb + eco_fbk + eco_fbx, 0.9f) * fb);
+        tape_p3 = tape_c3;                       /* ESTELA 0.2.29: la cabeza de ida y vuelta */
+        tape_c3 = eco_tipo == ECO_IDAVUELTA ? tape_read(d * 0.5f) : 0.0f;
         tape_acc = 0.0f;
         tape_p1 = tape_c1;
         tape_p2 = tape_c2;
@@ -1214,8 +1223,14 @@ EN_INL void echoes(float in, float *el, float *er, float *xl, float *xr)
     {   /* between the tape's samples: a line from the last to the next; then to the field */
         float f = (float)tape_ph * 0.25f;
         float h1 = tape_p1 + (tape_c1 - tape_p1) * f, h2 = tape_p2 + (tape_c2 - tape_p2) * f;
-        *el = hg[0] * h1 + hg[2] * h2;
-        *er = hg[1] * h1 + hg[3] * h2;
+        if (eco_tipo == ECO_IDAVUELTA) {         /* ESTELA 0.2.29: la primera a la izquierda, la de en medio a la derecha */
+            const float h3 = tape_p3 + (tape_c3 - tape_p3) * f;
+            *el = 0.95f * h1 + hg[2] * h2;
+            *er = 0.95f * h3 + hg[3] * h2;
+        } else {
+            *el = hg[0] * h1 + hg[2] * h2;
+            *er = hg[1] * h1 + hg[3] * h2;
+        }
     }
 }
 
@@ -1875,7 +1890,7 @@ static void control(uint32_t n)                 /* once a chunk: the slow things
         arc += (fm_clampf(arc_tgt, -1.0f, 1.0f) - arc) * (float)n * (1.0f / (35.0f * EN_SR));
     arcm = arc * motion;
     en_arc = arcm;
-    pl_decay += ((en_frozen ? 0.9995f : pl_decay_t) - pl_decay) * 0.002f;
+    pl_decay += ((en_frozen ? 0.9995f : fm_minf(pl_decay_t * rv_k, 0.985f)) - pl_decay) * 0.002f;   /* ESTELA 0.2.29: rv_k */
     pl_dd2 = fm_clampf(pl_decay + 0.15f, 0.25f, 0.5f);
     rev_in_gain += ((en_frozen ? 0.0f : 1.0f) - rev_in_gain) * 0.01f;
     if (en_playing && !en_frozen && !change_pending && !song) {   /* ESTELA: sin deriva de AMB-1 con canción */

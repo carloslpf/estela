@@ -269,13 +269,13 @@ static void capas_publicar(uint32_t n)
     v[CAPA_BAJO] = bass.rest || !en_playing ? 0.0f : fm_minf(bass.amp * 1.5f, 1.0f);
     v[CAPA_ARP] = ar[0].env * ar[0].gain;
     v[CAPA_SEQ] = ar[1].env * ar[1].gain;
-    v[CAPA_RUIDO] = fm_minf(0.25f * br_g + wind.g + wave.g + swp.g, 1.0f);
+    v[CAPA_RUIDO] = fm_minf(0.25f * br_g + wind.g + wave.g + swp.g + (boom.on ? boom.g : 0.0f), 1.0f);
     v[CAPA_COSMICO] = cz.tipo != CZ_NO ? fm_minf(cz.amp * cz.lvl * 1.5f, 1.0f) : 0.0f;
     v[CAPA_PERC] = 0.0f;
     for (i = 0; i < PC_N; i++)
         if (pc[i].on)
             v[CAPA_PERC] = fm_maxf(v[CAPA_PERC], fm_minf(pc[i].amp * pc[i].vel, 1.0f));
-    en_atm[0] = br_g, en_atm[1] = wind.g, en_atm[2] = wave.g, en_atm[3] = swp.g, en_atm[4] = wind_c;
+    en_atm[0] = br_g, en_atm[1] = wind.g, en_atm[2] = wave.g, en_atm[3] = fm_maxf(swp.g, boom.on ? boom.g : 0.0f), en_atm[4] = wind_c;
     en_cz_tipo = cz.tipo, en_cz_amp = cz.amp, en_cz_pan = cz.pan;
     en_cz_prog = cz.len ? fm_minf((float)cz.t / (float)cz.len, 1.0f) : 0.0f;
     for (i = 0; i < CAPA_N; i++) {

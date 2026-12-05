@@ -41,6 +41,14 @@ int app_expect(const char *what, int *got)
         g = en_ar_tb[atoi(what + 6) & 3];
     else if (!strcmp(what, "seq15"))             /* ESTELA 0.2.28: la secuencia, 15 contra 16 */
         g = est_buf[est_cur].arr.seq15;
+    else if (!strcmp(what, "eco_tipo"))          /* ESTELA 0.2.29: el eco (0 normal, 1 oscuro, 2 claro, 3 ida y vuelta) y */
+        g = en_eco_tipo + 10 * en_rv_tipo;       /* la placa x10 (0 como siempre, 1 corta, 2 larga) */
+    else if (!strcmp(what, "paleta"))            /* ESTELA 0.2.29: los cósmicos de la canción, uno por cifra (CZ_*) */
+        g = en_sp_pal[0] * 1000 + en_sp_pal[1] * 100 + en_sp_pal[2] * 10 + en_sp_pal[3];
+    else if (!strcmp(what, "cz"))                /* ESTELA 0.2.29: el cósmico que suena */
+        g = en_cz_tipo;
+    else if (!strcmp(what, "fase_lenta"))
+        g = en_fase_lenta;
     else if (!strcmp(what, "mel_color"))         /* ESTELA 0.2.27: el sonido de la melodía (VC_*) */
         g = en_mel_color;
     else if (!strcmp(what, "teclado"))           /* ESTELA 0.2.21: las voces del teclado que suenan */
@@ -101,6 +109,10 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
     }
     if (!strcmp(cmd, "load")) {                  /* ESTELA: load N, la carga del audio leída como N % (el guardián) */
         est_carga_host = (uint32_t)atoi(a);
+        return 1;
+    }
+    if (!strcmp(cmd, "fxprobar")) {             /* ESTELA 0.2.29: fxprobar N, un efecto ahora (estela_espacio.c) */
+        en_fx_probar(atoi(a));
         return 1;
     }
     if (!strcmp(cmd, "arptb")) {                /* ESTELA 0.2.28: arptb N, el timbre de los arpegios fijo desde la canción

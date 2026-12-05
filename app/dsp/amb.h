@@ -138,6 +138,11 @@ extern volatile float en_capa[8];
  * 3 meteoritos, 4 sonda; 0 ninguno), su envolvente, paneo (-1..1) y progreso (0..1) */
 extern volatile float en_atm[5], en_cz_amp, en_cz_pan, en_cz_prog;
 extern volatile uint8_t en_cz_tipo;
+void en_fx_probar(int k);                      /* ESTELA 0.2.29: el simulador, para escuchar los efectos */
+extern volatile uint8_t en_sp_var, en_sp_pal[4], en_eco_tipo, en_rv_tipo, en_fase_lenta;   /* ESTELA 0.2.29: el paisaje de la
+                                                 * canción (en_sp_var: 1 siseo, 2 respiración, 4 aspirado, 8 estruendo;
+                                                 * la paleta, CZ_*; el eco: normal, oscuro, claro, ida y vuelta; la placa:
+                                                 * como siempre, corta, larga) */
 void en_set_clock(uint32_t (*fn)(void));
 #if defined(PLAT_HOST) || defined(EN_HOST)
 int en_amb_voices(void);

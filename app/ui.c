@@ -1008,7 +1008,8 @@ static void draw_header(void)
                       ((uint32_t)(batt() + 1) << 24 ^ est_semilla));   /* ESTELA: la semilla */
     h = hash(h, ui.view | (uint32_t)arp_patron(&est_buf[est_cur])->estilo << 8 | (uint32_t)proj.nfav << 16);   /* 0.2.3 */
     if (ui.view == V_SPACE)
-        h = hash(h, en_cz_tipo | (uint32_t)(en_atm[1] * 8.0f) << 4 | (uint32_t)(en_atm[2] * 8.0f) << 8 | (uint32_t)(en_atm[3] * 8.0f) << 12);
+        h = hash(h, en_cz_tipo | (uint32_t)(en_atm[1] * 8.0f) << 4 | (uint32_t)(en_atm[2] * 8.0f) << 8 | (uint32_t)(en_atm[3] * 8.0f) << 12 |
+                        (uint32_t)en_sp_var << 16 | (uint32_t)en_fase_lenta << 24);   /* 0.2.29 */
     if (ui.view == V_PAD)                       /* 0.2.26-0.2.27: el rasgo de las cuerdas o el sonido de la melodía */
         h = hash(h, ui.mix_sel | (uint32_t)en_mel_color << 4 | (uint32_t)en_cc_vel << 8 | (uint32_t)en_cc_cinta << 10 |
                         (uint32_t)en_cc_estereo << 11 | (uint32_t)en_cc_compas << 12 | (uint32_t)en_cc_ens << 16);
@@ -1893,13 +1894,15 @@ static int32_t horizonte(int32_t x)             /* la curva del planeta: más al
     return 112 + d * d / 1600;
 }
 
-static const char *const CZ_NOMBRE[5] = {"", "HAZ", "GORJEO", "METEORITOS", "SONDA"};
+static const char *const CZ_NOMBRE[8] = {"", "HAZ", "GORJEO", "METEORITOS", "SONDA", "LATIGO", "LLUVIA", "ONDA CORTA"};
 
 static void atm_detalle(char *t)                /* la cabecera: lo que suena ("olas + laser") */
 {
-    static const char *const N[4] = {"bruma", "viento", "olas", "barrido"};
-    static const char *const CZ[5] = {"", "laser", "gorjeo", "meteoritos", "sonda"};
-    const char *a[3];
+    /* 0.2.29: con los lechos y los golpes de la canción (siseo, respiración, aspirado, estruendo) y la fase lenta */
+    const char *const N[4] = {"bruma", (en_sp_var & 1u) ? "cinta" : "viento", (en_sp_var & 2u) ? "respira" : "olas",
+                              (en_sp_var & 8u) ? "estruendo" : (en_sp_var & 4u) ? "aspirado" : "barrido"};
+    static const char *const CZ[8] = {"", "haz", "gorjeo", "meteoritos", "sonda", "latigo", "lluvia", "onda corta"};
+    const char *a[4];
     int n = 0, i, best = -1;
     float m = 0.05f;
     for (i = 1; i < 4; i++)                     /* el ruido que más suena (la bruma, solo si no hay otro) */
@@ -1909,8 +1912,10 @@ static void atm_detalle(char *t)                /* la cabecera: lo que suena ("o
         best = 0;
     if (best >= 0)
         a[n++] = N[best];
-    if (en_cz_tipo && en_cz_tipo < 5)
+    if (en_cz_tipo && en_cz_tipo < 8)
         a[n++] = CZ[en_cz_tipo];
+    if (en_fase_lenta && n < 2)
+        a[n++] = "fase";
     if (!n)
         a[n++] = "calma";
     for (i = 0; i < n; i++) {
@@ -1947,7 +1952,7 @@ static void draw_atmosfera(void)
         if (y0 + 1 < MAIN_H)
             cv_rect(x, y0 + 1, 1, MAIN_H - y0 - 1, K_PANEL);
     }
-    if (en_cz_tipo && en_cz_tipo < 5 && en_cz_amp > 0.01f) {   /* el cósmico que suena */
+    if (en_cz_tipo && en_cz_tipo < 8 && en_cz_amp > 0.01f) {   /* el cósmico que suena */
         const float p = en_cz_prog, cx = 120.0f + en_cz_pan * 90.0f;
         const uint16_t c = K_COS;
         float hx = cx, hy = 40.0f;
@@ -1967,6 +1972,28 @@ static void draw_atmosfera(void)
                     px_blend((int32_t)(mx - (float)k), (int32_t)(my - (float)k * 0.6f), K_TEXT, (uint32_t)(14 - k));
             }
             hx = cx, hy = 30.0f + 40.0f * p;
+            break;
+        case 5:                                 /* 0.2.29: látigo: un chasquido horizontal que se apaga */
+            hx = cx, hy = 36.0f;
+            for (i = 0; i < 28; i++)
+                px_blend((int32_t)(hx - 14.0f + (float)i), (int32_t)(hy + 3.0f * fm_sinf((float)i * 0.7f)), c,
+                         (uint32_t)(16.0f * (1.0f - p)));
+            break;
+        case 6:                                 /* 0.2.29: lluvia: chispas que caen */
+            for (i = 0; i < 14; i++) {
+                const uint32_t q = (uint32_t)i * 2654435761u;
+                const float sx = (float)(q >> 8 & 0xFFu) * (200.0f / 255.0f) + 20.0f,
+                            sy = (float)(((q >> 16 & 0xFFu) + plat_ms() / 20u) % 90u) + 6.0f;
+                px_blend((int32_t)sx, (int32_t)sy, K_TEXT, 12u);
+                px_blend((int32_t)sx, (int32_t)sy - 1, c, 6u);
+            }
+            hx = 120.0f, hy = 30.0f;
+            break;
+        case 7:                                 /* 0.2.29: onda corta: una onda que tiembla */
+            hx = cx, hy = 40.0f;
+            for (i = 0; i < 60; i++)
+                px_blend((int32_t)(hx - 30.0f + (float)i), (int32_t)(hy + 4.0f * fm_sinf((float)i * 0.5f + (float)plat_ms() * 0.02f)),
+                         c, 12u);
             break;
         case 4:                                 /* sonda: un punto que sube */
             hx = cx, hy = 96.0f - 80.0f * p;
@@ -1991,9 +2018,11 @@ static void draw_atmosfera(void)
     }
     {                                           /* el nombre del ruido, junto a la aurora */
         if (en_playing && (en_atm[1] > 0.05f || en_atm[2] > 0.05f || en_atm[3] > 0.05f)) {
-            const char *nm = en_atm[2] >= en_atm[1] && en_atm[2] >= en_atm[3] ? "OLAS"
-                             : en_atm[1] >= en_atm[3]                         ? "VIENTO"
-                                                                              : "BARRIDO";
+            const char *nm = en_atm[2] >= en_atm[1] && en_atm[2] >= en_atm[3] ? ((en_sp_var & 2u) ? "RESPIRA" : "OLAS")
+                             : en_atm[1] >= en_atm[3]                         ? ((en_sp_var & 1u) ? "CINTA" : "VIENTO")
+                             : (en_sp_var & 8u)                               ? "ESTRUENDO"
+                             : (en_sp_var & 4u)                               ? "ASPIRADO"
+                                                                              : "BARRIDO";   /* 0.2.29 */
             cv_text(6, horizonte(6) - (int32_t)alto - 4, &FONT_XS, nm, K_DIM);
         }
     }

@@ -1,0 +1,29 @@
+# ESTELA 0.2.29: los efectos nuevos, uno tras otro sobre el pad bajo (sin melodia, arpegios, bajo ni percusion):
+# latigo, lluvia, onda corta, respiracion, siseo de cinta, aspirado y estruendo; 9 s cada uno (fxprobar N)
+wait 300
+par 1 0
+par 2 0
+par 3 0
+par 7 0
+par 28 0
+par 29 0
+par 30 0
+par 31 0
+par 0 35
+wait 20000
+wav fx.wav
+fxprobar 5
+wait 9000
+fxprobar 6
+wait 9000
+fxprobar 7
+wait 9000
+fxprobar 9
+wait 9000
+fxprobar 11
+wait 9000
+fxprobar 13
+wait 9000
+fxprobar 15
+wait 9000
+wavstop

@@ -88,6 +88,11 @@ static struct {
     float rate, color, f_lo, oct, ens_k;
 } cc = {1u, 0, 0, 0, 0, 0, 2, 1.0f, 0.45f, 250.0f, 3.32f, 1.0f};
 static float cc_sec_v = 1.0f, cc_sec_c = 0.0f, cc_col = 0.45f, cc_wow[2], cc_wow_v;
+/* 0.2.29 (ESTUDIO_efectos.md): la fase lenta. En algunas canciones (45 %), una vez, en el puente (o si no hay, al
+ * empezar), el pad entero pasa unos compases (4-8) por su phaser hondo y despacio, como si girara todo; y vuelve */
+static int cc_fl_ini = -1, cc_fl_fin = -1;
+static float cc_fl;
+volatile uint8_t en_fase_lenta;
 volatile uint8_t en_cc_vel, en_cc_rec, en_cc_compas, en_cc_estereo, en_cc_cinta, en_cc_ens;   /* para la pantalla */
 
 static void cc_elegir(uint32_t sem)
@@ -114,6 +119,19 @@ static void cc_elegir(uint32_t sem)
     cc.ens_k = ENS[cc.ens] * (cc.cinta ? 0.6f : 1.0f);   /* (la cinta, con menos coro) */
     cc.rate = VEL[cc.vel];
     cc.sem = sem;
+    cc_fl_ini = cc_fl_fin = -1;                 /* 0.2.29: la fase lenta */
+    if (song && (h * 0x9E3779B1u >> 25) % 100u < 45u) {
+        int s, t0 = -1;
+        for (s = 0; s < song->nsec && t0 < 0; s++)
+            if (song->sec[s].tipo == SEC_PUENTE)
+                t0 = song->sec[s].ini;
+        if (t0 < 0 && song->nsec > 1)
+            t0 = song->sec[0].ini + 16;         /* sin puente: al empezar, después del primer compás */
+        if (t0 >= 0) {
+            cc_fl_ini = t0;
+            cc_fl_fin = t0 + 16 * (4 + (int)((h >> 3) % 5u));
+        }
+    }
     en_cc_vel = cc.vel, en_cc_rec = cc.recorrido, en_cc_compas = cc.compas, en_cc_estereo = cc.estereo;
     en_cc_cinta = cc.cinta, en_cc_ens = cc.ens;
 }
@@ -229,10 +247,12 @@ static void phaser_coef(int b)                  /* el LFO de cada capa: 0,11 y 0
         r = (float)song->bpm / (240.0f * (float)cc.compas) * (b ? 0.5f : 1.0f);
     else
         r = (b ? 0.07f : 0.11f) * cc.rate;
-    ph_lfo[b] += r * cc_sec_v * 32.0f / EN_SR;
+    r *= cc_sec_v;
+    r += ((b ? 0.07f : 0.09f) - r) * cc_fl;     /* 0.2.29: en la fase lenta, una vuelta cada ~11-14 s */
+    ph_lfo[b] += r * 32.0f / EN_SR;
     if (ph_lfo[b] >= 1.0f)
         ph_lfo[b] -= 1.0f;
-    f = cc.f_lo * fm_exp2f(cc.oct * (0.5f + 0.5f * sine(ph_lfo[b] + (b ? 0.5f : 0.0f))));
+    f = cc.f_lo * (1.0f - 0.3f * cc_fl) * fm_exp2f((cc.oct + 0.5f * cc_fl) * (0.5f + 0.5f * sine(ph_lfo[b] + (b ? 0.5f : 0.0f))));
     t = fm_tanf(FM_PI * f * (1.0f / EN_SR));
     ph_a[b] = (t - 1.0f) / (t + 1.0f);
 }
@@ -362,7 +382,12 @@ static void render_strings(uint32_t n, float g)
         const float k = fm_minf((float)n / (2.0f * EN_SR), 1.0f);
         cc_sec_v += ((song ? SV[sec] : 1.0f) - cc_sec_v) * k;
         cc_sec_c += ((song ? SC[sec] : 0.0f) - cc_sec_c) * k;
-        cc_col = fm_clampf(cc.color + cc_sec_c, 0.1f, 0.75f);
+        {                                       /* 0.2.29: la fase lenta entra y sale en ~3 s */
+            const int en = song && en_song_pos >= cc_fl_ini && en_song_pos < cc_fl_fin && cc_fl_ini >= 0;
+            cc_fl += ((en ? 1.0f : 0.0f) - cc_fl) * fm_minf((float)n / (3.0f * EN_SR), 1.0f);
+            en_fase_lenta = cc_fl > 0.3f;
+        }
+        cc_col = fm_clampf(cc.color + cc_sec_c + 0.3f * cc_fl, 0.1f, 0.82f);
     }
     if (cc.cinta) {                             /* 0.2.26: la cinta: dos LFO lentos sin relación, ±8 cents */
         cc_wow[0] += 0.53f * (float)n / EN_SR;

@@ -14,7 +14,18 @@
  * Cuándo suena cada cosa lo dice la canción (esc_arreglo.fx, del flujo de arreglo del generador): este fichero solo
  * lo toca. Tiene su propio azar (xorshift sembrado con la semilla de la canción): no consume rnd() de AMB-1.
  * El guardián: en el paso 2 no empieza ningún cósmico nuevo; en el 3, viento, olas y barridos se apagan (la bruma no:
- * es el suelo). */
+ * es el suelo).
+ *
+ * 0.2.29 (Carlos; ESTUDIO_efectos.md): cada canción tiene su paisaje. Sortea (de la semilla, sin tocar ningún azar):
+ *   PALETA    3 o 4 cósmicos de 7: los 4 de antes y LÁTIGO (un chasquido que cae en un eco que se realimenta mucho),
+ *             LLUVIA (chispas finas y agudas por todo el estéreo) y ONDA CORTA (ruido de radio con un silbido que se
+ *             busca entre emisoras). El generador sigue eligiendo entre 4; aquí cada uno es el de la paleta.
+ *   LECHOS    las olas o la RESPIRACIÓN (ruido por un filtro resonante que sube y baja, "hhaa"); el viento o el SISEO
+ *             de cinta (un soplo agudo que entra y sale).
+ *   GOLPES    la subida o el ASPIRADO (crece desde nada, con la tónica y su quinta, y se corta: una reverb al revés);
+ *             la caída o el ESTRUENDO (un golpe grave de ruido y subgrave, con mucha placa).
+ *   ECO       cinta normal, oscura, clara o de ida y vuelta, y la placa más corta o más larga (amb.c).
+ * Y la FASE LENTA (el pad entero por su phaser, hondo y despacio, unos compases) va en estela_cuerdas.c. */
 
 /* ----------------------------------------------------- lo que se lleva cada parte --- */
 /* en_set_clock(plat_ticks24) desde la app: el render mide, a 24 ticks por microsegundo, las cuerdas (el pad), el
@@ -76,14 +87,28 @@ static float swp_peak, swp_pan0, swp_pan1;     /* 0.1.3.2: el barrido cruza el e
 
 
 /* -------------------------------------------------------------- cósmico --- */
-enum { CZ_NO, CZ_LASER, CZ_GORJEO, CZ_METEOR, CZ_SONDA };
+enum { CZ_NO, CZ_LASER, CZ_GORJEO, CZ_METEOR, CZ_SONDA, CZ_LATIGO, CZ_LLUVIA, CZ_ONDA, CZ_N };
 static struct {
     uint8_t tipo;
+    float s1, s2, fc, ftgt;                     /* 0.2.29: el resonador de la lluvia y el filtro de la onda corta */
     float ph, mph, inc, inc_end, sweep, amp, dec, att, lvl, pan, pan0, pan1;   /* 0.1.3: el paneo se mueve */
     float lfo, lfo_inc, lfo_dep, ratio, idx, idec;
     uint32_t t, len, next, gap;                 /* muestras: desde que empezó, cuánto dura, al próximo golpe */
     float base, top;                            /* sonda: de base a top (una octava) */
 } cz;
+
+/* 0.2.29: el paisaje de la canción */
+static uint8_t sp_pal[4] = {CZ_LASER, CZ_GORJEO, CZ_METEOR, CZ_SONDA};
+static uint8_t sp_resp, sp_cinta, sp_asp, sp_boom;   /* respiración, siseo, aspirado, estruendo (en vez de...) */
+static uint8_t swp_asp;                         /* el barrido que suena es un aspirado */
+static float asp_i1, asp_i2, asp_p1, asp_p2;    /* sus dos tonos */
+static struct {
+    float g, dec, lp, k, ph, inc, inc_end;
+    uint32_t t;
+    uint8_t on;
+} boom;                                         /* 0.2.29: el estruendo */
+volatile uint8_t en_sp_var;                     /* para la pantalla: 1 siseo, 2 respiración, 4 aspirado, 8 estruendo */
+volatile uint8_t en_sp_pal[4], en_eco_tipo, en_rv_tipo;
 
 static float hz2inc(float hz) { return hz * (1.0f / EN_SR); }
 static float note_hz(float n) { return 440.0f * fm_exp2f((n - 69.0f) * (1.0f / 12.0f)); }   /* sin Tune: van libres */
@@ -122,6 +147,21 @@ static void sp_fx_start(const esc_fx *f)
     case FX_CAIDA:
         if (en_shed >= 3u)
             break;
+        if (f->tipo == FX_CAIDA && sp_boom) {   /* 0.2.29: el estruendo, en vez de la caída */
+            boom.on = 1;
+            boom.t = 0;
+            boom.g = lvl;
+            boom.dec = fm_expf(-1.0f / (sp_range(1.8f, 3.0f) * EN_SR));
+            boom.inc = hz2inc(sp_range(50.0f, 58.0f));
+            boom.inc_end = hz2inc(34.0f);
+            boom.k = 1.0f - fm_expf(-FM_TWO_PI * 180.0f / EN_SR);
+            break;
+        }
+        swp_asp = f->tipo == FX_SUBIDA && sp_asp;   /* 0.2.29: el aspirado, en vez de la subida */
+        if (swp_asp && song) {
+            asp_i1 = hz2inc(note_hz((float)(song->tonica + 12)));
+            asp_i2 = hz2inc(note_hz((float)(song->tonica + 19)));
+        }
         swp_dir = f->tipo == FX_SUBIDA ? 1 : -1;
         swp_t = 0;
         swp_len = (uint32_t)(fm_maxf(secs * (swp_dir < 0 ? 1.5f : 1.0f), 1.0f) * EN_SR);   /* 0.1.3.2: caída más larga */
@@ -141,8 +181,30 @@ static void sp_fx_start(const esc_fx *f)
         cz.ph = cz.mph = cz.lfo = 0.0f;
         cz.att = 0.0f;
         cz.amp = 0.0f;
-        switch (f->tipo) {
-        case FX_LASER: {                        /* 0.2.23 (Carlos: el láser no convencía): el Haz, un rayo lejano.
+        cz.s1 = cz.s2 = 0.0f;
+        switch (sp_pal[(f->tipo - FX_LASER) & 3]) {   /* 0.2.29: el de la paleta de la canción */
+        case CZ_LATIGO:                         /* 0.2.29: 1-3 chasquidos que caen en el eco, que se realimenta */
+            cz.tipo = CZ_LATIGO;
+            cz.len = (uint32_t)(fm_clampf(secs * 1.5f, 1.0f, 3.0f) * EN_SR);
+            cz.next = 0;
+            cz.gap = (uint32_t)(sp_range(0.6f, 1.2f) * EN_SR);
+            break;
+        case CZ_LLUVIA:                         /* 0.2.29: chispas, unos segundos, que crecen y se van */
+            cz.tipo = CZ_LLUVIA;
+            cz.len = (uint32_t)(fm_clampf(secs * 2.0f, 3.0f, 7.0f) * EN_SR);
+            cz.next = 0;
+            break;
+        case CZ_ONDA:                           /* 0.2.29: una emisora lejana */
+            cz.tipo = CZ_ONDA;
+            cz.len = (uint32_t)(fm_clampf(secs * 2.0f, 3.0f, 6.0f) * EN_SR);
+            cz.base = fm_clampf(hz, 500.0f, 1500.0f);
+            cz.inc = hz2inc(cz.base);
+            cz.inc_end = cz.inc;
+            cz.fc = cz.ftgt = sp_range(900.0f, 2200.0f);
+            cz.lfo_inc = hz2inc(sp_range(0.5f, 0.9f));
+            cz.next = 0;
+            break;
+        case CZ_LASER: {                        /* 0.2.23 (Carlos: el láser no convencía): el Haz, un rayo lejano.
                                                  * Dos senos casi iguales que baten despacio, con un brillo una
                                                  * octava arriba y un temblor de 4-7 Hz; baja media octava o una en
                                                  * 2-4,5 s, crece y se apaga (seno al cuadrado) y cruza el estéreo */
@@ -156,13 +218,13 @@ static void sp_fx_start(const esc_fx *f)
             cz.amp = 0.0f;
             break;
         }
-        case FX_GORJEO:                         /* ráfagas de 50-400 ms con un LFO de tono de 10-30 Hz */
+        case CZ_GORJEO:                         /* ráfagas de 50-400 ms con un LFO de tono de 10-30 Hz */
             cz.tipo = CZ_GORJEO;
             cz.len = (uint32_t)(fm_clampf(secs, 0.4f, 2.0f) * EN_SR);
             cz.base = hz;
             cz.next = 0;
             break;
-        case FX_METEORITOS:                     /* 5-20 pitidos, cada vez más espaciados */
+        case CZ_METEOR:                         /* 5-20 pitidos, cada vez más espaciados */
             cz.tipo = CZ_METEOR;
             cz.len = (uint32_t)(fm_clampf(secs, 1.0f, 4.0f) * EN_SR);
             cz.base = hz;
@@ -209,6 +271,73 @@ static void sp_song_load(void)
         sp_x = song->semilla ^ 0x9E3779B9u;
     if (!sp_x)
         sp_x = 0x2545F491u;
+    if (song) {                                 /* 0.2.29: el paisaje (de la semilla, con un hash: el azar no se toca) */
+        static const uint8_t W[2][CZ_N] = {{0, 10, 15, 15, 15, 10, 20, 15}, {0, 20, 10, 15, 5, 25, 10, 15}};
+        const uint8_t *w = W[song->estilo == EST_PULSO ? 1 : 0];
+        uint32_t h = song->semilla * 0x7FEB352Du + 0x165667B1u, usado = 0, u;
+        int i, n;
+        h ^= h >> 15, h *= 0x846CA68Bu, h ^= h >> 16;
+        n = (h & 7u) < 3u ? 3 : 4;              /* 3 (un 40 %) o 4 cósmicos */
+        for (i = 0; i < n; i++) {
+            uint32_t tot = 0, c;
+            h ^= h << 13, h ^= h >> 17, h ^= h << 5;
+            for (c = 1; c < CZ_N; c++)
+                if (!(usado >> c & 1u))
+                    tot += w[c];
+            u = (h >> 8) % tot;
+            for (c = 1; c < CZ_N - 1; c++) {
+                if (usado >> c & 1u)
+                    continue;
+                if (u < w[c])
+                    break;
+                u -= w[c];
+            }
+            while (usado >> c & 1u)             /* (el último, si los pesos se acabaron) */
+                c = c % (CZ_N - 1) + 1;
+            usado |= 1u << c;
+            sp_pal[i] = (uint8_t)c;
+        }
+        if (n == 3)
+            sp_pal[3] = sp_pal[0];
+        h ^= h << 13, h ^= h >> 17, h ^= h << 5;
+        sp_resp = (uint8_t)((h >> 4) % 100u < 40u);
+        sp_cinta = (uint8_t)((h >> 11) % 100u < 30u);
+        sp_asp = (uint8_t)((h >> 18) % 100u < 35u);
+        sp_boom = (uint8_t)((h >> 25) % 100u < 40u);
+        h ^= h << 13, h ^= h >> 17, h ^= h << 5;
+        u = (h >> 6) % 100u;                    /* el eco: 40 normal, 25 oscuro, 20 claro, 15 ida y vuelta */
+        eco_tipo = (uint8_t)(u < 40u ? ECO_NORMAL : u < 65u ? ECO_OSCURO : u < 85u ? ECO_CLARO : ECO_IDAVUELTA);
+        eco_lp = eco_tipo == ECO_OSCURO ? 0.28f : eco_tipo == ECO_CLARO ? 0.85f : 0.55f;
+        eco_fbk = eco_tipo == ECO_OSCURO ? 0.05f : eco_tipo == ECO_CLARO ? -0.04f : 0.0f;
+        u = (h >> 14) % 100u;                   /* la placa: 25 corta, 50 como siempre, 25 larga */
+        en_rv_tipo = (uint8_t)(u < 25u ? 1 : u < 75u ? 0 : 2);
+        rv_k = en_rv_tipo == 1 ? 0.9f : en_rv_tipo == 2 ? 1.06f : 1.0f;
+        en_eco_tipo = eco_tipo;
+        for (i = 0; i < 4; i++)
+            en_sp_pal[i] = sp_pal[i];
+    }
+}
+
+/* 0.2.29: para escucharlos en el simulador (fxprobar N): 1-7 un cósmico (CZ_*), 8 olas, 9 respiración, 10 viento,
+ * 11 siseo, 12 subida, 13 aspirado, 14 caída, 15 estruendo. Con la fuerza 85 y unos 2 compases */
+void en_fx_probar(int k)
+{
+    esc_fx f;
+    f.ini = 0, f.dur = 32, f.nota = 84, f.fuerza = 85;
+    if (k >= 1 && k <= 7) {
+        sp_pal[0] = (uint8_t)k;
+        cz.tipo = CZ_NO;
+        f.tipo = FX_LASER;
+    } else if (k <= 9) {
+        sp_resp = (uint8_t)(k == 9), f.tipo = FX_OLAS, f.dur = 64;
+    } else if (k <= 11) {
+        sp_cinta = (uint8_t)(k == 11), f.tipo = FX_VIENTO, f.dur = 64;
+    } else if (k <= 13) {
+        sp_asp = (uint8_t)(k == 13), f.tipo = FX_SUBIDA;
+    } else {
+        sp_boom = (uint8_t)(k == 15), f.tipo = FX_CAIDA;
+    }
+    sp_fx_start(&f);
 }
 
 static void sp_stop(void)                       /* PLAY para parar: todo se va, despacio */
@@ -221,6 +350,8 @@ static void sp_stop(void)                       /* PLAY para parar: todo se va, 
 
 static void sp_quiet(void)
 {
+    boom.on = 0;
+    eco_fbx = 0.0f;
     wind.g = wind.tgt = wave.g = wave.tgt = swp.g = swp.tgt = 0.0f;
     wave_left = 0;
     swp_dir = 0;
@@ -265,8 +396,15 @@ static void sp_control(uint32_t n)              /* una vez por trozo: los paseos
     wind_c += (wind_ct - wind_c) * fm_minf(kn / (6.0f * EN_SR), 1.0f);
     wind_gust += (wind_gt - wind_gust) * fm_minf(kn / (3.0f * EN_SR), 1.0f);
     wind_pan += (wind_pt - wind_pan) * fm_minf(kn / (5.0f * EN_SR), 1.0f);
-    wind.f = svf_f(300.0f * fm_exp2f(2.3f * wind_c));          /* 300 Hz .. 1,5 kHz */
-    wind.q = 0.22f;                                             /* resonante: Q ~ 4,5 */
+    if (sp_cinta) {                             /* 0.2.29: el siseo de cinta: agudo y ancho */
+        wind.f = svf_f(3800.0f + 2200.0f * wind_c);
+        wind.q = 1.3f;
+    } else {
+        wind.f = svf_f(300.0f * fm_exp2f(2.3f * wind_c));      /* 300 Hz .. 1,5 kHz */
+        wind.q = 0.22f;                                         /* resonante: Q ~ 4,5 */
+    }
+    eco_fbx *= fm_expf(-kn / (1.5f * EN_SR));   /* 0.2.29: el látigo de eco se va */
+    en_sp_var = (uint8_t)(sp_cinta | sp_resp << 1 | (swp_asp && (swp_dir || swp.g > 0.01f)) << 2 | boom.on << 3);
     /* la bruma: sube en 4 s al tocar, baja en 5 al parar */
     br_g += ((en_playing ? 1.0f : 0.0f) - br_g) * fm_minf(kn / ((en_playing ? 4.0f : 5.0f) * EN_SR), 1.0f);
     /* el guardián, paso 3: el ruido que no es suelo, fuera */
@@ -301,8 +439,8 @@ EN_RAM static void sp_kernel(uint32_t n, float bg, float kb, float wl, float wr,
         nb = br_lp[1] * bg;
         if (on_w) {                             /* viento: paso banda, ráfagas, paneo lento */
             wind.g += (wind.tgt * wind_gust - wind.g) * wind.k;
-            svf_step(&wind, a, &bp);
-            x = bp * wind.g * 0.45f;            /* ~-10 dB bajo el pad */
+            svf_step(&wind, sp_cinta ? wa : a, &bp);
+            x = bp * wind.g * (sp_cinta ? 0.22f : 0.45f);   /* ~-10 dB bajo el pad (0.2.29: el siseo, más bajo) */
             na += x * wl;
             nb += x * wr;
         }
@@ -316,7 +454,7 @@ EN_RAM static void sp_kernel(uint32_t n, float bg, float kb, float wl, float wr,
             }
             wave.g += (wave_gt - wave.g) * 0.005f;
             lp = svf_step(&wave, b + 0.5f * a, &bp);
-            y = lp * wave.g * 0.22f;            /* en la cresta, ~-8 dB bajo el pad */
+            y = (sp_resp ? bp * 1.2f : lp) * wave.g * 0.22f;   /* en la cresta, ~-8 dB bajo el pad (0.2.29: la respiración, */
             na += y * vl;
             nb += y * vr;
         }
@@ -331,6 +469,15 @@ EN_RAM static void sp_kernel(uint32_t n, float bg, float kb, float wl, float wr,
             }
             swp.g += (swp_gt - swp.g) * srate;
             lp = svf_step(&swp, 0.5f * (a + b), &bp);
+            if (swp_asp) {                      /* 0.2.29: el aspirado: con la tónica y su quinta */
+                lp = 0.6f * lp + 0.3f * (sine(asp_p1) + 0.7f * sine(asp_p2));
+                asp_p1 += asp_i1;
+                asp_p2 += asp_i2;
+                if (asp_p1 >= 1.0f)
+                    asp_p1 -= 1.0f;
+                if (asp_p2 >= 1.0f)
+                    asp_p2 -= 1.0f;
+            }
             x = lp * swp.g * 0.42f;             /* 0.1.3.2: +3 dB; arriba del todo, ~-3 dB bajo los picos */
             na += x * sl;
             nb += x * sr;
@@ -366,8 +513,13 @@ static void render_space(uint32_t n)
             sb_wl[sb] = 1.3f * dens_g * fm_cosf((pn + 1.0f) * (FM_PI / 4.0f));
             sb_wr[sb] = 1.3f * dens_g * fm_sinf((pn + 1.0f) * (FM_PI / 4.0f));
         }
-        sb_wf[sb] = svf_f(150.0f * fm_exp2f(4.0f * e));         /* 150 Hz .. 2,4 kHz */
-        wave.q = 1.2f;
+        if (sp_resp) {                          /* 0.2.29: la respiración: un "hhaa" de 350 Hz a 1,1 kHz, resonante */
+            sb_wf[sb] = svf_f(350.0f * fm_exp2f(1.6f * e / fm_maxf(wave_peak, 0.1f)));
+            wave.q = 0.3f;
+        } else {
+            sb_wf[sb] = svf_f(150.0f * fm_exp2f(4.0f * e));     /* 150 Hz .. 2,4 kHz */
+            wave.q = 1.2f;
+        }
         wave_t += 32u;
         if (wave_t >= wave_up + wave_dn) {
             if (wave_left > wave_up + wave_dn)
@@ -380,7 +532,10 @@ static void render_space(uint32_t n)
     }
     for (sb = 0; on_s && sb < nsb; sb++) {     /* los barridos, cada 32 */
         float t = swp_dir ? fm_minf((float)swp_t / (float)swp_len, 1.0f) : 0.0f, e;
-        if (swp_dir > 0) {                      /* 0.1.3.2: curvas más llenas (antes t² y (1-t)²: sonaban cortas) */
+        if (swp_dir > 0 && swp_asp) {           /* 0.2.29: el aspirado crece cada vez más deprisa */
+            e = t * t * t;
+            sb_sgt[sb] = e * swp_peak * 1.2f;
+        } else if (swp_dir > 0) {               /* 0.1.3.2: curvas más llenas (antes t² y (1-t)²: sonaban cortas) */
             e = t * (0.4f + 0.6f * t);
             sb_sgt[sb] = e * swp_peak;
         } else if (swp_dir < 0) {
@@ -405,7 +560,7 @@ static void render_space(uint32_t n)
         swp_t += 32u;
         if (swp_dir && swp_t >= swp_len)
             swp_dir = 0;
-        sb_srate[sb] = swp_dir ? 0.005f : 1.0f / (0.5f * SWP_COLA * EN_SR);
+        sb_srate[sb] = swp_dir ? (swp_asp ? 0.02f : 0.005f) : swp_asp ? 1.0f / (0.03f * EN_SR) : 1.0f / (0.5f * SWP_COLA * EN_SR);   /* (el aspirado se corta) */
     }
     EN_FAR(sp_kernel)(n, bg, kb, wl, wr, on_w, on_v, on_s);
     wind.s1 = fm_flush(wind.s1), wind.s2 = fm_flush(wind.s2);
@@ -413,6 +568,28 @@ static void render_space(uint32_t n)
     swp.s1 = fm_flush(swp.s1), swp.s2 = fm_flush(swp.s2);
     for (j = 0; j < 2; j++)
         br_lp[j] = fm_flush(br_lp[j]);
+    if (boom.on) {                              /* 0.2.29: el estruendo: ruido grave y un subgrave que baja, mucha placa */
+        const float g = 0.3f * boom.g * dens_g;
+        for (j = 0; j < n; j++) {
+            float x, at = fm_minf((float)boom.t * (1.0f / (0.012f * EN_SR)), 1.0f);
+            sp_nz[0] = sp_nz[0] * 1664525u + 1013904223u;
+            boom.lp += boom.k * ((float)(int32_t)sp_nz[0] * (1.0f / 2147483648.0f) - boom.lp);
+            x = (2.2f * boom.lp + 0.6f * sine(boom.ph)) * at * g;
+            boom.ph += boom.inc;
+            if (boom.ph >= 1.0f)
+                boom.ph -= 1.0f;
+            boom.inc += (boom.inc_end - boom.inc) * 0.00005f;
+            boom.g *= boom.dec;
+            mixl[j] += x;
+            mixr[j] += x;
+            rsend[j] += x * 1.1f;
+            boom.t++;
+        }
+        boom.k *= 0.995f;                       /* se oscurece */
+        boom.lp = fm_flush(boom.lp);
+        if (boom.g < 1e-4f)
+            boom.on = 0;
+    }
     if (cz.tipo == CZ_NO)
         return;
     {
@@ -433,6 +610,68 @@ static void render_space(uint32_t n)
                 break;
             }
             switch (cz.tipo) {
+            case CZ_LATIGO:                     /* 0.2.29: el chasquido baja de ~3 kHz a ~250 Hz en ~0,1 s */
+                if (cz.t >= cz.next && cz.t < cz.len) {
+                    cz.inc = hz2inc(sp_range(2400.0f, 3600.0f));
+                    cz.inc_end = hz2inc(sp_range(200.0f, 320.0f));
+                    cz.sweep = fm_expf(-1.0f / (sp_range(0.025f, 0.04f) * EN_SR));
+                    cz.amp = sp_range(0.8f, 1.0f);
+                    cz.dec = fm_expf(-5.0f / (sp_range(0.1f, 0.16f) * EN_SR));
+                    cz.next = cz.t + cz.gap;
+                    cz.pan = sp_range(-0.8f, 0.8f);
+                    eco_fbx = 0.14f;            /* el eco se realimenta (y se va solo, sp_control) */
+                    gl = fm_cosf((cz.pan + 1.0f) * (FM_PI / 4.0f));
+                    gr = fm_sinf((cz.pan + 1.0f) * (FM_PI / 4.0f));
+                }
+                x = 1.2f * sine(cz.ph) + 0.5f * sine(cz.ph * 2.0f);
+                cz.ph += cz.inc;
+                cz.inc = cz.inc_end + (cz.inc - cz.inc_end) * cz.sweep;
+                cz.amp *= cz.dec;
+                break;
+            case CZ_LLUVIA: {                   /* 0.2.29: una chispa de vez en cuando, más en medio */
+                const float u = fm_minf((float)cz.t / (float)cz.len, 1.0f), d = sine(u * 0.5f);
+                float in = 0.0f;
+                cz.amp = 1.0f;
+                if (cz.t < cz.len && (sp_rnd() >> 16) < (uint32_t)(d * d * 140.0f)) {   /* hasta ~95 por segundo */
+                    cz.fc = svf_f(sp_range(3500.0f, 8500.0f));
+                    cz.pan = sp_range(-1.0f, 1.0f);
+                    gl = fm_cosf((cz.pan + 1.0f) * (FM_PI / 4.0f));
+                    gr = fm_sinf((cz.pan + 1.0f) * (FM_PI / 4.0f));
+                    in = sp_range(0.4f, 1.0f);
+                }
+                cz.s2 += cz.fc * cz.s1;         /* un resonador (casi sin pérdida): cada chispa, un brillo que suena */
+                cz.s1 += cz.fc * (in - cz.s2 - 0.01f * cz.s1);
+                x = 0.78f * cz.s1;
+                if (cz.t >= cz.len)
+                    cz.amp = fm_minf(fm_maxf(cz.s1 * cz.s1 * 50.0f, 0.0f), 1.0f) * 0.99f;   /* se apaga la última */
+                break;
+            }
+            case CZ_ONDA: {                     /* 0.2.29: ruido de radio por un filtro estrecho, y un silbido que busca */
+                float w, hp;
+                if (cz.t >= cz.next && cz.t < cz.len) {   /* buscando: el silbido y la emisora van a otro sitio */
+                    cz.inc_end = hz2inc(cz.base * fm_exp2f(sp_range(-1.0f, 1.0f)));
+                    cz.ftgt = sp_range(700.0f, 2600.0f);
+                    cz.next = cz.t + (uint32_t)(sp_range(0.3f, 0.9f) * EN_SR);
+                }
+                if (!(cz.t & 31u)) {
+                    const float u = fm_minf((float)cz.t / (float)cz.len, 1.0f), e = sine(u * 0.5f);
+                    cz.amp = e * (0.65f + 0.35f * sine(cz.lfo));   /* sube, se apaga y desvanece como la radio */
+                    cz.fc += (cz.ftgt - cz.fc) * 0.02f;
+                    cz.lfo_dep = svf_f(cz.fc);
+                }
+                cz.inc += (cz.inc_end - cz.inc) * 0.0004f;
+                cz.lfo += cz.lfo_inc;
+                if (cz.lfo >= 1.0f)
+                    cz.lfo -= 1.0f;
+                sp_nz[1] = sp_nz[1] * 1664525u + 1013904223u;
+                w = (float)(int32_t)sp_nz[1] * (1.0f / 2147483648.0f);
+                cz.s2 += cz.lfo_dep * cz.s1;
+                hp = w - cz.s2 - 0.12f * cz.s1;
+                cz.s1 += cz.lfo_dep * hp;
+                x = 0.22f * cz.s1 + 0.3f * sine(cz.ph);
+                cz.ph += cz.inc;
+                break;
+            }
             case CZ_LASER: {                    /* 0.2.23: el Haz */
                 if (!(j & 31u)) {
                     const float u = fm_minf((float)cz.t / (float)cz.len, 1.0f), e = sine(u * 0.5f);
@@ -524,8 +763,9 @@ static void render_space(uint32_t n)
             mixl[j] += x * gl;
             mixr[j] += x * gr;
             rsend[j] += x * 0.7f;               /* como las campanas de AMB-1: mucho eco y placa */
-            esend[j] += x * 0.85f;
+            esend[j] += x * (cz.tipo == CZ_LATIGO ? 1.8f : 0.85f);   /* 0.2.29: el látigo, todo al eco */
             cz.t++;
         }
+        cz.s1 = fm_flush(cz.s1), cz.s2 = fm_flush(cz.s2);
     }
 }

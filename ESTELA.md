@@ -182,3 +182,9 @@ Compilar (la toolchain y el SDK de JieLi están en la copia de `compilacion/`, f
   `ar_viaje`; LFO común `ar_lfo`; ganancias TBG. ARP_ECO más pellizcado. Generador: `esc_arreglo.seq15` (flujo 11),
   la secuencia con `(t - sec.ini) % 15`. `en_ar_tb[]`, host `arptb N`, `expect arp_tbN`, `expect seq15`; test
   `arpegios.amb`. Página Arpegios: timbres abajo (`draw_radar`).
+- **0.2.29**: `estela_espacio.c` CZ_LATIGO/LLUVIA/ONDA; paleta `sp_pal[4]` (hash en `sp_song_load`; el generador sigue
+  con 4 tipos y `sp_fx_start` los cambia); variantes `sp_resp`, `sp_cinta`, `sp_asp`, `sp_boom` (estruendo: `boom`).
+  `amb.c`: `eco_tipo` (oscuro/claro: `eco_lp`, `eco_fbk`; ida y vuelta: tercera lectura `tape_read(d*0.5)` a la
+  derecha), `eco_fbx` del látigo, `rv_k` de la placa. `estela_cuerdas.c`: fase lenta (`cc_fl`, ventana en
+  `cc_elegir`). Pantalla: `en_sp_var`, `en_fase_lenta`. Host: `fxprobar N`, `expect paleta|eco_tipo|cz|fase_lenta`;
+  test `efectos.amb`.

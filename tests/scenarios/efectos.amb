@@ -1,0 +1,33 @@
+# ESTELA 0.2.29: el paisaje de cada cancion sale de la semilla: su paleta de cosmicos (CZ_*, uno por cifra; 1 haz,
+# 2 gorjeo, 3 meteoritos, 4 sonda, 5 latigo, 6 lluvia, 7 onda corta), su eco y su placa (eco + 10 x placa)
+wait 3000
+expect paleta 7365
+expect eco_tipo 2
+# los nuevos suenan y la pagina Atmosfera los nombra
+tap FX
+fxprobar 6
+wait 1500
+expect cz 6
+shot lluvia.png
+wait 8000
+fxprobar 7
+wait 1500
+expect cz 7
+wait 8000
+fxprobar 5
+wait 500
+expect cz 5
+wait 6000
+fxprobar 15
+wait 300
+shot estruendo.png
+wait 8000
+# la segunda: su paleta y su eco; la fase lenta, en su puente (~95 s)
+tap EDIT
+wait 2000
+expect paleta 2153
+expect eco_tipo 21
+wait 95000
+expect fase_lenta 1
+wait 20000
+expect fase_lenta 0
