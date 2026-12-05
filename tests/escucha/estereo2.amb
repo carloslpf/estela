@@ -1,0 +1,30 @@
+# ESTELA 0.2.13: el estereo de los arpegios (barrido o retardo; el alto elige por su cuenta), solo arpegios y melodia
+# (pad, bajo, secuencia y percusion a 0). Con auriculares.
+# 1) cancion 5 (471603A2), 60 s desde que entra el alto: RETARDO. El arpegio a la derecha con su copia a la izquierda,
+#    el contra a la izquierda con su copia a la derecha; el alto tambien con retardo (a la derecha, copia a la izquierda)
+# 2) cancion 7 (07F748A5), 60 s en la parte media: BARRIDO. El arpegio empezo a la derecha y el contra a la izquierda,
+#    y se cruzan en espejo (~20 s la vuelta); el alto tambien barre, a un cuarto de vuelta
+wait 300
+par 0 0
+par 2 0
+par 3 0
+par 7 0
+tap EDIT
+wait 1500
+tap EDIT
+wait 1500
+tap EDIT
+wait 1500
+tap EDIT
+wait 1500
+wait 88000
+wav e1.wav
+wait 60000
+wavstop
+tap EDIT
+wait 1500
+tap EDIT
+wait 91000
+wav e2.wav
+wait 60000
+wavstop

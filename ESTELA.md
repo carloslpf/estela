@@ -111,3 +111,7 @@ Compilar (la toolchain y el SDK de JieLi están en la copia de `compilacion/`, f
   final); `estela_arp.c` AR_N 4 (k 3, canal 11); `amb.c` `notes_off` canal 11. `melodia/src` al día.
 - **0.2.12.1**: Carlos no oía el contra ni el alto (medido: −8 y −16 dB respecto al arpegio). Contra sin oscurecer y
   ganancia 0,30; alto con base x3, ganancia 0,34 y velocidad 80; fijo a ±0,8.
+- **0.2.13**: sin PAN_FIJO; BARRIDO o RETARDO mitad y mitad (`h % 10 < 5`); el alto con su propio modo
+  (`ar_alto_modo`, bit 20) y lado (bit 21). Barrido: `ar_pan` a 0 al cargar, fases arpegio 0,25 (derecha), contra 0,75
+  (izquierda), alto 0; anchura 0,85 (alto 0,7). Retardo: arpegio +1, contra −1, alto según el lado; tres copias
+  (`ar_hbuf[3][1024]` int16, escala 16384) con retardos de los bits 9, 22 y 26. `tests/escucha/estereo2.amb`.

@@ -71,19 +71,21 @@ typedef struct {
     float send_e, send_r;
 } ar_t;
 static ar_t ar[AR_N];
-/* 0.2.11 (idea de Carlos): el estéreo de los arpegios, según la canción:
- *   BARRIDO  como hasta ahora, pasean de un lado a otro (~20 s la vuelta); con contra-arpegio, en espejo: cuando uno va
- *            a la izquierda el otro va a la derecha
- *   FIJO     quietos: el arpegio a un lado, el contra al otro (0.2.11.1: solo si el contra suena en toda la canción)
- *   RETARDO  el arpegio a un lado y una copia retrasada 12-24 ms al otro (efecto de precedencia: más ancho sin que se
- *            oiga como eco); el contra, si lo hay, más hacia el centro del otro lado
- * La secuencia grave sigue en el centro. */
-enum { PAN_BARRIDO, PAN_FIJO, PAN_RETARDO };
+/* 0.2.11 (idea de Carlos): el estéreo de los arpegios, según la canción. 0.2.13 (Carlos): ya no hay modo fijo; la
+ * canción elige, mitad y mitad, entre:
+ *   BARRIDO  el contra (grave) empieza a la izquierda y el arpegio (medio) a la derecha, y van cruzándose en espejo
+ *            (~20 s la vuelta): cuando uno va hacia la derecha el otro va hacia la izquierda
+ *   RETARDO  quietos: el arpegio del todo a la derecha con una copia retrasada 12-24 ms a la izquierda, y el contra del
+ *            todo a la izquierda con su copia a la derecha (efecto de precedencia: más ancho sin que se oiga como eco)
+ * El alto elige por su cuenta (de la semilla) entre barrido (a un cuarto de vuelta de los otros) y retardo (a un lado,
+ * con su copia al otro). La secuencia grave sigue en el centro. */
+enum { PAN_BARRIDO, PAN_RETARDO };
 #define HAAS_N 1024                             /* 23 ms a 44,1 kHz: cabe el retardo más largo */
-static uint8_t ar_pan_modo;
-static float ar_lado = 1.0f, ar_pan;
-static int ar_haas_d = 600, ar_hw;
-static float ar_hbuf[HAAS_N];
+#define HAAS_K 16384.0f                         /* 0.2.13: las copias en 16 bits (tres de 2 KB; en float no cabían) */
+static uint8_t ar_pan_modo, ar_alto_modo;
+static float ar_alto_lado = 1.0f, ar_pan;
+static int ar_haas_d[3] = { 600, 700, 800 }, ar_hw[3];
+static int16_t ar_hbuf[3][HAAS_N];              /* 0 arpegio, 1 contra, 2 alto */
 static float ar_inc[AR_N][STR_SB], ar_idt[AR_N][STR_SB], ar_amp[AR_N][STR_SB + 1], ar_f[AR_N][STR_SB],
     ar_pl[AR_N][STR_SB], ar_pr[AR_N][STR_SB];
 
@@ -122,22 +124,26 @@ static void ar_song_load(void)
             a->send_e *= 0.7f;                      /* se perdía, 8 dB por debajo del arpegio) */
         if (k == 3)                                 /* 0.2.12: el alto, más brillante (0.2.12.1: el filtro sigue a sus */
             a->base *= 3.0f, a->send_e *= 1.2f;     /* notas, una octava arriba: antes las tapaba, 16 dB por debajo) */
-        a->pan_w = k == 1 ? 0.0f : 0.7f;           /* 0.2.2.1: más abierto (antes 0,45), para separarse de la melodía */
+        a->pan_w = k == 1 ? 0.0f : k == 3 ? 0.7f : 0.85f;   /* 0.2.2.1: más abierto; 0.2.13: arpegio y contra, 0,85 */
     }
     {   /* 0.2.11: cómo se colocan los arpegios en esta canción (de la semilla, sin tocar el azar de nadie) */
         uint32_t h = song->semilla * 0x9E3779B9u;
-        int i;
+        int i, b;
         h ^= h >> 15;
         h *= 0x85EBCA6Bu;
         h ^= h >> 13;
-        ar_pan_modo = (uint8_t)(h % 10u < 4u ? PAN_BARRIDO : h % 10u < 7u ? PAN_FIJO : PAN_RETARDO);
-        if (ar_pan_modo == PAN_FIJO && song->arr.contra_en != CONTRA_SIEMPRE)   /* 0.2.11.1: fijo solo con el contra */
-            ar_pan_modo = (uint8_t)((h >> 13 & 1u) ? PAN_BARRIDO : PAN_RETARDO);   /* siempre al otro lado; si no, */
-                                                                                   /* el arpegio se quedaba solo en uno */
-        ar_lado = (h >> 8 & 1u) ? 1.0f : -1.0f;
-        ar_haas_d = (int)((0.012f + 0.012f * (float)(h >> 9 & 15u) * (1.0f / 15.0f)) * EN_SR);   /* 12-24 ms */
-        for (i = 0; i < HAAS_N; i++)
-            ar_hbuf[i] = 0.0f;
+        ar_pan_modo = (uint8_t)(h % 10u < 5u ? PAN_BARRIDO : PAN_RETARDO);   /* 0.2.13: mitad y mitad, sin fijo */
+        ar_alto_modo = (uint8_t)((h >> 20 & 1u) ? PAN_BARRIDO : PAN_RETARDO);   /* el alto, por su cuenta */
+        ar_alto_lado = (h >> 21 & 1u) ? 1.0f : -1.0f;
+        ar_haas_d[0] = (int)((0.012f + 0.012f * (float)(h >> 9 & 15u) * (1.0f / 15.0f)) * EN_SR);    /* 12-24 ms; */
+        ar_haas_d[1] = (int)((0.012f + 0.012f * (float)(h >> 22 & 15u) * (1.0f / 15.0f)) * EN_SR);   /* cada uno el */
+        ar_haas_d[2] = (int)((0.012f + 0.012f * (float)(h >> 26 & 15u) * (1.0f / 15.0f)) * EN_SR);   /* suyo */
+        ar_pan = 0.0f;                          /* 0.2.13: el barrido empieza con el contra a la izquierda */
+        for (b = 0; b < 3; b++) {
+            ar_hw[b] = 0;
+            for (i = 0; i < HAAS_N; i++)
+                ar_hbuf[b][i] = 0;
+        }
     }
 }
 
@@ -217,10 +223,14 @@ EN_RAM static void arp_kernel(uint32_t n, int k, float g)
     float ph = a->ph, s1 = a->s1, s2 = a->s2, inc = 0.0f, idt = 1.0f, f = 0.0f, a0 = 0.0f, da = 0.0f, pl = 0.0f,
           pr = 0.0f;
     const float q = a->q, se = a->send_e * (k == 1 ? 1.0f : arp_eco), sr = a->send_r;
-    const int haas = k == 0 && ar_pan_modo == PAN_RETARDO;
-    const float hl = ar_lado > 0.0f ? 0.75f : 0.0f, hr = ar_lado > 0.0f ? 0.0f : 0.75f;   /* la copia, al otro lado */
-    int hw = ar_hw;
-    const int hd = ar_haas_d;
+    const int hb = k == 0 ? 0 : k == 2 ? 1 : 2;
+    const int haas = k != 1 && (k == 3 ? ar_alto_modo : ar_pan_modo) == PAN_RETARDO;
+    /* la copia, al otro lado: el arpegio está a la derecha, el contra a la izquierda, el alto donde diga la semilla */
+    const float lado = k == 0 ? 1.0f : k == 2 ? -1.0f : ar_alto_lado;
+    const float hl = lado > 0.0f ? 0.75f / HAAS_K : 0.0f, hr = lado > 0.0f ? 0.0f : 0.75f / HAAS_K;
+    int16_t *hbuf = ar_hbuf[hb];
+    int hw = ar_hw[hb];
+    const int hd = ar_haas_d[hb];
     for (j = 0; j < n; j++) {
         float x, hp;
         if (!(j & 31u)) {
@@ -239,9 +249,10 @@ EN_RAM static void arp_kernel(uint32_t n, int k, float g)
         a0 += da;
         mixl[j] += x * pl;
         mixr[j] += x * pr;
-        if (haas) {                             /* 0.2.11: la copia retrasada */
-            const float y = ar_hbuf[(hw - hd) & (HAAS_N - 1)];
-            ar_hbuf[hw] = x;
+        if (haas) {                             /* 0.2.11: la copia retrasada (0.2.13: en 16 bits) */
+            const float y = (float)hbuf[(hw - hd) & (HAAS_N - 1)];
+            const float xc = x * HAAS_K;
+            hbuf[hw] = (int16_t)(xc > 32767.0f ? 32767.0f : xc < -32767.0f ? -32767.0f : xc);
             hw = (hw + 1) & (HAAS_N - 1);
             mixl[j] += y * hl;
             mixr[j] += y * hr;
@@ -250,7 +261,7 @@ EN_RAM static void arp_kernel(uint32_t n, int k, float g)
         rsend[j] += x * sr;
     }
     if (haas)
-        ar_hw = hw;
+        ar_hw[hb] = hw;
     a->ph = ph;
     a->s1 = en_flush(s1);
     a->s2 = en_flush(s2);
@@ -296,17 +307,15 @@ static void render_arps(uint32_t n)
             ar_f[k][sb] = 2.0f * fm_sin_pi(FM_PI * fm_minf(fc * (1.0f / EN_SR), 0.12f));
             if (k == 1)                         /* la secuencia, en el centro */
                 pn = 0.0f;
-            else if (ar_pan_modo == PAN_BARRIDO) {   /* pasean (~20 s la vuelta); el contra, en espejo; el alto, */
-                float ph = pan0 + 0.05f * (float)(sb * 32u) / EN_SR + (k == 2 ? 0.5f : k == 3 ? 0.25f : 0.0f);   /* a un cuarto */
+            else if ((k == 3 ? ar_alto_modo : ar_pan_modo) == PAN_BARRIDO) {
+                /* 0.2.13: pasean (~20 s la vuelta): el arpegio empieza a la derecha, el contra a la izquierda, en
+                 * espejo; el alto, a un cuarto de vuelta de los dos */
+                float ph = pan0 + 0.05f * (float)(sb * 32u) / EN_SR + (k == 0 ? 0.25f : k == 2 ? 0.75f : 0.0f);
                 if (ph >= 1.0f)
                     ph -= 1.0f;
                 pn = a->pan_w * sine(ph);
-            } else if (k == 3)                  /* 0.2.12: quietos o con retardo, el alto arriba en el centro */
-                pn = 0.0f;
-            else if (ar_pan_modo == PAN_FIJO)
-                pn = k == 0 ? 0.8f * ar_lado : -0.8f * ar_lado;   /* 0.2.12.1: más separados (antes 0,6) */
-            else
-                pn = k == 0 ? ar_lado : -0.4f * ar_lado;   /* con retardo: el original del todo a su lado */
+            } else                              /* con retardo: el original del todo a su lado */
+                pn = k == 0 ? 1.0f : k == 2 ? -1.0f : ar_alto_lado;
             ar_pl[k][sb] = fm_cosf((pn + 1.0f) * (FM_PI / 4.0f));
             ar_pr[k][sb] = fm_sinf((pn + 1.0f) * (FM_PI / 4.0f));
             if (len < 32) {                     /* el bucle llega a su parte de la rampa, y ahí se queda */
