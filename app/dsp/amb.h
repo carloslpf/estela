@@ -125,6 +125,10 @@ extern volatile uint8_t en_bass_note, en_bass_hits;
 /* 0.2.3: el nivel de cada capa de la canción (0..1, en el orden de CAPA_*: pad, melodía, bajo, arpegio, secuencia,
  * ruido, cósmicos, percusión) */
 extern volatile float en_capa[8];
+/* 0.2.4: la atmósfera: bruma, viento, olas, barrido y el brillo del viento; el cósmico que suena (1 láser, 2 gorjeo,
+ * 3 meteoritos, 4 sonda; 0 ninguno), su envolvente, paneo (-1..1) y progreso (0..1) */
+extern volatile float en_atm[5], en_cz_amp, en_cz_pan, en_cz_prog;
+extern volatile uint8_t en_cz_tipo;
 void en_set_clock(uint32_t (*fn)(void));
 #if defined(PLAT_HOST) || defined(EN_HOST)
 int en_amb_voices(void);

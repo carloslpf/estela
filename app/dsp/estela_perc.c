@@ -247,6 +247,10 @@ static void render_perc(uint32_t n)
 /* el nivel de cada capa (0..1, en el orden de CAPA_*), cada trozo del render: sube al momento y cae en ~0,3 s. Lo
  * que mira la página Capas; no cambia el sonido. */
 volatile float en_capa[CAPA_N];
+/* 0.2.4, para la página Atmósfera: bruma, viento, olas, barrido (niveles) y el brillo del viento (0..1); el cósmico
+ * que suena (CZ_*), su envolvente, su paneo y cuánto lleva (0..1) */
+volatile float en_atm[5], en_cz_amp, en_cz_pan, en_cz_prog;
+volatile uint8_t en_cz_tipo;
 static void capas_publicar(uint32_t n)
 {
     float v[CAPA_N], k = (float)n * (1.0f / (0.3f * EN_SR));
@@ -265,6 +269,9 @@ static void capas_publicar(uint32_t n)
     for (i = 0; i < PC_N; i++)
         if (pc[i].on)
             v[CAPA_PERC] = fm_maxf(v[CAPA_PERC], fm_minf(pc[i].amp * pc[i].vel, 1.0f));
+    en_atm[0] = br_g, en_atm[1] = wind.g, en_atm[2] = wave.g, en_atm[3] = swp.g, en_atm[4] = wind_c;
+    en_cz_tipo = cz.tipo, en_cz_amp = cz.amp, en_cz_pan = cz.pan;
+    en_cz_prog = cz.len ? fm_minf((float)cz.t / (float)cz.len, 1.0f) : 0.0f;
     for (i = 0; i < CAPA_N; i++) {
         float x = fm_clampf(v[i], 0.0f, 1.0f), y = en_capa[i];
         en_capa[i] = x > y ? x : y + (x - y) * fm_minf(k, 1.0f);

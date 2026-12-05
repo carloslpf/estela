@@ -677,6 +677,7 @@ static void tonalidad(char *t)                  /* "Mi dorico" */
 
 static const char *const ARP_CORTO[ARP_N];      /* 0.2.3: las páginas, más abajo */
 static const esc_patron *arp_patron(const esc_cancion *c);
+static void atm_detalle(char *t);
 
 /* the header (ESTELA 0.2.2): VIAJE in a tag, the key; on the right the seed, a dot while there is something
  * unsaved, and the battery. Messages take its place for a moment. */
@@ -688,6 +689,8 @@ static void draw_header(void)
                       (uint32_t)proj.par[P_TEMPO] | (ui.view == V_SETUP ? plat_cpu_pct() << 8 : 0u) |
                       ((uint32_t)(batt() + 1) << 24 ^ est_semilla));   /* ESTELA: la semilla */
     h = hash(h, ui.view | (uint32_t)arp_patron(&est_buf[est_cur])->estilo << 8);   /* 0.2.3 */
+    if (ui.view == V_SPACE)
+        h = hash(h, en_cz_tipo | (uint32_t)(en_atm[1] * 8.0f) << 4 | (uint32_t)(en_atm[2] * 8.0f) << 8 | (uint32_t)(en_atm[3] * 8.0f) << 12);
     if (msg)
         h = hash(hash(h, (uint32_t)ui.msg[0][0] << 8 | ui.msg[0][1]), ui.msg_until);
     if (en_playing)
@@ -726,12 +729,14 @@ static void draw_header(void)
             for (k = 0; k < 8; k++)
                 sm[k] = HX[est_semilla >> (28 - 4 * k) & 15u];
             sm[8] = 0;
-            x -= text_w(&FONT_XS, sm);
-            cv_text(x, 8, &FONT_XS, sm, K_DIM);
-            x -= 8;
+            if (ui.view != V_SPACE) {             /* 0.2.4: en la Atmósfera, el sitio es para lo que suena */
+                x -= text_w(&FONT_XS, sm);
+                cv_text(x, 8, &FONT_XS, sm, K_DIM);
+                x -= 8;
+            }
         }
         {                                         /* 0.2.3: el nombre de la página y su detalle */
-            const char *tg = ui.view == V_PAD ? "CAPAS" : ui.view == V_BELLS ? "ARPEGIO" : "VIAJE";
+            const char *tg = ui.view == V_PAD ? "CAPAS" : ui.view == V_BELLS ? "ARPEGIO" : ui.view == V_SPACE ? "ATMOSFERA" : "VIAJE";
             w = text_w(&FONT_B, tg) + 14;
             cv_round(4, 4, w, 20, 6, en_playing ? K_ACC : K_DIM);
             cv_text(11, 6, &FONT_B, tg, K_BG);
@@ -749,7 +754,9 @@ static void draw_header(void)
             while (a[q])
                 ton[q] = a[q], q++;
             ton[q] = 0;
-        } else
+        } else if (ui.view == V_SPACE)
+            atm_detalle(ton);
+        else
             tonalidad(ton);
         if (w + text_w(&FONT_S, ton) <= x)
             cv_text(w, 6, &FONT_S, ton, K_TEXT);
@@ -1263,6 +1270,125 @@ static void draw_radar(void)
     }
 }
 
+
+/* ESTELA 0.2.4 (DISENO.md §11.1.3): la Atmósfera (FX). El horizonte curvo de un planeta abajo y, encima, una aurora
+ * que se mueve con el ruido: su altura es la bruma, el viento, las olas y el barrido; su color va del verde al
+ * magenta con el brillo del viento. Cada cósmico se dibuja mientras suena (el láser, una estela que cae; los
+ * meteoritos, rayas cortas; la sonda, un punto que sube; el gorjeo, una estrella que parpadea), con su nombre. */
+#define K_AUR0 RGB(70, 220, 140)                 /* la aurora: verde... */
+#define K_AUR1 RGB(236, 92, 204)                 /* ...a magenta */
+static int32_t horizonte(int32_t x)             /* la curva del planeta: más alta en el centro */
+{
+    const int32_t d = x - 120;
+    return 112 + d * d / 1600;
+}
+
+static const char *const CZ_NOMBRE[5] = {"", "LASER", "GORJEO", "METEORITOS", "SONDA"};
+
+static void atm_detalle(char *t)                /* la cabecera: lo que suena ("olas + laser") */
+{
+    static const char *const N[4] = {"bruma", "viento", "olas", "barrido"};
+    static const char *const CZ[5] = {"", "laser", "gorjeo", "meteoritos", "sonda"};
+    const char *a[3];
+    int n = 0, i, best = -1;
+    float m = 0.05f;
+    for (i = 1; i < 4; i++)                     /* el ruido que más suena (la bruma, solo si no hay otro) */
+        if (en_atm[i] > m)
+            m = en_atm[i], best = i;
+    if (best < 0 && en_atm[0] > 0.05f)
+        best = 0;
+    if (best >= 0)
+        a[n++] = N[best];
+    if (en_cz_tipo && en_cz_tipo < 5)
+        a[n++] = CZ[en_cz_tipo];
+    if (!n)
+        a[n++] = "calma";
+    for (i = 0; i < n; i++) {
+        const char *s = a[i];
+        if (i)
+            *t++ = ' ', *t++ = '+', *t++ = ' ';
+        while (*s)
+            *t++ = *s++;
+    }
+    *t = 0;
+}
+
+static void draw_atmosfera(void)
+{
+    const float s = (float)plat_ms() * 0.001f;
+    const float alto = 6.0f + 18.0f * en_atm[0] + 34.0f * en_atm[1] + 44.0f * en_atm[2] + 30.0f * en_atm[3];
+    const int tinte = (int)(fm_clampf(en_atm[4] * 1.3f + 0.15f * en_atm[3], 0.0f, 1.0f) * 16.0f);
+    int32_t x, y;
+    draw_estrellas();
+    for (x = 0; x < 240; x += 2) {              /* la aurora, en columnas de 2 px */
+        const float fx = (float)x * (1.0f / 240.0f);
+        float h = alto * (0.55f + 0.25f * fm_sinf(fx * 9.0f + s * 0.7f) + 0.2f * fm_sinf(fx * 23.0f - s * 1.3f));
+        const int32_t y0 = horizonte(x), hh = (int32_t)(h * (en_playing ? 1.0f : 0.3f));
+        const uint16_t c = mix(K_AUR0, K_AUR1, tinte * (6 + (int)(fx * 10.0f)) / 16);
+        for (y = 0; y < hh && y0 - y >= 0; y++) {
+            const uint32_t a = (uint32_t)(12 * (hh - y) / (hh + 1));   /* más fuerte abajo */
+            px_blend(x, y0 - y, c, a);
+            px_blend(x + 1, y0 - y, c, a);
+        }
+    }
+    for (x = 0; x < 240; x++) {                 /* el planeta: su borde y su noche */
+        const int32_t y0 = horizonte(x);
+        cv_pset(x, y0, mix(K_BG, K_DIM, 7));
+        if (y0 + 1 < MAIN_H)
+            cv_rect(x, y0 + 1, 1, MAIN_H - y0 - 1, K_PANEL);
+    }
+    if (en_cz_tipo && en_cz_tipo < 5 && en_cz_amp > 0.01f) {   /* el cósmico que suena */
+        const float p = en_cz_prog, cx = 120.0f + en_cz_pan * 90.0f;
+        const uint16_t c = K_COS;
+        float hx = cx, hy = 40.0f;
+        int i;
+        switch (en_cz_tipo) {
+        case 1:                                 /* láser: una estela que cae en diagonal */
+            hx = cx + 30.0f * p, hy = 12.0f + 70.0f * p;
+            for (i = 0; i < 24; i++)
+                px_blend((int32_t)(hx - (float)i * 1.3f), (int32_t)(hy - (float)i * 2.0f), c, (uint32_t)(16 - i * 16 / 24));
+            disc(hx, hy, 1.8f, K_TEXT);
+            break;
+        case 3:                                 /* meteoritos: rayas cortas */
+            for (i = 0; i < 3; i++) {
+                const float mx = cx - 30.0f + 30.0f * (float)i + 20.0f * p, my = 18.0f + 22.0f * (float)i + 40.0f * p;
+                int k;
+                for (k = 0; k < 10; k++)
+                    px_blend((int32_t)(mx - (float)k), (int32_t)(my - (float)k * 0.6f), K_TEXT, (uint32_t)(14 - k));
+            }
+            hx = cx, hy = 30.0f + 40.0f * p;
+            break;
+        case 4:                                 /* sonda: un punto que sube */
+            hx = cx, hy = 96.0f - 80.0f * p;
+            for (i = 1; i < 10; i++)
+                px_blend((int32_t)hx, (int32_t)(hy + (float)i * 2.0f), c, (uint32_t)(12 - i));
+            disc(hx, hy, 2.2f, c);
+            break;
+        default:                                /* gorjeo: una estrella que parpadea */
+            hx = cx, hy = 34.0f;
+            estrella((int32_t)hx, (int32_t)hy, ((plat_ms() / 90u) & 1u) ? K_TEXT : c);
+            break;
+        }
+        {
+            const char *nm = CZ_NOMBRE[en_cz_tipo];
+            int32_t tx = (int32_t)hx + 8, ty = (int32_t)hy - 14;
+            if (tx + text_w(&FONT_XS, nm) > 236)
+                tx = (int32_t)hx - 8 - text_w(&FONT_XS, nm);
+            if (ty < 0)
+                ty = 0;
+            cv_text(tx, ty, &FONT_XS, nm, c);
+        }
+    }
+    {                                           /* el nombre del ruido, junto a la aurora */
+        if (en_playing && (en_atm[1] > 0.05f || en_atm[2] > 0.05f || en_atm[3] > 0.05f)) {
+            const char *nm = en_atm[2] >= en_atm[1] && en_atm[2] >= en_atm[3] ? "OLAS"
+                             : en_atm[1] >= en_atm[3]                         ? "VIENTO"
+                                                                              : "BARRIDO";
+            cv_text(6, horizonte(6) - (int32_t)alto - 4, &FONT_XS, nm, K_DIM);
+        }
+    }
+}
+
 /* a button's card (help_tick): its name, then what it does, in the garden's place. A line starting with a
  * space goes on from the one before (a screen reader joins them: sp_line) */
 #define HELP_LINES 4
@@ -1332,6 +1458,8 @@ static void draw_main(void)
     if (ui.view == V_PAD)
         for (i = 0; i < CAPA_N; i++)
             h = hash(h, (uint32_t)(en_capa[i] * 22.0f));
+    if (ui.view == V_SPACE && en_playing)       /* la aurora se mueve siempre */
+        h = hash(h, plat_ms() / 50u);
     if (h == ui.sig[1])
         return;
     ui.sig[1] = h;
@@ -1340,6 +1468,8 @@ static void draw_main(void)
         draw_capas();
     else if (ui.view == V_BELLS)
         draw_radar();
+    else if (ui.view == V_SPACE)
+        draw_atmosfera();
     else
         draw_viaje();
     cv_blit(0, MAIN_Y);

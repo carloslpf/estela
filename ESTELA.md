@@ -71,3 +71,6 @@ Compilar (la toolchain y el SDK de JieLi están en la copia de `compilacion/`, f
 - **0.2.3**: `app/ui.c`: `draw_capas` (V_PAD, botón ENV) y `draw_radar` (V_BELLS, botón ARP); la cabecera nombra
   la página. El motor publica `en_capa[CAPA_N]` (`capas_publicar`, en `estela_perc.c`, cada trozo; sube al momento,
   cae en ~0,3 s). Guion de capturas `tests/escucha/pantallas.amb`.
+- **0.2.4**: medida de Carlos con la 0.2.3 (canción Pulso): CPU 40, pico 44 (CUE 14, ESP 5, MEL 9, ECO 13), sin
+  cortes. `draw_atmosfera` (V_SPACE, botón FX): aurora, horizonte y cósmicos; el motor publica `en_atm[5]` y
+  `en_cz_*` (en `capas_publicar`). En esa página la cabecera no lleva la semilla. Guion `tests/escucha/atmosfera.amb`.

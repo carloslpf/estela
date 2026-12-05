@@ -1,0 +1,14 @@
+# ESTELA 0.2.4: capturas de la página Atmósfera (FX): olas, sonda, meteoritos; y, en la canción 2, viento y láser.
+tap FX
+wait 6000
+shot atm_olas.png
+wait 68000
+shot atm_sonda.png
+wait 26000
+shot atm_meteoritos.png
+wait 20000
+tap EDIT
+wait 4700
+shot atm_laser.png
+wait 6000
+shot atm_viento.png
