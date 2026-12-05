@@ -1,0 +1,10 @@
+# ESTELA: 4 minutos para escuchar antes de flashear (simulador de fm1-base). Desde el encendido, sin tocar nada.
+# En 0.1.0 suena igual que AMB-1 (pieza 1). El simulador es determinista: mismo guion, mismo WAV.
+wav escucha.wav
+wait 200
+expect playing 1
+shot inicio.png
+wait 240000
+shot final.png
+wavstop
+expect peak_db_max -0.5
