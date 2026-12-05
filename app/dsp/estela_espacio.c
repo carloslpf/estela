@@ -72,7 +72,6 @@ static int swp_dir;
 static uint32_t swp_t, swp_len;
 static float swp_peak;
 
-static float nzA[BLK], nzB[BLK];
 
 /* -------------------------------------------------------------- cósmico --- */
 enum { CZ_NO, CZ_LASER, CZ_GORJEO, CZ_METEOR, CZ_SONDA };
@@ -222,7 +221,7 @@ static void sp_quiet(void)
 }
 
 /* ------------------------------------------------------------- el render --- */
-static inline float pink(int c, float w)
+EN_INL float pink(int c, float w)
 {
     float *b = pk[c];
     b[0] = 0.99765f * b[0] + w * 0.0990460f;
@@ -231,7 +230,7 @@ static inline float pink(int c, float w)
     return (b[0] + b[1] + b[2] + w * 0.1848f) * 0.2f;
 }
 
-static inline float svf_step(nz_t *z, float x, float *bp)   /* Chamberlin: devuelve el paso bajo */
+EN_INL float svf_step(nz_t *z, float x, float *bp)   /* Chamberlin: devuelve el paso bajo */
 {
     float hp;
     z->s2 += z->f * z->s1;
@@ -271,18 +270,16 @@ static void sp_control(uint32_t n)              /* una vez por trozo: los paseos
     }
 }
 
-static void render_space(uint32_t n)
+/* 0.1.2b: el bucle de muestras del ruido corre desde la RAM; lo que cambia cada 32 muestras (las olas, los barridos)
+ * se calcula antes, en la flash, en tablas. Mismas cuentas, mismo orden. */
+static float sb_wgt[STR_SB], sb_wf[STR_SB], sb_sgt[STR_SB], sb_sf[STR_SB], sb_srate[STR_SB];
+
+EN_RAM static void sp_kernel(uint32_t n, float bg, float kb, float wl, float wr, int on_w, int on_v, int on_s)
 {
     uint32_t j;
-    const float bg = br_g * 0.012f;             /* bruma: unos -32 dB por debajo del pad (medido en el simulador) */
-    const float wl = fm_cosf((wind_pan + 1.0f) * (FM_PI / 4.0f)), wr = fm_sinf((wind_pan + 1.0f) * (FM_PI / 4.0f));
-    const int on_w = wind.g > 1e-4f || wind.tgt > 0.0f, on_v = wave.g > 1e-4f || wave_left, on_s = swp.g > 1e-4f || swp_dir;
-    static float wave_gt, swp_gt;
-    const float kb = 1.0f - fm_expf(-FM_TWO_PI * 1100.0f / EN_SR);
-    if (bg < 1e-6f && !on_w && !on_v && !on_s && cz.tipo == CZ_NO)
-        return;
+    float wave_gt = 0.0f, swp_gt = 0.0f, srate = 0.0f;
     for (j = 0; j < n; j++) {
-        float wa, wb, a, b, x = 0.0f, y = 0.0f, bp;
+        float wa, wb, a, b, x = 0.0f, y = 0.0f, bp, na, nb;
         sp_nz[0] = sp_nz[0] * 1664525u + 1013904223u;
         sp_nz[1] = sp_nz[1] * 1664525u + 1013904223u;
         wa = (float)(int32_t)sp_nz[0] * (1.0f / 2147483648.0f);
@@ -291,84 +288,103 @@ static void render_space(uint32_t n)
         b = pink(1, wb);
         br_lp[0] += kb * (a - br_lp[0]);
         br_lp[1] += kb * (b - br_lp[1]);
-        nzA[j] = br_lp[0] * bg;
-        nzB[j] = br_lp[1] * bg;
+        na = br_lp[0] * bg;
+        nb = br_lp[1] * bg;
         if (on_w) {                             /* viento: paso banda, ráfagas, paneo lento */
             wind.g += (wind.tgt * wind_gust - wind.g) * wind.k;
             svf_step(&wind, a, &bp);
-            x = bp * wind.g * 0.45f;                /* ~-10 dB bajo el pad */
-            nzA[j] += x * wl;
-            nzB[j] += x * wr;
+            x = bp * wind.g * 0.45f;            /* ~-10 dB bajo el pad */
+            na += x * wl;
+            nb += x * wr;
         }
         if (on_v) {                             /* olas: el filtro sigue a la envolvente */
             float lp;
             if (!(j & 31u)) {
-                float e;
-                if (wave_t < wave_up)
-                    e = (float)wave_t / (float)wave_up;
-                else if (wave_t < wave_up + wave_dn)
-                    e = 1.0f - (float)(wave_t - wave_up) / (float)wave_dn;
-                else
-                    e = 0.0f;
-                e = e * e * (3.0f - 2.0f * e) * wave_peak;          /* suave arriba y abajo */
-                wave_gt = e * wave.tgt;
-                wave.f = svf_f(150.0f * fm_exp2f(4.0f * e));        /* 150 Hz .. 2,4 kHz */
-                wave.q = 1.2f;
-                wave_t += 32u;
-                if (wave_t >= wave_up + wave_dn) {
-                    if (wave_left > wave_up + wave_dn)
-                        sp_wave_next();         /* otra ola, con su propio sorteo */
-                    else
-                        wave_left = 0, wave.tgt = 0.0f;
-                }
-                if (wave_left > 32u)
-                    wave_left -= 32u;
+                wave_gt = sb_wgt[j >> 5];
+                wave.f = sb_wf[j >> 5];
             }
             wave.g += (wave_gt - wave.g) * 0.005f;
             lp = svf_step(&wave, b + 0.5f * a, &bp);
-            y = lp * wave.g * 0.22f;                /* en la cresta, ~-8 dB bajo el pad */
-            nzA[j] += y * 0.9f;
-            nzB[j] += y;
+            y = lp * wave.g * 0.22f;            /* en la cresta, ~-8 dB bajo el pad */
+            na += y * 0.9f;
+            nb += y;
         }
         if (on_s) {                             /* subida o caída: volumen y filtro juntos */
             float lp;
             if (!(j & 31u)) {
-                float t = swp_dir ? fm_minf((float)swp_t / (float)swp_len, 1.0f) : 0.0f, e;
-                if (swp_dir > 0) {
-                    e = t * t;
-                    swp_gt = e * swp_peak;
-                } else if (swp_dir < 0) {
-                    e = (1.0f - t) * (1.0f - t);
-                    swp_gt = e * swp_peak;
-                } else {
-                    swp_gt = 0.0f;              /* acabó: se va en ~0,1 s */
-                    e = 0.0f;
-                }
-                if (swp_dir)
-                    swp.f = svf_f(200.0f * fm_exp2f(5.0f * e));     /* 200 Hz .. 6 kHz */
-                swp.q = 0.8f;
-                swp_t += 32u;
-                if (swp_dir && swp_t >= swp_len)
-                    swp_dir = 0;
+                swp_gt = sb_sgt[j >> 5];
+                swp.f = sb_sf[j >> 5];
+                srate = sb_srate[j >> 5];
             }
-            swp.g += (swp_gt - swp.g) * (swp_dir ? 0.005f : 0.0005f);
+            swp.g += (swp_gt - swp.g) * srate;
             lp = svf_step(&swp, 0.5f * (a + b), &bp);
-            x = lp * swp.g * 0.3f;                  /* arriba del todo, ~-6 dB bajo los picos */
-            nzA[j] += x;
-            nzB[j] += x;
+            x = lp * swp.g * 0.3f;              /* arriba del todo, ~-6 dB bajo los picos */
+            na += x;
+            nb += x;
         }
+        mixl[j] += na;                          /* el ruido: seco y un poco a la placa y al eco */
+        mixr[j] += nb;
+        rsend[j] += (na + nb) * 0.25f;
+        esend[j] += (na + nb) * 0.08f;
     }
+}
+
+static void render_space(uint32_t n)
+{
+    uint32_t j, sb, nsb = (n + 31u) >> 5;
+    const float bg = br_g * 0.012f;             /* bruma: unos -32 dB por debajo del pad (medido en el simulador) */
+    const float wl = fm_cosf((wind_pan + 1.0f) * (FM_PI / 4.0f)), wr = fm_sinf((wind_pan + 1.0f) * (FM_PI / 4.0f));
+    const int on_w = wind.g > 1e-4f || wind.tgt > 0.0f, on_v = wave.g > 1e-4f || wave_left, on_s = swp.g > 1e-4f || swp_dir;
+    const float kb = 1.0f - fm_expf(-FM_TWO_PI * 1100.0f / EN_SR);
+    if (bg < 1e-6f && !on_w && !on_v && !on_s && cz.tipo == CZ_NO)
+        return;
+    for (sb = 0; on_v && sb < nsb; sb++) {     /* las olas, cada 32 */
+        float e;
+        if (wave_t < wave_up)
+            e = (float)wave_t / (float)wave_up;
+        else if (wave_t < wave_up + wave_dn)
+            e = 1.0f - (float)(wave_t - wave_up) / (float)wave_dn;
+        else
+            e = 0.0f;
+        e = e * e * (3.0f - 2.0f * e) * wave_peak;              /* suave arriba y abajo */
+        sb_wgt[sb] = e * wave.tgt;
+        sb_wf[sb] = svf_f(150.0f * fm_exp2f(4.0f * e));         /* 150 Hz .. 2,4 kHz */
+        wave.q = 1.2f;
+        wave_t += 32u;
+        if (wave_t >= wave_up + wave_dn) {
+            if (wave_left > wave_up + wave_dn)
+                sp_wave_next();                 /* otra ola, con su propio sorteo */
+            else
+                wave_left = 0, wave.tgt = 0.0f;
+        }
+        if (wave_left > 32u)
+            wave_left -= 32u;
+    }
+    for (sb = 0; on_s && sb < nsb; sb++) {     /* los barridos, cada 32 */
+        float t = swp_dir ? fm_minf((float)swp_t / (float)swp_len, 1.0f) : 0.0f, e;
+        if (swp_dir > 0) {
+            e = t * t;
+            sb_sgt[sb] = e * swp_peak;
+        } else if (swp_dir < 0) {
+            e = (1.0f - t) * (1.0f - t);
+            sb_sgt[sb] = e * swp_peak;
+        } else {
+            sb_sgt[sb] = 0.0f;                  /* acabó: se va en ~0,1 s */
+            e = 0.0f;
+        }
+        sb_sf[sb] = swp_dir ? svf_f(200.0f * fm_exp2f(5.0f * e)) : (sb ? sb_sf[sb - 1] : swp.f);   /* 200 Hz .. 6 kHz */
+        swp.q = 0.8f;
+        swp_t += 32u;
+        if (swp_dir && swp_t >= swp_len)
+            swp_dir = 0;
+        sb_srate[sb] = swp_dir ? 0.005f : 0.0005f;
+    }
+    EN_FAR(sp_kernel)(n, bg, kb, wl, wr, on_w, on_v, on_s);
     wind.s1 = fm_flush(wind.s1), wind.s2 = fm_flush(wind.s2);
     wave.s1 = fm_flush(wave.s1), wave.s2 = fm_flush(wave.s2);
     swp.s1 = fm_flush(swp.s1), swp.s2 = fm_flush(swp.s2);
     for (j = 0; j < 2; j++)
         br_lp[j] = fm_flush(br_lp[j]);
-    for (j = 0; j < n; j++) {                   /* el ruido: seco y un poco a la placa y al eco */
-        mixl[j] += nzA[j];
-        mixr[j] += nzB[j];
-        rsend[j] += (nzA[j] + nzB[j]) * 0.25f;
-        esend[j] += (nzA[j] + nzB[j]) * 0.08f;
-    }
     if (cz.tipo == CZ_NO)
         return;
     {

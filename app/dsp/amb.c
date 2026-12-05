@@ -6,6 +6,7 @@
 #include "amb.h"
 #include "estela_cancion.h"
 #include "fastmath.h"
+#include "estela_ram.h"                        /* ESTELA 0.1.2: EN_RAM, EN_FAR y copias always_inline */
 
 #if defined EN_HOST || defined PLAT_HOST
 #define EN_POOL
@@ -359,7 +360,7 @@ static float mtof(float n) { return 440.0f * tunefac * fm_exp2f((n - 69.0f) * (1
 /* a sine table: 1024 points a turn, plus one */
 #define SN 1024
 static float sint[SN + 1];
-static inline float sine(float ph)              /* ph in turns, any value >= 0 */
+EN_INL float sine(float ph)                     /* ph in turns, any value >= 0 (ESTELA: always_inline, para la RAM) */
 {
     float x = (ph - (float)(int)ph) * (float)SN;
     int i = (int)x;
@@ -963,32 +964,32 @@ typedef struct {
 static dl_t dl[L_N];
 static float pl_bw, pl_damp_l, pl_damp_r, pl_decay = 0.5f, pl_decay_t = 0.5f, pl_dd2 = 0.5f, lfo_s, lfo_c = 1.0f;
 
-static inline float tap(const dl_t *d, int k)
+EN_INL float tap(const dl_t *d, int k)
 {
     int j = d->i - k;
     return d->b[j < 0 ? j + d->n : j];
 }
-static inline void push(dl_t *d, float x)
+EN_INL void push(dl_t *d, float x)
 {
     d->b[d->i] = x;
     if (++d->i >= d->n)
         d->i = 0;
 }
-static inline float allpass(dl_t *d, int len, float x, float g)
+EN_INL float allpass(dl_t *d, int len, float x, float g)
 {
     float z = tap(d, len), v = x - g * z;
-    push(d, fm_flush(v));
+    push(d, en_flush(v));
     return z + g * v;
 }
-static inline float allpass_mod(dl_t *d, float len, float x, float g)
+EN_INL float allpass_mod(dl_t *d, float len, float x, float g)
 {
     int k = (int)len;
     float f = len - (float)k, z = tap(d, k) + (tap(d, k + 1) - tap(d, k)) * f, v = x - g * z;
-    push(d, fm_flush(v));
+    push(d, en_flush(v));
     return z + g * v;
 }
 
-static inline void reverb(float in, float *ol, float *or_)
+EN_INL void reverb(float in, float *ol, float *or_)
 {
     float x, a, b, fb_l = tap(&dl[L_D2R], DS(3163)), fb_r = tap(&dl[L_D2L], DS(3720));
     push(&dl[L_PRE], in);
@@ -1066,7 +1067,7 @@ static int plex_w;
 static float plex_lp, plex_lp2;
 static float flut_ph;                            /* ESTELA */
 
-static inline float tape_read(float d)           /* d quarter-rate samples ago */
+EN_INL float tape_read(float d)                  /* d quarter-rate samples ago */
 {
     int k = (int)d, i0, i1;
     float f = d - (float)k, a, c;
@@ -1080,7 +1081,7 @@ static inline float tape_read(float d)           /* d quarter-rate samples ago *
     c = (float)tape[i1];
     return (a + (c - a) * f) * (1.0f / 12000.0f);
 }
-static inline int16_t s16(float x)
+EN_INL int16_t s16(float x)
 {
     x *= 12000.0f;
     return (int16_t)(x > 32767.0f ? 32767.0f : x < -32767.0f ? -32767.0f : x);
@@ -1129,7 +1130,7 @@ static void heads_step(uint32_t n)
 }
 
 /* one sample of both: the input (a mono send) to the tape's heads (el, er) and the Echoplex (xl, xr) */
-static inline void echoes(float in, float *el, float *er, float *xl, float *xr)
+EN_INL void echoes(float in, float *el, float *er, float *xl, float *xr)
 {
     float y = (float)plex[plex_w] * (1.0f / 12000.0f);         /* the Echoplex: 160 ms, fed back, darker */
     int t = plex_w - PLEX_TAP;
@@ -1473,20 +1474,6 @@ static float mixl[BLK], mixr[BLK], rsend[BLK], esend[BLK];
  * the echo's two heads and the plate. */
 static float padl[BLK], padr[BLK];
 static float plp[4];
-/* ESTELA 0.1.2: código de audio en la RAM, como PLAT_RAM_CODE de fm1-base (plat.h), sin depender de plat.h: el motor
- * se compila también solo (el test de amb) */
-#if defined(EN_HOST) || defined(PLAT_HOST)
-#define EN_RAM
-#define EN_FAR(fn) (fn)
-#else
-#define EN_RAM __attribute__((section(".app_ram")))
-static inline __attribute__((always_inline)) void *en_far_ptr(void *fn)
-{
-    void *volatile held = fn;                   /* leído de memoria: el compilador ya no sabe adónde va */
-    return held;
-}
-#define EN_FAR(fn) ((__typeof__(&(fn)))en_far_ptr((void *)&(fn)))
-#endif
 #include "estela_cuerdas.c"                     /* ESTELA: la canción, las cuerdas y el guardián */
 #include "estela_espacio.c"                     /* ESTELA 0.1.2: bruma, viento, olas, barridos y cósmicos */
 
@@ -1609,6 +1596,14 @@ static void render_bass(uint32_t n)
     if (amp < 1e-5f && !en_playing) {
         bass.amp = 0.0f;
         en_bass_level = 0.0f;
+        return;
+    }
+    if (g <= 0.0f) {                            /* ESTELA 0.1.2: a nivel 0 no se calcula (sumaba ceros) */
+        bass.note += (bass.target - bass.note) * fm_minf((float)n * glide_k, 1.0f);
+        bass.ph += mtof(bass.note) * (1.0f / EN_SR) * (float)n;
+        bass.ph -= 2.0f * (float)(int)(bass.ph * 0.5f);
+        bass.amp = amp + (tgt - amp) * fm_minf(rate * (float)n, 1.0f);
+        en_bass_level = bass.amp;
         return;
     }
     bass.note += (bass.target - bass.note) * fm_minf((float)n * glide_k, 1.0f);   /* Glide */
@@ -1744,6 +1739,21 @@ static void render_drums(uint32_t n)
     render_hat(&drum[2], n, g * 0.14f, 1.0f, 0.7f);   /* open: a little left */
 }
 
+/* ESTELA 0.1.2: el bucle de AMB-1, el mismo, en la RAM (sus funciones, always_inline; fm_tanhf, su copia en_tanhf) */
+EN_RAM static void out_kernel(int32_t *out, uint32_t n, float gain, float rg, float eg)
+{
+    uint32_t j;
+    for (j = 0; j < n; j++) {
+        float wl, wr, l, r, el, er, xl, xr;
+        echoes(esend[j] * eg, &el, &er, &xl, &xr);
+        reverb((rsend[j] * rg + (el + er + xl + xr) * 0.35f * rev_send) * 0.8f, &wl, &wr);
+        l = (mixl[j] + 0.75f * el + 0.3f * xl + 1.3f * wl) * 0.36f * gain;
+        r = (mixr[j] + 0.75f * er + 0.3f * xr + 1.3f * wr) * 0.36f * gain;
+        out[2 * j] = (int32_t)(en_tanhf(l) * 8300000.0f);
+        out[2 * j + 1] = (int32_t)(en_tanhf(r) * 8300000.0f);
+    }
+}
+
 static void render_chunk(int32_t *out, uint32_t n, float gain)
 {
     uint32_t j;
@@ -1758,15 +1768,7 @@ static void render_chunk(int32_t *out, uint32_t n, float gain)
     render_drums(n);
     render_space(n);                            /* ESTELA */
     t2 = prof_clock ? prof_clock() : 0u;
-    for (j = 0; j < n; j++) {
-        float wl, wr, l, r, el, er, xl, xr;
-        echoes(esend[j] * eg, &el, &er, &xl, &xr);
-        reverb((rsend[j] * rg + (el + er + xl + xr) * 0.35f * rev_send) * 0.8f, &wl, &wr);
-        l = (mixl[j] + 0.75f * el + 0.3f * xl + 1.3f * wl) * 0.36f * gain;
-        r = (mixr[j] + 0.75f * er + 0.3f * xr + 1.3f * wr) * 0.36f * gain;
-        out[2 * j] = (int32_t)(fm_tanhf(l) * 8300000.0f);
-        out[2 * j + 1] = (int32_t)(fm_tanhf(r) * 8300000.0f);
-    }
+    EN_FAR(out_kernel)(out, n, gain, rg, eg);    /* ESTELA 0.1.2: el eco, la placa y la salida, desde la RAM */
     if (prof_clock) {
         t3 = prof_clock();
         prof_add(t1 - t0, t2 - t1, t3 - t2, n);

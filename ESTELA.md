@@ -30,3 +30,7 @@ Compilar (la toolchain y el SDK de JieLi están en la copia de `compilacion/`, f
   `en_prof`, línea de la página Setup). `estela_cuerdas.c`: bucle de muestras en RAM (`EN_RAM`, `str_kernel`;
   idéntico muestra a muestra), dos colas largas, corte a -60 dB, PolyBLEP con 1/dt. Medida de Carlos con la 0.1.1:
   CPU ~50 %.
+- **0.1.2.1**: solo CPU, sonido idéntico (WAV igual muestra a muestra). Medida de Carlos con la 0.1.2: CPU ~50,
+  CUE 25, ESP 10, ECO 15. `app/dsp/estela_ram.h`: EN_RAM/EN_FAR y copias always_inline de fastmath (exp2, tanh,
+  flush). En RAM: `sp_kernel` (ruido), `out_kernel` (eco de cinta, Echoplex, placa y salida de AMB-1, sus funciones
+  marcadas EN_INL). `render_bass` no calcula a nivel 0.
