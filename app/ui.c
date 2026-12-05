@@ -16,7 +16,7 @@
 
 /* the pages, one a layer (a button each); SELECT steps through them in this order */
 enum { V_GARDEN, V_PAD, V_BELLS, V_BASS, V_PULSE, V_SPACE, V_SETUP, V_REG, NVIEWS };   /* 0.2.8: el Registro */
-static const char *const VIEW_NAME[NVIEWS] = {"Viaje", "Capas", "Arpegio", "Bajo", "Ritmo", "Atmosfera", "Setup", "Registro"};   /* ESTELA */
+static const char *const VIEW_NAME[NVIEWS] = {"Viaje", "Mezcla", "Arpegio", "Bajo", "Ritmo", "Atmosfera", "Setup", "Registro"};   /* ESTELA */
 static const uint8_t VIEW_BTN[NVIEWS] = {B_HOME, B_ENV, B_ARP, B_LFO, B_SEQ, B_FX, B_GLO, NB};   /* Registro: SAVE */
 /* the four knobs of each page: a parameter, or one of these; and what the knob is called there */
 enum { K_LEDS = 100, K_CPU, K_NONE };
@@ -917,7 +917,7 @@ static void draw_header(void)
             }
         }
         {                                         /* 0.2.3: el nombre de la página y su detalle */
-            const char *tg = ui.view == V_PAD ? "CAPAS" : ui.view == V_BELLS ? "ARPEGIO" : ui.view == V_SPACE ? "ATMOSFERA" :
+            const char *tg = ui.view == V_PAD ? "MEZCLA" : ui.view == V_BELLS ? "ARPEGIO" : ui.view == V_SPACE ? "ATMOSFERA" :
                              ui.view == V_REG ? "REGISTRO" : "VIAJE";
             w = text_w(&FONT_B, tg) + 14;
             cv_round(4, 4, w, 20, 6, en_playing ? K_ACC : K_DIM);
@@ -1788,7 +1788,7 @@ static int help_lines(int b, const char *l[HELP_LINES])
 #define L(t) (l[n++] = (t))
     switch (b) {
     case B_HOME: L("THE GARDEN"); L("TEMPO, EVOLVE, MOTION, DRIFT"); L("+ SELECT: TEMPO"); break;
-    case B_ENV: L("CAPAS: SELECT ELIGE"); L("PRESETS: SU VOLUMEN"); L("MANDOS: LOS DE ESA CAPA"); break;
+    case B_ENV: L("MEZCLA: SELECT ELIGE"); L("PRESETS: SU VOLUMEN"); L("MANDOS: LOS DE ESA CAPA"); break;
     case B_ARP: L("ARPEGIOS"); L("SELECT: GRAVE, MEDIO, ALTO"); L("PRESETS: SU VOLUMEN"); break;
     case B_LFO: L("THE BASS"); L("LEVEL, OCTAVE, GLIDE, FIFTH"); break;
     case B_SEQ: L("THE PULSE"); L("LEVEL, HITS, SWING, HATS"); break;

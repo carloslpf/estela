@@ -135,3 +135,4 @@ Compilar (la toolchain y el SDK de JieLi están en la copia de `compilacion/`, f
   bus del pad, `mel_bk`, `mel_eco`, `mel_vib`, `seq_fk`, `seq_eco`). `ui.c` MIX_KNOB/MIX_LABEL, `view_knob()` y
   `knob_label()` en lugar de VIEW_KNOB/KNOB_LABEL. PROJ_FORMAT 6; `project.c` macro VIEJO(N, NP) para los formatos 4 y
   5. `host.c` storev5; `tests/scenarios/migrate5.amb`; `tests/escucha/canal.amb`.
+- **0.2.15.1**: VIEW_NAME y cabecera de V_PAD: "Mezcla" / "MEZCLA" (antes Capas).
