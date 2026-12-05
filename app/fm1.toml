@@ -16,6 +16,6 @@ credits = "Based on AMB-1 by Charles Vestal (MPL-2.0). Built on fm1-base and fel
 
 # firmware.json, for firmware hubs (fm1-base docs/FIRMWARE-JSON.md)
 author = "ESTELA authors; AMB-1 by Charles Vestal"
-description = "ESTELA turns the M-VAVE FM-1 into a generative space ambient machine. Version 0.2.14: pagina Mezcla (melodia y cada arpegio)"
+description = "ESTELA turns the M-VAVE FM-1 into a generative space ambient machine. Version 0.2.14.1: mezclador en ENV y ARP; SAVE corto abre el Registro"
 tags = ["ambient", "generative", "experimental"]
 screenshot = "docs/img/screen-garden.png"

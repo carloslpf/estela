@@ -126,3 +126,8 @@ Compilar (la toolchain y el SDK de JieLi están en la copia de `compilacion/`, f
   `mel_lv`, `arpm_lv`, `arpg_lv`, `arpa_lv` (lv70); `estela_voz.c` y `estela_arp.c` los multiplican. `ui.c` V_MIX
   antes de V_REG (sin botón). `app.h` PROJ_FORMAT 5; `project.c` `from_v4` (con el Registro). `host.c` `storev4`;
   `tests/scenarios/migrate4.amb`; `registro.amb` espera view 8. `tests/escucha/mezcla.amb`.
+- **0.2.14.1**: sin V_MIX (registro.amb vuelve a view 7). `ui.c`: `mix_sel`, `arp_sel`, `vista_ant`, `vol_t`;
+  MIX_CAPA/MIX_PAR/MIX_NOMBRE y ARPV_PAR/ARPV_NOMBRE; SELECT en ENV y ARP elige, PRESETS cambia el volumen
+  (`vol_decir`), SELECT ya no cambia de página; SAVE corto `reg_abrir` (o vuelve), mantenido `reg_guardar` (que guarda
+  aunque ya fuera favorita). `draw_capas` marco y muesca; `draw_radar` los tres volúmenes. Tests: first.amb (SELECT y
+  PRESETS en ENV y ARP), migrate*.amb y registro.amb con SAVE corto/largo.

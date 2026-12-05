@@ -1,6 +1,6 @@
 # a project saved by 0.9 before the layer pages (format 3) loads with its settings; the bass's and
 # the pulse's new ones come from each piece's recipe (ESTELA 0.2.6: Hats is the percussion's tone, 50 in every piece;
-# 0.2.8: PRESETS is the Registro, so the piece stays 0)
+# 0.2.8: PRESETS is the Registro, so the piece stays 0; 0.2.14.1: SAVE held saves, a tap opens the Registro)
 wait 300
 storev3 33
 reboot
@@ -12,7 +12,9 @@ expect par24 20
 expect par25 35
 expect par26 0
 expect par27 50
-tap SAVE
+press SAVE
+wait 1200
+release SAVE
 reboot
 wait 300
 expect par0 33

@@ -32,7 +32,21 @@ shot space.png
 tap GLO
 wait 100
 shot setup.png
-# SELECT steps through the pages, from the last back to the first
+# ESTELA 0.2.14.1: SELECT no longer steps through the pages (on Setup it does nothing)
 turn SELECT -6 100
-expect view 0
+expect view 6
+# on ENV, SELECT picks the layer and PRESETS sets its volume: the melody (2nd) from 70 to 75
+tap ENV
+turn SELECT 1
+turn PRESET 5
+expect par28 75
+# on ARP, SELECT picks the arpeggio (low, mid, high) and PRESETS its volume: the high one to 60
+tap ARP
+turn SELECT 2
+turn PRESET -10
+expect par31 60
+turn PRESET 10
+tap ENV
+turn PRESET -5
+expect par28 70
 tap HOME

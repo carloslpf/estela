@@ -30,7 +30,7 @@ release SAVE
 wait 300
 tap EDIT
 wait 1500
-turn PRESET 1
+tap SAVE
 wait 200
 shot registro_nueva.png
 turn PRESET 1

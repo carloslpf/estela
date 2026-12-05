@@ -1,5 +1,6 @@
 # ESTELA 0.2.14: un proyecto guardado por la 0.2.13 (formato 4) se carga con sus mandos y su Registro; los de la Mezcla
-# (melodia y cada arpegio, par28-31) toman el valor de la receta, 70 = como sonaba antes
+# (melodia y cada arpegio, par28-31) toman el valor de la receta, 70 = como sonaba antes. SAVE mantenido guarda (y
+# anade la cancion que suena: 3 favoritos)
 wait 300
 storev4 44
 reboot
@@ -10,9 +11,11 @@ expect par28 70
 expect par29 70
 expect par30 70
 expect par31 70
-tap SAVE
+press SAVE
+wait 1200
+release SAVE
 reboot
 wait 300
 expect par0 44
-expect nfav 2
+expect nfav 3
 expect par28 70
