@@ -235,9 +235,9 @@ static void render_perc(uint32_t n)
             }
         }
         if (p->ruido)
-            EN_FAR(pc_ruido)(n, v, 1.0f);
+            EN_FAR(pc_ruido)(n, v, dens_g);    /* 0.2.5: Densidad */
         else
-            EN_FAR(pc_tono)(n, v, 1.0f);
+            EN_FAR(pc_tono)(n, v, dens_g);
         if (!p->on)
             p->amp = 0.0f;
     }

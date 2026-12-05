@@ -373,7 +373,7 @@ static void render_voices(uint32_t n)
             }
             vz_inc[k][sb] = mtof(p) * (1.0f / EN_SR);
             vz_idt[k][sb] = 1.0f / vz_inc[k][sb];
-            fr = v->color == VC_LEAD ? 700.0f + 2600.0f * v->env : v->color == VC_FLAUTA ? 3200.0f : 4500.0f;
+            fr = bri_k * (v->color == VC_LEAD ? 700.0f + 2600.0f * v->env : v->color == VC_FLAUTA ? 3200.0f : 4500.0f);   /* 0.2.5: Brillo */
             vz_f[k][sb] = 2.0f * fm_sin_pi(FM_PI * fm_minf(fr * (1.0f / EN_SR), 0.15f));
             if (len < 32) {                     /* el bucle llega a su parte de la rampa, y ahí se queda */
                 const float f = (float)len * (1.0f / 32.0f);

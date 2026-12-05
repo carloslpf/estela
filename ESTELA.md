@@ -74,3 +74,7 @@ Compilar (la toolchain y el SDK de JieLi están en la copia de `compilacion/`, f
 - **0.2.4**: medida de Carlos con la 0.2.3 (canción Pulso): CPU 40, pico 44 (CUE 14, ESP 5, MEL 9, ECO 13), sin
   cortes. `draw_atmosfera` (V_SPACE, botón FX): aurora, horizonte y cósmicos; el motor publica `en_atm[5]` y
   `en_cz_*` (en `capas_publicar`). En esa página la cabecera no lleva la semilla. Guion `tests/escucha/atmosfera.amb`.
+- **0.2.5**: medida de Carlos con la 0.2.4: CPU 40-44 (CUE 16, ESP 5, MEL 9, ECO 14). Mandos de HOME: P_BRIGHT
+  (Brillo; `bri_k` también en el arpegio y la melodía), P_DENSITY (Densidad; `dens_g` en arpegio, secuencia,
+  percusión, viento, olas, barridos y cósmicos; 40 = 1), P_MOTION (Deriva), P_REVERB (Espacio). Mismas ranuras de
+  parámetro: los proyectos guardados siguen valiendo. VIEW_NAME en castellano.

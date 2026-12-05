@@ -237,7 +237,7 @@ static void render_arps(uint32_t n)
             a->fenv *= a->fdec;
             ar_inc[k][sb] = mtof(a->pitch) * (1.0f / EN_SR);
             ar_idt[k][sb] = 1.0f / ar_inc[k][sb];
-            fc = a->base * fm_exp2f(a->depth * a->fenv + 0.3f * motion * mod[2].v);
+            fc = a->base * bri_k * fm_exp2f(a->depth * a->fenv + 0.3f * motion * mod[2].v);   /* 0.2.5: Brillo */
             ar_f[k][sb] = 2.0f * fm_sin_pi(FM_PI * fm_minf(fc * (1.0f / EN_SR), 0.12f));
             a->pan_ph += 0.05f * (float)len / EN_SR;   /* el arpegio pasea por el estéreo (~20 s la vuelta) */
             if (a->pan_ph >= 1.0f)
@@ -254,6 +254,6 @@ static void render_arps(uint32_t n)
                 break;
             }
         }
-        EN_FAR(arp_kernel)(n, k, k ? 0.22f : 0.24f);   /* bajo la melodía; 0.2.1.1 y 0.2.2.1: más alto, se perdía con ella */
+        EN_FAR(arp_kernel)(n, k, (k ? 0.22f : 0.24f) * dens_g);   /* bajo la melodía; 0.2.1.1 y 0.2.2.1: más alto, se perdía con ella */
     }
 }

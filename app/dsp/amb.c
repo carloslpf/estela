@@ -424,6 +424,11 @@ typedef struct {
 } pad_t;
 static pad_t pad[EN_NPAD];
 static float pad_gate, pad_gain, pad_vol, bright, swell;
+/* ESTELA 0.2.5: los mandos del Viaje. Brillo (P_BRIGHT): además del filtro del pad, abre o cierra el arpegio y la
+ * melodía (bri_k, x1 a 40). Densidad (P_DENSITY, antes la de las campanas): el nivel de las capas que acompañan
+ * (arpegio, secuencia, percusión, viento, olas, barridos y cósmicos; no el pad, la melodía, el bajo ni la bruma):
+ * 0 las calla, 40 como estaban, 100 unos +3,5 dB */
+static float bri_k = 1.0f, dens_g = 1.0f;
 static const float PAD_PAN[EN_NPAD] = {-0.55f, -0.18f, 0.18f, 0.55f};
 static const float BREATH[EN_NPAD] = {1.0f, 1.21f, 1.43f, 1.67f};    /* unequal cycles, as 2/1's 12..20 s loops */
 static const float START_T[EN_NPAD] = {0.0f, 0.9f, 0.82f, 0.95f};    /* the first breaths overlap */
@@ -1232,7 +1237,11 @@ static void apply(int p, int v)
         pl_decay_t = 0.6f + 0.375f * (float)v * 0.01f;     /* to 0.975: a long hall */
         echo_fb = 0.5f + 0.32f * (float)v * 0.01f;
         break;
-    case P_BRIGHT: bright = (float)v; break;
+    case P_BRIGHT:
+        bright = (float)v;
+        bri_k = fm_exp2f((float)(v - 40) * (1.0f / 60.0f));   /* ESTELA 0.2.5 */
+        break;
+    case P_DENSITY: dens_g = v <= 40 ? (float)v * (1.0f / 40.0f) : 1.0f + (float)(v - 40) * (1.0f / 120.0f); break;
     case P_SWELL: swell = (float)v; break;
     case P_EVOLVE: evolve = (float)v * 0.01f; break;
     case P_BTONE: btone = (float)v * 0.01f; break;
