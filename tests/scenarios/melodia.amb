@@ -1,0 +1,29 @@
+# ESTELA 0.2.27: el sonido de la melodia. La cancion 1 sortea el coro (5); en ENV, con la melodia elegida, el mando 1
+# es Sonido: lo fija (1 theremin ... 7 synthi) y a 0 vuelve al de la cancion. Se guarda con el proyecto.
+wait 3000
+expect par38 0
+expect mel_color 5
+tap ENV
+turn SELECT 1
+turn K1 2
+expect par38 2
+expect mel_color 1
+# fijado, la siguiente cancion lo mantiene
+tap EDIT
+wait 3000
+expect mel_color 1
+turn K1 5
+expect par38 7
+expect mel_color 6
+turn K1 -7
+expect par38 0
+expect mel_color 2
+# un proyecto de la 0.2.26 (formato 7) se carga entero; el sonido, al azar
+storev7 44
+reboot
+wait 300
+expect par0 44
+expect par38 0
+expect nfav 1
+expect fav0_mandos 1
+expect fav0_nombre 16961

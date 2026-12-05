@@ -105,7 +105,7 @@ static const char *const ARPV_NOMBRE[ARPV_N] = {"GRAVE", "MEDIO", "ALTO"};
 /* ESTELA 0.2.15 (Carlos): en ENV, los cuatro mandos son el canal de la capa elegida con SELECT; el primero, su volumen */
 static const uint8_t MIX_KNOB[MIX_N][4] = {
     {P_PAD, P_SWELL, P_PADBRI, P_DRIFT},        /* pad: nivel, ataque, brillo (solo el pad), ensemble */
-    {P_MEL, P_MELBRI, P_MELECO, P_MELVIB},      /* melodía: nivel, brillo, eco, vibrato */
+    {P_MELSON, P_MELBRI, P_MELECO, P_MELVIB},   /* melodía: sonido (0.2.27; el nivel, con PRESETS), brillo, eco, vibrato */
     {P_BASS, P_BASSOCT, P_GLIDE, K_NONE},       /* bajo: nivel, octava, glide */
     {P_BELLS, P_BTONE, P_BOCT, P_EVOLVE},       /* arpegios: nivel, filtro, octava, eco (como en ARP) */
     {P_PULSE, P_SEQF, P_SEQECO, K_NONE},        /* secuencia: nivel, filtro, eco */
@@ -113,7 +113,7 @@ static const uint8_t MIX_KNOB[MIX_N][4] = {
 };
 static const char *const MIX_LABEL[MIX_N][4] = {
     {"Nivel", "Ataque", "Brillo", "Ensemble"},
-    {"Nivel", "Brillo", "Eco", "Vibrato"},
+    {"Sonido", "Brillo", "Eco", "Vibrato"},
     {"Nivel", "Octava", "Glide", ""},
     {"Nivel", "Filtro", "Octava", "Eco"},
     {"Nivel", "Filtro", "Eco", ""},
@@ -1009,6 +1009,9 @@ static void draw_header(void)
     h = hash(h, ui.view | (uint32_t)arp_patron(&est_buf[est_cur])->estilo << 8 | (uint32_t)proj.nfav << 16);   /* 0.2.3 */
     if (ui.view == V_SPACE)
         h = hash(h, en_cz_tipo | (uint32_t)(en_atm[1] * 8.0f) << 4 | (uint32_t)(en_atm[2] * 8.0f) << 8 | (uint32_t)(en_atm[3] * 8.0f) << 12);
+    if (ui.view == V_PAD)                       /* 0.2.26-0.2.27: el rasgo de las cuerdas o el sonido de la melodía */
+        h = hash(h, ui.mix_sel | (uint32_t)en_mel_color << 4 | (uint32_t)en_cc_vel << 8 | (uint32_t)en_cc_cinta << 10 |
+                        (uint32_t)en_cc_estereo << 11 | (uint32_t)en_cc_compas << 12 | (uint32_t)en_cc_ens << 16);
     if (msg)
         h = hash(hash(h, (uint32_t)ui.msg[0][0] << 8 | ui.msg[0][1]), ui.msg_until);
     if (en_playing)
@@ -1078,10 +1081,13 @@ static void draw_header(void)
             cv_text(11, 6, &FONT_B, tg, K_BG);
             w += 12;
         }
-        if (ui.view == V_PAD) {                 /* 0.2.26: el estilo y el rasgo principal de las cuerdas (no cabe más) */
+        if (ui.view == V_PAD) {                 /* 0.2.26: el estilo y el rasgo principal de las cuerdas (no cabe más);
+                                                 * 0.2.27: con la melodía elegida, su sonido */
             const char *a = est_buf[est_cur].estilo == EST_PULSO ? "Pulso" : "Etereo", *r[6];
             int q = 0, nr = 0, i;
-            if (en_cc_vel == 3) r[nr++] = "remolino";
+            static const char *const COLOR[7] = {"theremin", "lead", "flauta", "lead fase", "cuerdas", "coro", "synthi"};
+            if (ui.mix_sel == 1) r[nr++] = COLOR[en_mel_color < 7 ? en_mel_color : 0];   /* 0.2.27: la melodía */
+            else if (en_cc_vel == 3) r[nr++] = "remolino";
             else if (en_cc_vel == 2) r[nr++] = "rapida";
             else if (en_cc_vel == 1) r[nr++] = "lenta";
             if (en_cc_cinta) r[nr++] = "cinta";
@@ -2034,7 +2040,8 @@ static void draw_main(void)
         for (i = 0; i < CAPA_N; i++)
             h = hash(h, (uint32_t)(en_capa[i] * 22.0f));
     if (ui.view == V_PAD || ui.view == V_BELLS) {   /* ESTELA 0.2.14.1: el mezclador */
-        h = hash(h, (uint32_t)ui.mix_sel | (uint32_t)ui.arp_sel << 4 | (uint32_t)(plat_ms() - ui.vol_t < 2500u) << 8);
+        h = hash(h, (uint32_t)ui.mix_sel | (uint32_t)ui.arp_sel << 4 | (uint32_t)(plat_ms() - ui.vol_t < 2500u) << 8 |
+                        (uint32_t)en_mel_color << 12);
         for (i = 0; i < MIX_N; i++)
             h = hash(h, (uint32_t)proj.par[MIX_PAR[i]]);
         for (i = 0; i < ARPV_N; i++)

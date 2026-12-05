@@ -1,0 +1,40 @@
+# ESTELA 0.2.27: los siete sonidos de la melodia sobre la cancion 1 (pad bajo, sin arpegios ni percusion), 14 s cada uno:
+# theremin, lead (con suboctava), flauta de cinta, lead con fase, cuerdas con fase, coro de cinta, synthi
+wait 300
+par 1 0
+par 2 0
+par 3 0
+par 7 0
+par 29 0
+par 30 0
+par 31 0
+par 0 45
+wait 30000
+par 38 1
+wav m1.wav
+wait 14000
+wavstop
+par 38 2
+wav m2.wav
+wait 14000
+wavstop
+par 38 3
+wav m3.wav
+wait 14000
+wavstop
+par 38 4
+wav m4.wav
+wait 14000
+wavstop
+par 38 5
+wav m5.wav
+wait 14000
+wavstop
+par 38 6
+wav m6.wav
+wait 14000
+wavstop
+par 38 7
+wav m7.wav
+wait 14000
+wavstop

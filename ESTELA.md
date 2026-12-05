@@ -172,3 +172,8 @@ Compilar (la toolchain y el SDK de JieLi están en la copia de `compilacion/`, f
 - **0.2.26**: `estela_cuerdas.c` `cc` + `cc_elegir(semilla)` (hash propio), `phaser_coef` con `cc.rate/f_lo/oct/compas` y
   `cc_sec_v`; realimentación `cc_col` (antes 0,45) con `cc_sec_c` por sección; `str_kernel` estéreo (`dif`, x gB);
   wow de cinta en `inc`; `ens_amt * cc.ens_k`. `en_cc_*` para la cabecera de Mezcla (`ui.c`, ton[40]).
+- **0.2.27**: `estela_voz.c` VC_N = 7 (THEREMIN, LEAD con suboctava, FLAUTA de cinta, LFASE, CFASE, CORO, SYNTHI);
+  pesos por estilo en `vz_song_load` (`vz_azar`), `vz_color_set` con `mel_son` (P_MELSON 38, 0 al azar). Phaser de
+  la voz (`ap[4]`, `vz_pa`), formantes del coro (VZ_F1/F2), wow común (`vz_wow`, `vz_wow2`), deriva del synthi.
+  Proyecto formato 8 (`from_v7`); host `storev7`, `expect mel_color`; test `melodia.amb`. Mezcla, canal Melodía:
+  mando 1 = Sonido. La cabecera de Mezcla entra en la firma (`en_cc_*`, `en_mel_color`).

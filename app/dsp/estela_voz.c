@@ -14,9 +14,16 @@
  * Igual que las cuerdas: lo que llama a funciones (afinación, filtros, envolventes) se calcula en la flash cada 32
  * muestras, en tablas; el bucle de muestras (voz_kernel) corre en la RAM. Azar propio (sembrado con la semilla).
  * MIDI: la melodía por el canal 5, la segunda voz por el 6. El guardián: en el paso 3 la segunda voz calla; la
- * melodía no se toca nunca. */
+ * melodía no se toca nunca.
+ *
+ * 0.2.27 (Carlos; ESTUDIO_sonidos_melodia.md): siete colores. Los tres de antes (la flauta ahora de cinta, con temblor
+ * y soplo; el lead con suboctava) y cuatro nuevos: lead con fase (sierra por un filtro resonante, glide lento y un
+ * phaser de 4 etapas que gira despacio), cuerdas con fase (tres sierras desafinadas y el phaser marcado), coro de
+ * cinta (un "aah": dos formantes, temblor de cinta, ataque blando) y synthi (un oscilador fino que deriva, un poco de
+ * modulación en anillo y de ruido). La canción sortea uno (las Etéreas, más lead con fase y coro); el mando Sonido
+ * de la Mezcla (canal Melodía) lo deja al azar o lo fija. */
 
-enum { VC_THEREMIN, VC_LEAD, VC_FLAUTA };
+enum { VC_THEREMIN, VC_LEAD, VC_FLAUTA, VC_LFASE, VC_CFASE, VC_CORO, VC_SYNTHI, VC_N };
 #define VZ_N 2
 typedef struct {
     uint8_t sonando;                            /* hay nota (hasta len) */
@@ -35,6 +42,10 @@ typedef struct {
     float ch_pitch[2], ch_gain[2];
     float breath;                               /* flauta: soplo de ruido al empezar */
     float ph, s1, s2, lp;                       /* oscilador y filtro */
+    float ph2, ph3;                             /* 0.2.27: suboctava, cuerdas, anillo, coro */
+    float ap[4], apfb, alfo;                    /* 0.2.27: el phaser (lead y cuerdas con fase) */
+    float f1a, f1b, f2a, f2b;                   /* 0.2.27: los formantes del coro */
+    float drift, drift_tgt;                     /* 0.2.27: la deriva del synthi (semitonos) */
     float pan_l, pan_r;
     uint8_t color;
 } voz_t;
@@ -44,6 +55,10 @@ static uint32_t vz_nz = 0xBB67AE85u;
 static int song_m, song_i;                      /* próxima nota de la melodía y de la segunda voz */
 static float vz_inc[VZ_N][STR_SB], vz_idt[VZ_N][STR_SB], vz_amp[VZ_N][STR_SB + 1], vz_f[VZ_N][STR_SB],
     vz_br[VZ_N][STR_SB + 1];
+static float vz_pa[VZ_N][STR_SB];               /* 0.2.27: el coeficiente del phaser */
+static float vz_wow, vz_wow2;                   /* 0.2.27: las fases del temblor de cinta */
+static uint8_t vz_azar = VC_THEREMIN;           /* 0.2.27: el color que sorteó la canción */
+volatile uint8_t en_mel_color;                  /* 0.2.27: el color que suena (para la pantalla) */
 
 static uint32_t vz_rnd(void)
 {
@@ -55,6 +70,22 @@ static uint32_t vz_rnd(void)
 static float vz_frand(void) { return (float)(vz_rnd() >> 8) * (1.0f / 16777216.0f); }
 static float k32(float secs) { return 1.0f - fm_expf(-32.0f / (fm_maxf(secs, 0.001f) * EN_SR)); }
 
+/* 0.2.27: el color de la melodía: el de la canción o el que fije el mando Sonido */
+static void vz_color_set(void)
+{
+    uint8_t c = mel_son ? (uint8_t)(mel_son - 1) : vz_azar;
+    if (c >= VC_N)
+        c = VC_THEREMIN;
+    if (vz[0].color != c) {
+        int i;
+        for (i = 0; i < 4; i++)
+            vz[0].ap[i] = 0.0f;
+        vz[0].apfb = vz[0].f1a = vz[0].f1b = vz[0].f2a = vz[0].f2b = 0.0f;
+    }
+    vz[0].color = c;
+    en_mel_color = c;
+}
+
 static void vz_song_load(void)
 {
     float r;
@@ -63,8 +94,16 @@ static void vz_song_load(void)
     vz_x = song->semilla ^ 0x3C6EF372u;
     if (!vz_x)
         vz_x = 0x6A09E667u;
-    r = vz_frand();
-    vz[0].color = r < 0.4f ? VC_THEREMIN : r < 0.7f ? VC_LEAD : VC_FLAUTA;
+    r = vz_frand() * 100.0f;
+    {                                           /* 0.2.27: con pesos (de 100); las Etéreas, más lead con fase y coro */
+        static const uint8_t PESO[2][VC_N] = {{14, 10, 14, 20, 12, 20, 10}, {12, 22, 10, 22, 10, 12, 12}};
+        const uint8_t *w = PESO[song->estilo == EST_PULSO ? 1 : 0];
+        int c = 0;
+        while (c < VC_N - 1 && r >= (float)w[c])
+            r -= (float)w[c++];
+        vz_azar = (uint8_t)c;
+    }
+    vz_color_set();
     vz[1].color = VC_THEREMIN;
     vz[0].midi_ch = 4;
     vz[1].midi_ch = 5;
@@ -114,12 +153,37 @@ static void vz_note(voz_t *v, int P, int dur, int vel, float bend0, float bend_s
         v->env_dn = k32(0.15f);
         v->vib_max = 0.15f;
         break;
-    default:
+    case VC_LFASE:                              /* 0.2.27: glide lento, como aquel lead */
+        v->porta = legato ? k32(0.09f + 0.05f * vz_frand()) : 1.0f;
+        v->env_up = k32(0.02f);
+        v->env_dn = k32(0.3f);
+        v->vib_max = 0.18f;
+        break;
+    case VC_CFASE:                              /* 0.2.27: cuerdas: ataque y caída lentos */
+        v->porta = legato ? k32(0.05f) : 1.0f;
+        v->env_up = k32(0.12f);
+        v->env_dn = k32(0.45f);
+        v->vib_max = 0.08f;
+        break;
+    case VC_CORO:                               /* 0.2.27: ataque blando, cola larga */
+        v->porta = legato ? k32(0.06f) : 1.0f;
+        v->env_up = k32(0.16f);
+        v->env_dn = k32(0.5f);
+        v->vib_max = 0.06f;
+        break;
+    case VC_SYNTHI:
+        v->porta = legato ? k32(0.05f + 0.06f * vz_frand()) : 1.0f;
+        v->env_up = k32(0.04f);
+        v->env_dn = k32(0.35f);
+        v->vib_max = 0.2f;
+        v->drift_tgt = (vz_frand() - 0.5f) * 0.3f;   /* cada nota, un poco fuera de sitio (±15 cents) */
+        break;
+    default:                                    /* la flauta (0.2.27: de cinta) */
         v->porta = legato ? k32(0.03f) : 1.0f;
-        v->env_up = k32(0.05f);
-        v->env_dn = k32(0.12f);
+        v->env_up = k32(0.06f);
+        v->env_dn = k32(0.14f);
         v->vib_max = 0.10f;
-        v->breath = legato ? 0.3f : 1.0f;
+        v->breath = legato ? 0.4f : 1.2f;
         break;
     }
     if (!legato || v->env < 0.05f)
@@ -263,13 +327,16 @@ EN_INL float vz_blep(float t, float dt, float idt)
     return y;
 }
 
+#define VZ_F1 0.1067f                           /* 2 sin(pi 750/44100) */
+#define VZ_F2 0.1636f                           /* 2 sin(pi 1150/44100) */
 EN_RAM static void voz_kernel(uint32_t n, int k, float g)
 {
     voz_t *v = &vz[k];
     uint32_t j;
     float ph = v->ph, s1 = v->s1, s2 = v->s2, lp = v->lp, inc = 0.0f, idt = 1.0f, f = 0.0f, a0 = 0.0f, da = 0.0f,
-          b0 = 0.0f, db = 0.0f;
+          b0 = 0.0f, db = 0.0f, pa = 0.0f, ph2 = v->ph2, ph3 = v->ph3;
     const uint8_t color = v->color;
+    const float damp = color == VC_LFASE ? 0.45f : color == VC_SYNTHI ? 0.8f : 1.1f;   /* 0.2.27: la resonancia */
     for (j = 0; j < n; j++) {
         float x, hp;
         if (!(j & 31u)) {
@@ -277,24 +344,64 @@ EN_RAM static void voz_kernel(uint32_t n, int k, float g)
             inc = vz_inc[k][sb], idt = vz_idt[k][sb], f = vz_f[k][sb];
             a0 = vz_amp[k][sb], da = (vz_amp[k][sb + 1] - a0) * (1.0f / 32.0f);
             b0 = vz_br[k][sb], db = (vz_br[k][sb + 1] - b0) * (1.0f / 32.0f);
+            pa = vz_pa[k][sb];
         }
         if (color == VC_THEREMIN) {             /* seno y un poco de triángulo */
             float tri = ph < 0.5f ? 4.0f * ph - 1.0f : 3.0f - 4.0f * ph;
             x = 0.85f * sine(ph) + 0.15f * tri;
         } else if (color == VC_LEAD) {          /* sierra, por un paso bajo que se abre con la envolvente */
-            x = 0.7f * vz_blep(ph, inc, idt);
-        } else {                                /* flauta: triángulo y un soplo de ruido al empezar */
+            x = 0.6f * vz_blep(ph, inc, idt) + 0.42f * sine(ph2);   /* 0.2.27: y la suboctava */
+            ph2 += 0.5f * inc;
+        } else if (color == VC_LFASE) {         /* 0.2.27: sierra por el filtro resonante (y luego el phaser) */
+            x = 1.2f * vz_blep(ph, inc, idt);
+        } else if (color == VC_CFASE) {         /* 0.2.27: tres sierras desafinadas (±6 cents) */
+            x = 0.8f * (vz_blep(ph, inc, idt) + vz_blep(ph2, inc, idt) + vz_blep(ph3, inc, idt));
+            ph2 += inc * 1.0035f;
+            ph3 += inc * 0.9965f;
+            if (ph3 >= 1.0f)
+                ph3 -= 1.0f;
+        } else if (color == VC_CORO) {          /* 0.2.27: dos sierras (un poco desafinadas) por dos formantes, "aah" */
+            float src = vz_blep(ph, inc, idt) + vz_blep(ph2, inc, idt), h1, h2;
+            ph2 += inc * 1.004f;
+            vz_nz = vz_nz * 1664525u + 1013904223u;
+            src += 0.15f * (float)(int32_t)vz_nz * (1.0f / 2147483648.0f);   /* el aire de la voz */
+            v->f1b += VZ_F1 * v->f1a;           /* SVF paso banda a ~750 Hz y a ~1,15 kHz (Q ~3) */
+            h1 = src - v->f1b - 0.35f * v->f1a;
+            v->f1a += VZ_F1 * h1;
+            v->f2b += VZ_F2 * v->f2a;
+            h2 = src - v->f2b - 0.35f * v->f2a;
+            v->f2a += VZ_F2 * h2;
+            x = 0.35f * v->f1a + 0.22f * v->f2a;
+        } else if (color == VC_SYNTHI) {        /* 0.2.27: triángulo fino, un poco de anillo y de ruido */
             float tri = ph < 0.5f ? 4.0f * ph - 1.0f : 3.0f - 4.0f * ph;
             vz_nz = vz_nz * 1664525u + 1013904223u;
-            x = 0.8f * tri + b0 * 0.35f * (float)(int32_t)vz_nz * (1.0f / 2147483648.0f);
+            x = 0.78f * tri + 0.31f * sine(ph) * sine(ph2) + 0.05f * (float)(int32_t)vz_nz * (1.0f / 2147483648.0f);
+            ph2 += inc * 1.414f;                /* el anillo: una relación que no es armónica */
+        } else {                                /* flauta (0.2.27: de cinta): triángulo, soplo al empezar y siempre un poco */
+            float tri = ph < 0.5f ? 4.0f * ph - 1.0f : 3.0f - 4.0f * ph;
+            vz_nz = vz_nz * 1664525u + 1013904223u;
+            x = 0.8f * tri + (b0 * 0.35f + 0.05f) * (float)(int32_t)vz_nz * (1.0f / 2147483648.0f);
         }
         ph += inc;
         if (ph >= 1.0f)
             ph -= 1.0f;
+        if (ph2 >= 1.0f)
+            ph2 -= 1.0f;
         s2 += f * s1;                           /* SVF: el paso bajo */
-        hp = x - s2 - 1.1f * s1;
+        hp = x - s2 - damp * s1;
         s1 += f * hp;
         lp = s2;
+        if (color == VC_LFASE || color == VC_CFASE) {   /* 0.2.27: el phaser, 4 etapas paso todo con realimentación */
+            float y = lp + (color == VC_CFASE ? 0.55f : 0.4f) * v->apfb;
+            int q;
+            for (q = 0; q < 4; q++) {
+                float o = pa * y + v->ap[q];
+                v->ap[q] = y - pa * o;
+                y = o;
+            }
+            v->apfb = y;
+            lp = 0.5f * (lp + y);
+        }
         x = lp * a0 * g;
         a0 += da;
         b0 += db;
@@ -304,6 +411,14 @@ EN_RAM static void voz_kernel(uint32_t n, int k, float g)
         esend[j] += x * 0.55f * mel_eco;       /* 0.2.15: Eco de la melodía (ENV) */
     }
     v->ph = ph;
+    v->ph2 = ph2, v->ph3 = ph3;
+    v->apfb = en_flush(v->apfb);
+    v->f1a = en_flush(v->f1a), v->f1b = en_flush(v->f1b), v->f2a = en_flush(v->f2a), v->f2b = en_flush(v->f2b);
+    {
+        int q;
+        for (q = 0; q < 4; q++)
+            v->ap[q] = en_flush(v->ap[q]);
+    }
     v->s1 = en_flush(s1);
     v->s2 = en_flush(s2);
     v->lp = lp;
@@ -315,6 +430,12 @@ static void render_voices(uint32_t n)
 {
     uint32_t sb, nsb = (n + 31u) >> 5;
     int k;
+    vz_wow += 0.55f * (float)n / EN_SR;         /* 0.2.27: el temblor de cinta, común */
+    if (vz_wow >= 1.0f)
+        vz_wow -= 1.0f;
+    vz_wow2 += 0.21f * (float)n / EN_SR;
+    if (vz_wow2 >= 1.0f)
+        vz_wow2 -= 1.0f;
     for (k = 0; k < VZ_N; k++) {
         voz_t *v = &vz[k];
         if (!v->sonando && v->env < 1e-4f) {
@@ -363,6 +484,21 @@ static void render_voices(uint32_t n)
             }
             v->breath *= 0.93f;                 /* el soplo: ~40 ms */
             p = v->pitch + v->bend;
+            if (v->color == VC_FLAUTA || v->color == VC_CORO)   /* 0.2.27: el temblor de la cinta (±8 cents, lento) */
+                p += 0.055f * sine(vz_wow) + 0.03f * sine(vz_wow2);
+            else if (v->color == VC_SYNTHI) {   /* 0.2.27: la deriva */
+                v->drift += (v->drift_tgt - v->drift) * 0.004f;
+                p += v->drift;
+            }
+            if (v->color == VC_LFASE || v->color == VC_CFASE) {   /* 0.2.27: el phaser gira (0,16 y 0,09 Hz) */
+                float fc, t;
+                v->alfo += (v->color == VC_LFASE ? 0.16f : 0.09f) * (float)len / EN_SR;
+                if (v->alfo >= 1.0f)
+                    v->alfo -= 1.0f;
+                fc = 300.0f * fm_exp2f(3.3f * (0.5f + 0.5f * sine(v->alfo)));
+                t = fm_tanf(FM_PI * fc * (1.0f / EN_SR));
+                vz_pa[k][sb] = (t - 1.0f) / (t + 1.0f);
+            }
             if (v->vib_on && v->len > 0) {      /* vibrato retrasado: desde el 40 %, más hondo en el último tercio */
                 float x = (float)v->t / (float)v->len, d;
                 d = x < 0.4f ? 0.0f : x < 0.667f ? (x - 0.4f) * (0.53f / 0.267f) : 0.53f + (x - 0.667f) * (0.47f / 0.333f);
@@ -373,7 +509,12 @@ static void render_voices(uint32_t n)
             }
             vz_inc[k][sb] = mtof(p) * (1.0f / EN_SR);
             vz_idt[k][sb] = 1.0f / vz_inc[k][sb];
-            fr = bri_k * mel_bk * (v->color == VC_LEAD ? 700.0f + 2600.0f * v->env : v->color == VC_FLAUTA ? 3200.0f : 4500.0f);   /* 0.2.5: Brillo */
+            {                                   /* 0.2.5: Brillo; 0.2.27: el filtro de cada color */
+                static const float F0[VC_N] = {4500.0f, 700.0f, 2600.0f, 900.0f, 3400.0f, 4200.0f, 5200.0f},
+                                   FE[VC_N] = {0.0f, 2600.0f, 0.0f, 2400.0f, 0.0f, 0.0f, 0.0f};
+                const int c = v->color < VC_N ? v->color : 0;
+                fr = bri_k * mel_bk * (F0[c] + FE[c] * v->env);
+            }
             vz_f[k][sb] = 2.0f * fm_sin_pi(FM_PI * fm_minf(fr * (1.0f / EN_SR), 0.15f));
             if (len < 32) {                     /* el bucle llega a su parte de la rampa, y ahí se queda */
                 const float f = (float)len * (1.0f / 32.0f);
