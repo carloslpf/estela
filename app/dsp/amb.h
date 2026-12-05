@@ -122,6 +122,9 @@ extern volatile uint8_t en_prof[4];
  * callado; en_bass_hits cuenta las notas, para el latido del anillo) */
 extern volatile float en_mel_pitch, en_mel_env;
 extern volatile uint8_t en_bass_note, en_bass_hits;
+/* 0.2.3: el nivel de cada capa de la canción (0..1, en el orden de CAPA_*: pad, melodía, bajo, arpegio, secuencia,
+ * ruido, cósmicos, percusión) */
+extern volatile float en_capa[8];
 void en_set_clock(uint32_t (*fn)(void));
 #if defined(PLAT_HOST) || defined(EN_HOST)
 int en_amb_voices(void);

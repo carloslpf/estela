@@ -1,0 +1,19 @@
+# ESTELA 0.2.3: capturas de las páginas (Viaje, Capas, Arpegio) en una canción Etéreo y en una Pulso.
+wait 60000
+shot viaje1.png
+tap ENV
+wait 1000
+shot capas1.png
+tap ARP
+wait 1000
+shot arpegio1.png
+tap HOME
+tap EDIT
+wait 50000
+shot viaje2.png
+tap ENV
+wait 1000
+shot capas2.png
+tap ARP
+wait 1000
+shot arpegio2.png

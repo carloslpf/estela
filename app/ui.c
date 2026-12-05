@@ -675,6 +675,9 @@ static void tonalidad(char *t)                  /* "Mi dorico" */
     *t = 0;
 }
 
+static const char *const ARP_CORTO[ARP_N];      /* 0.2.3: las páginas, más abajo */
+static const esc_patron *arp_patron(const esc_cancion *c);
+
 /* the header (ESTELA 0.2.2): VIAJE in a tag, the key; on the right the seed, a dot while there is something
  * unsaved, and the battery. Messages take its place for a moment. */
 static void draw_header(void)
@@ -684,6 +687,7 @@ static void draw_header(void)
                            en_playing | ui.dirty << 4 | (uint32_t)msg << 5 | (uint32_t)en_ext << 6 | (uint32_t)proj.par[P_MODE] << 8),
                       (uint32_t)proj.par[P_TEMPO] | (ui.view == V_SETUP ? plat_cpu_pct() << 8 : 0u) |
                       ((uint32_t)(batt() + 1) << 24 ^ est_semilla));   /* ESTELA: la semilla */
+    h = hash(h, ui.view | (uint32_t)arp_patron(&est_buf[est_cur])->estilo << 8);   /* 0.2.3 */
     if (msg)
         h = hash(hash(h, (uint32_t)ui.msg[0][0] << 8 | ui.msg[0][1]), ui.msg_until);
     if (en_playing)
@@ -726,11 +730,27 @@ static void draw_header(void)
             cv_text(x, 8, &FONT_XS, sm, K_DIM);
             x -= 8;
         }
-        w = text_w(&FONT_B, "VIAJE") + 14;
-        cv_round(4, 4, w, 20, 6, en_playing ? K_ACC : K_DIM);
-        cv_text(11, 6, &FONT_B, "VIAJE", K_BG);
-        w += 12;
-        tonalidad(ton);
+        {                                         /* 0.2.3: el nombre de la página y su detalle */
+            const char *tg = ui.view == V_PAD ? "CAPAS" : ui.view == V_BELLS ? "ARPEGIO" : "VIAJE";
+            w = text_w(&FONT_B, tg) + 14;
+            cv_round(4, 4, w, 20, 6, en_playing ? K_ACC : K_DIM);
+            cv_text(11, 6, &FONT_B, tg, K_BG);
+            w += 12;
+        }
+        if (ui.view == V_PAD) {
+            const char *a = est_buf[est_cur].estilo == EST_PULSO ? "Pulso" : "Etereo";
+            int q = 0;
+            while (a[q])
+                ton[q] = a[q], q++;
+            ton[q] = 0;
+        } else if (ui.view == V_BELLS) {
+            const char *a = ARP_CORTO[arp_patron(&est_buf[est_cur])->estilo % ARP_N];
+            int q = 0;
+            while (a[q])
+                ton[q] = a[q], q++;
+            ton[q] = 0;
+        } else
+            tonalidad(ton);
         if (w + text_w(&FONT_S, ton) <= x)
             cv_text(w, 6, &FONT_S, ton, K_TEXT);
         else if (w + text_w(&FONT_XS, ton) <= x)
@@ -1064,6 +1084,185 @@ static void draw_viaje(void)
         draw_ruta(c);
 }
 
+
+/* ESTELA 0.2.3 (DISENO.md §11.1.3): las páginas Capas (ENV) y Arpegio (ARP), sobre el mismo fondo de estrellas */
+#define K_ARP RGB(64, 206, 230)          /* arpegio cian */
+#define K_SEQ RGB(80, 224, 140)          /* secuencia grave verde aurora */
+#define K_RUI RGB(140, 142, 156)         /* ruido gris polvo */
+#define K_COS RGB(236, 92, 204)          /* cósmicos magenta */
+static const uint16_t CAPA_COLOR[CAPA_N] = {K_PAD, K_BELL, K_BASS, K_ARP, K_SEQ, K_RUI, K_COS, K_PULSE};
+static const char *const CAPA_CORTO[CAPA_N] = {"PAD", "MEL", "BAJ", "ARP", "SEQ", "RUI", "COS", "PER"};
+
+static int capa_en_cancion(const esc_cancion *c, int k)
+{
+    int s;
+    for (s = 0; s < c->nsec; s++)
+        if (c->arr.desde[s][k] >= 0)
+            return 1;
+    return 0;
+}
+
+static int capa_entra(const esc_cancion *c, int k, int dentro)   /* en cuántos compases entra (1..), 0 si no pronto */
+{
+    int t = en_song_pos, b;
+    if (esc_capa_activa(c, k, t))
+        return 0;
+    for (b = 1; b <= dentro; b++) {
+        int u = (t / 16 + b) * 16;
+        if (esc_capa_activa(c, k, u))
+            return b;
+    }
+    return 0;
+}
+
+static void estrella(int32_t x, int32_t y, uint16_t c)   /* una estrella en cruz */
+{
+    cv_rect(x - 2, y, 5, 1, mix(K_BG, c, 9));
+    cv_rect(x, y - 2, 1, 5, mix(K_BG, c, 9));
+    cv_rect(x - 1, y, 3, 1, c);
+    cv_rect(x, y - 1, 1, 3, c);
+}
+
+#define CAPA_Y0 20                              /* la barra: de aquí... */
+#define CAPA_SEG 22                             /* ...22 segmentos de 4 px (3 + 1) */
+static void draw_capas(void)
+{
+    const esc_cancion *c = &est_buf[est_cur];
+    int k, pronto = 0, pk = -1;
+    draw_estrellas();
+    for (k = 0; k < CAPA_N; k++) {
+        const int32_t x = 9 + k * 29, w = 16, cx = x + w / 2;
+        const int en = capa_en_cancion(c, k), ahora = en && esc_capa_activa(c, k, en_song_pos);
+        const int nivel = (int)(fm_clampf(en_capa[k], 0.0f, 1.0f) * (float)CAPA_SEG + 0.5f);
+        const int ent = en ? capa_entra(c, k, 8) : 0;
+        int s;
+        uint16_t col = CAPA_COLOR[k];
+        if (ahora)                              /* encima: suena (estrella) o va a entrar (anillo) */
+            estrella(cx, CAPA_Y0 - 9, col);
+        else if (ent) {
+            cv_disc(cx, CAPA_Y0 - 9, 4, col);
+            cv_disc(cx, CAPA_Y0 - 9, 3, K_BG);
+            if (!pronto || ent < pronto)
+                pronto = ent, pk = k;
+        }
+        cv_round(x, CAPA_Y0 - 2, w, CAPA_SEG * 4 + 3, 3, en ? K_LINE : K_BG);
+        cv_round(x + 1, CAPA_Y0 - 1, w - 2, CAPA_SEG * 4 + 1, 2, K_BG);
+        for (s = 0; s < CAPA_SEG; s++) {        /* de abajo arriba */
+            const int32_t y = CAPA_Y0 + (CAPA_SEG - 1 - s) * 4;
+            if (!en)
+                cv_rect(x + 4, y + 1, w - 8, 1, K_LINE);   /* no está en esta canción: rayas */
+            else if (s < nivel)
+                cv_rect(x + 3, y, w - 6, 3, mix(col, K_TEXT, s * 5 / CAPA_SEG));
+            else
+                cv_rect(x + 3, y, w - 6, 3, mix(K_BG, col, 2));
+        }
+        text_c(cx, CAPA_Y0 + CAPA_SEG * 4 + 3, &FONT_XS, CAPA_CORTO[k], en ? col : K_LINE);
+    }
+    if (pk >= 0) {                              /* la próxima en entrar */
+        char t[32] = "+ ", *p = t + 2;
+        const char *a = CAPA_CORTO[pk];
+        while (*a)
+            *p++ = *a++;
+        *p++ = ' ', *p++ = 'e', *p++ = 'n', *p++ = ' ';
+        itoa_u((uint32_t)pronto, p);
+        while (*p)
+            p++;
+        a = pronto == 1 ? " compas" : " compases";
+        while (*a)
+            *p++ = *a++;
+        *p = 0;
+        text_c(120, 128, &FONT_XS, t, CAPA_COLOR[pk]);
+    }
+}
+
+static const char *const ARP_CORTO[ARP_N] = {"sin arpegio", "acido", "puerta", "rodante", "eco"};
+static const esc_patron *arp_patron(const esc_cancion *c)   /* el del arpegio que toca ahora (el estribillo cambia) */
+{
+    const int s = c->nsec ? seccion_ahora(c) : 0;
+    return &c->arr.arp[c->nsec && c->sec[s].tipo == SEC_ESTRIBILLO];
+}
+
+#define RD_CX 120
+#define RD_CY 62
+static void radar_anillo(const esc_patron *pt, float r, uint16_t col, int activo, int paso)
+{
+    int i;
+    circulo(r, K_LINE, activo ? 14u : 7u, 0);
+    if (pt->estilo == ARP_NO)
+        return;
+    for (i = 0; i < ESC_PASOS; i++) {
+        const esc_paso *ps = &pt->p[i];
+        float x, y, a = (float)i / (float)ESC_PASOS, rr = r + (ps->oct > 0 ? 6.0f : ps->oct < 0 ? -6.0f : 0.0f);
+        float px = (float)RD_CX + fm_sinf(a * FM_TWO_PI) * rr, py = (float)RD_CY - fm_cosf(a * FM_TWO_PI) * rr;
+        uint16_t c = activo ? col : mix(K_BG, col, 6);
+        (void)x, (void)y;
+        if (!ps->on) {
+            cv_pset((int32_t)px, (int32_t)py, K_LINE);
+            continue;
+        }
+        if (ps->slide) {                        /* ligada: un arco hasta la siguiente */
+            int j;
+            for (j = 1; j < 6; j++) {
+                float b = (a + (float)j / (6.0f * ESC_PASOS)) * FM_TWO_PI;
+                px_blend(RD_CX + (int32_t)(fm_sinf(b) * (r + 4.0f)), RD_CY - (int32_t)(fm_cosf(b) * (r + 4.0f)), c, 10u);
+            }
+        }
+        if (activo && i == paso && en_playing)
+            disc(px, py, ps->acento ? 4.0f : 3.0f, K_TEXT);
+        else
+            disc(px, py, ps->acento ? 3.2f : 2.2f, c);
+    }
+}
+
+static void draw_radar(void)
+{
+    const esc_cancion *c = &est_buf[est_cur];
+    const esc_patron *ap = arp_patron(c), *sq = &c->arr.seq;
+    const int paso = ((en_song_pos % 16) + 16) % 16;
+    const int a_on = ap->estilo != ARP_NO && esc_capa_activa(c, CAPA_ARP, en_song_pos);
+    const int s_on = sq->estilo != ARP_NO && esc_capa_activa(c, CAPA_SEQ, en_song_pos);
+    int i;
+    draw_estrellas();
+    if (en_playing) {                           /* el barrido, con su estela */
+        for (i = 0; i < 6; i++) {
+            float a = ((float)paso - (float)i * 0.25f) / (float)ESC_PASOS * FM_TWO_PI;
+            cv_line(RD_CX + (int32_t)(fm_sinf(a) * 16.0f), RD_CY - (int32_t)(fm_cosf(a) * 16.0f),
+                    RD_CX + (int32_t)(fm_sinf(a) * 54.0f), RD_CY - (int32_t)(fm_cosf(a) * 54.0f),
+                    mix(K_BG, K_ARP, 7 - i));
+        }
+    }
+    radar_anillo(ap, 48.0f, K_ARP, a_on, paso);
+    radar_anillo(sq, 30.0f, K_SEQ, s_on, paso);
+    circulo(14.0f, K_LINE, 12u, 0);
+    {                                           /* en el centro: el acorde y los tonos que usa el arpegio */
+        static const char *const TONO[4] = {"R", "3", "5", "8"};
+        char t[16], nm[16];
+        int u = 0, k;
+        for (i = 0; i < ESC_PASOS; i++)
+            if (ap->p[i].on)
+                u |= 1 << (ap->p[i].tono & 3);
+        t[0] = 0;
+        for (k = 0, i = 0; k < 4; k++)
+            if (u >> k & 1) {
+                if (i)
+                    t[i++] = ' ';
+                t[i++] = TONO[k][0];
+                t[i] = 0;
+            }
+        if (i)
+            text_c(RD_CX, RD_CY - 14, &FONT_XS, t, K_DIM);
+        acorde_es(nm);
+        text_c(RD_CX, RD_CY - 4, &FONT_XS, nm, en_frozen ? K_FROST : K_TEXT);
+    }
+    {
+        int32_t x = cv_text(6, 128, &FONT_XS, "ARP", ap->estilo != ARP_NO ? K_ARP : K_LINE);
+        cv_text(x + 4, 128, &FONT_XS, ARP_CORTO[ap->estilo % ARP_N], K_DIM);
+        x = 234 - text_w(&FONT_XS, ARP_CORTO[sq->estilo % ARP_N]);
+        cv_text(x, 128, &FONT_XS, ARP_CORTO[sq->estilo % ARP_N], K_DIM);
+        cv_text(x - 4 - text_w(&FONT_XS, "SEQ"), 128, &FONT_XS, "SEQ", sq->estilo != ARP_NO ? K_SEQ : K_LINE);
+    }
+}
+
 /* a button's card (help_tick): its name, then what it does, in the garden's place. A line starting with a
  * space goes on from the one before (a screen reader joins them: sp_line) */
 #define HELP_LINES 4
@@ -1129,11 +1328,20 @@ static void draw_main(void)
     h = hash(h, (uint32_t)q16(en_pad_level) | (uint32_t)q16(en_bass_level) << 5 | (uint32_t)fm_minf((float)(plat_ms() - vj.bajo_t) * 0.01f, 6.0f) << 10 |
                     (uint32_t)en_song_pos << 11);
     h = hash(h, est_semilla ^ (uint32_t)proj.par[P_TEMPO]);
+    h = hash(h, ui.view);
+    if (ui.view == V_PAD)
+        for (i = 0; i < CAPA_N; i++)
+            h = hash(h, (uint32_t)(en_capa[i] * 22.0f));
     if (h == ui.sig[1])
         return;
     ui.sig[1] = h;
     cv_begin(240, MAIN_H, K_BG);
-    draw_viaje();
+    if (ui.view == V_PAD)                       /* ENV: las capas; ARP: el radar; las demás, el Viaje */
+        draw_capas();
+    else if (ui.view == V_BELLS)
+        draw_radar();
+    else
+        draw_viaje();
     cv_blit(0, MAIN_Y);
 }
 

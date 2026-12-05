@@ -68,3 +68,6 @@ Compilar (la toolchain y el SDK de JieLi están en la copia de `compilacion/`, f
 - **0.2.2.1**: medida de Carlos con la 0.2.2: CPU 40, pico 44 (CUE 11, ESP 5, MEL 7, ECO 14). El arpegio se
   tapaba con la melodía (mismo registro, ~8-10 dB por debajo; no deja de tocar): ganancia 0,18 → 0,24, velocidad
   con melodía −2 (antes −6), paseo estéreo ±0,7.
+- **0.2.3**: `app/ui.c`: `draw_capas` (V_PAD, botón ENV) y `draw_radar` (V_BELLS, botón ARP); la cabecera nombra
+  la página. El motor publica `en_capa[CAPA_N]` (`capas_publicar`, en `estela_perc.c`, cada trozo; sube al momento,
+  cae en ~0,3 s). Guion de capturas `tests/escucha/pantallas.amb`.

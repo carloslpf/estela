@@ -242,3 +242,31 @@ static void render_perc(uint32_t n)
             p->amp = 0.0f;
     }
 }
+
+/* ------------------------------------------------------------- 0.2.3: las capas, para la pantalla --- */
+/* el nivel de cada capa (0..1, en el orden de CAPA_*), cada trozo del render: sube al momento y cae en ~0,3 s. Lo
+ * que mira la página Capas; no cambia el sonido. */
+volatile float en_capa[CAPA_N];
+static void capas_publicar(uint32_t n)
+{
+    float v[CAPA_N], k = (float)n * (1.0f / (0.3f * EN_SR));
+    int i;
+    v[CAPA_PAD] = 0.0f;
+    for (i = 0; i < NSTR; i++)
+        if (sv[i].on == 1)
+            v[CAPA_PAD] = fm_maxf(v[CAPA_PAD], sv[i].amp);
+    v[CAPA_MEL] = vz[0].env;
+    v[CAPA_BAJO] = bass.rest || !en_playing ? 0.0f : fm_minf(bass.amp * 1.5f, 1.0f);
+    v[CAPA_ARP] = ar[0].env * ar[0].gain;
+    v[CAPA_SEQ] = ar[1].env * ar[1].gain;
+    v[CAPA_RUIDO] = fm_minf(0.25f * br_g + wind.g + wave.g + swp.g, 1.0f);
+    v[CAPA_COSMICO] = cz.tipo != CZ_NO ? fm_minf(cz.amp * cz.lvl * 1.5f, 1.0f) : 0.0f;
+    v[CAPA_PERC] = 0.0f;
+    for (i = 0; i < PC_N; i++)
+        if (pc[i].on)
+            v[CAPA_PERC] = fm_maxf(v[CAPA_PERC], fm_minf(pc[i].amp * pc[i].vel, 1.0f));
+    for (i = 0; i < CAPA_N; i++) {
+        float x = fm_clampf(v[i], 0.0f, 1.0f), y = en_capa[i];
+        en_capa[i] = x > y ? x : y + (x - y) * fm_minf(k, 1.0f);
+    }
+}

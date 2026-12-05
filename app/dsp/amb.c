@@ -1793,6 +1793,7 @@ static void render_chunk(int32_t *out, uint32_t n, float gain)
     render_voices(n);                           /* ESTELA 0.1.3 */
     render_arps(n);                             /* ESTELA 0.2.0 */
     render_perc(n);                             /* ESTELA 0.2.1 */
+    capas_publicar(n);                          /* ESTELA 0.2.3: para la pantalla */
     t2 = prof_clock ? prof_clock() : 0u;
     EN_FAR(out_kernel)(out, n, gain, rg, eg);    /* ESTELA 0.1.2: el eco, la placa y la salida, desde la RAM */
     if (prof_clock) {
