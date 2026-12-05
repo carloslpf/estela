@@ -86,3 +86,9 @@ Compilar (la toolchain y el SDK de JieLi están en la copia de `compilacion/`, f
   (pendiente). `ui.c`: `app_splash` (APP_SPLASH, el Arranque en dos bandas; `ui_frame` lo deja 2,5 s solo en el
   primer `ui_init`), `salto_fase` / `draw_salto` (últimos 16 s del final y 3 s de llegada; `est_n` en
   `estela_glue.c`). `tests/escucha/salto.amb`.
+- **0.2.8**: medida de Carlos con la 0.2.7: CPU 30 en el salto (CUE 11, ESP 0, MEL 5, ECO 7), sin tirones. El
+  Registro (DISENO.md §9.1): `app.h` `fav_t` y `proj.fav[16]`, `nfav` al final del proyecto (lo guardado antes, más
+  corto, se carga con 0); `estela_glue.c` `est_viajar` (genera en el búfer de la siguiente y pasa con `en_next`) y
+  `est_semilla_nueva`; `ui.c` V_REG, `reg_guardar` (SAVE mantenido, en lugar de la receta), `reg_viajar` (SEL),
+  `reg_borrar` (SEL mantenido), PRESETS recorre el Registro (ya no las piezas), `draw_registro`. Tests: `registro.amb`
+  nuevo; `help.amb` y `migrate.amb` al día.

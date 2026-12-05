@@ -1,0 +1,42 @@
+# ESTELA 0.2.8: el Registro. Mantener SAVE guarda la canción que suena; PRESETS abre la página y recorre la lista;
+# SEL viaja a la fila; mantener SEL la borra; lo guardado sigue tras reiniciar
+wait 300
+expect nfav 0
+press SAVE
+wait 1700
+release SAVE
+wait 200
+expect nfav 1
+press SAVE
+wait 1700
+release SAVE
+wait 200
+expect nfav 1
+turn PRESET 1
+wait 100
+expect view 7
+shot registro1.png
+turn PRESET -1
+tap SEL
+wait 500
+press SAVE
+wait 1700
+release SAVE
+wait 200
+expect nfav 2
+turn PRESET 1
+tap SEL
+wait 500
+expect seed_lo 47548
+reboot
+wait 300
+expect nfav 2
+turn PRESET 1
+turn PRESET 1
+wait 100
+shot registro2.png
+press SEL
+wait 1700
+release SEL
+wait 200
+expect nfav 1

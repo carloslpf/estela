@@ -10,7 +10,7 @@
 
 #define APP_NAME "ESTELA"
 #ifndef APP_VERSION                      /* ESTELA: la versión va aquí (el build de desarrollo no la pone) */
-#define APP_VERSION "0.2.7"
+#define APP_VERSION "0.2.8"
 #endif
 #define APP_SPLASH_RGB RGB(96, 222, 255) /* ESTELA: el cian de acento de DISENO.md §11.1.2 */
 #define APP_SPLASH                       /* ESTELA 0.2.7: la pantalla de Arranque (ui.c app_splash) */
@@ -37,6 +37,13 @@ typedef struct {
     uint16_t pool;
 } slot_t;
 
+#define NFAV 16                          /* ESTELA 0.2.8: favoritos */
+typedef struct {
+    uint32_t semilla;
+    uint16_t dur_s;                      /* lo que dura la canción, en segundos */
+    uint8_t estilo, tonica_pc, modo, rsv[3];
+} fav_t;
+
 typedef struct {
     uint32_t magic, format;
     int16_t par[P_NPARAMS];              /* the piece playing, as it is now (amb.h P_*) */
@@ -46,6 +53,10 @@ typedef struct {
     uint8_t rsv0[2];
     slot_t slot[NPIECES];                /* every piece as it was left (Tune and MIDI out are global) */
     uint8_t rsv[16];                     /* room to grow */
+    /* ESTELA 0.2.8 (DISENO.md §9.1): el Registro, las canciones favoritas. Al final del objeto: lo guardado por la
+     * 0.2.6 y la 0.2.7 (más corto) se carga con el Registro vacío */
+    uint8_t nfav, rsv1[3];
+    fav_t fav[NFAV];
 } project_t;
 
 extern project_t proj;

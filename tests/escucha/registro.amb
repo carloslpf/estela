@@ -1,0 +1,43 @@
+# ESTELA 0.2.8: el Registro con cinco favoritos (guardar, EDIT, guardar...) y una semilla nueva
+wait 300
+press SAVE
+wait 1700
+release SAVE
+wait 300
+tap EDIT
+wait 1500
+press SAVE
+wait 1700
+release SAVE
+wait 300
+tap EDIT
+wait 1500
+press SAVE
+wait 1700
+release SAVE
+wait 300
+tap EDIT
+wait 1500
+press SAVE
+wait 1700
+release SAVE
+wait 300
+tap EDIT
+wait 1500
+press SAVE
+wait 1700
+release SAVE
+wait 300
+tap EDIT
+wait 1500
+turn PRESET 1
+wait 200
+shot registro_nueva.png
+turn PRESET 1
+turn PRESET 1
+turn PRESET 1
+wait 200
+shot registro.png
+tap SEL
+wait 1000
+shot registro_viaje.png

@@ -15,9 +15,9 @@
 #include "fastmath.h"
 
 /* the pages, one a layer (a button each); SELECT steps through them in this order */
-enum { V_GARDEN, V_PAD, V_BELLS, V_BASS, V_PULSE, V_SPACE, V_SETUP, NVIEWS };
-static const char *const VIEW_NAME[NVIEWS] = {"Viaje", "Capas", "Arpegio", "Bajo", "Ritmo", "Atmosfera", "Setup"};   /* ESTELA */
-static const uint8_t VIEW_BTN[NVIEWS] = {B_HOME, B_ENV, B_ARP, B_LFO, B_SEQ, B_FX, B_GLO};
+enum { V_GARDEN, V_PAD, V_BELLS, V_BASS, V_PULSE, V_SPACE, V_SETUP, V_REG, NVIEWS };   /* 0.2.8: el Registro */
+static const char *const VIEW_NAME[NVIEWS] = {"Viaje", "Capas", "Arpegio", "Bajo", "Ritmo", "Atmosfera", "Setup", "Registro"};   /* ESTELA */
+static const uint8_t VIEW_BTN[NVIEWS] = {B_HOME, B_ENV, B_ARP, B_LFO, B_SEQ, B_FX, B_GLO, NB};   /* Registro: PRESETS */
 /* the four knobs of each page: a parameter, or one of these; and what the knob is called there */
 enum { K_LEDS = 100, K_CPU, K_NONE };
 static const uint8_t VIEW_KNOB[NVIEWS][4] = {
@@ -28,6 +28,7 @@ static const uint8_t VIEW_KNOB[NVIEWS][4] = {
     {P_PULSE, P_HITS, P_HATS, K_NONE},          /* SEQ: la secuencia grave y la percusión */
     {P_ECHO, P_ETIME, P_REVERB, P_SIZE},
     {P_ROOT, P_TUNE, P_MIDI, K_LEDS},
+    {K_NONE, K_NONE, K_NONE, K_NONE},           /* 0.2.8: el Registro no tiene mandos */
 };
 static const char *const KNOB_LABEL[NVIEWS][4] = {
     {"Brillo", "Densidad", "Deriva", "Espacio"},
@@ -37,6 +38,7 @@ static const char *const KNOB_LABEL[NVIEWS][4] = {
     {"Secuencia", "Percusion", "Tono", ""},
     {"Echo", "Echo time", "Reverb", "Size"},
     {"Root", "Tune", "MIDI out", "Lights"},
+    {"", "", "", ""},
 };
 
 /* ESTELA 0.2.2 (DISENO.md §11.1.2): la paleta "Nebulosa": espacio profundo, la consola de una nave. Un color por
@@ -81,6 +83,8 @@ static struct {
     uint32_t frame;
     uint32_t sig[3];                   /* what each band shows: redrawn when it changes */
     uint32_t arranque;                 /* ESTELA 0.2.7: hasta cuándo se queda la pantalla de Arranque */
+    int8_t reg_sel;                    /* ESTELA 0.2.8: la fila elegida del Registro (0: semilla nueva) */
+    uint8_t reg_hecho;                 /* SEL mantenido: el favorito ya se borró */
 } ui;
 
 /* the screen reader (announce.c; speak() below): a message went to it this frame, so speak() leaves what it
@@ -298,6 +302,88 @@ static void set_piece(int i)                    /* the piece playing kept as it 
     mark_dirty();
 }
 
+/* ESTELA 0.2.8 (DISENO.md §9.1): el Registro de favoritos. Mantener SAVE guarda la canción que suena (semilla,
+ * Etéreo o Pulso, tonalidad, duración) y el proyecto; PRESETS abre la página y recorre la lista; SEL viaja a la fila
+ * elegida (la primera: una semilla nueva); mantener SEL borra la fila */
+static void hex8(uint32_t v, char *t)
+{
+    static const char HX[16] = {'0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'A', 'B', 'C', 'D', 'E', 'F'};
+    int k;
+    for (k = 0; k < 8; k++)
+        t[k] = HX[v >> (28 - 4 * k) & 15u];
+    t[8] = 0;
+}
+
+static void reg_guardar(void)
+{
+    const esc_cancion *c = &est_buf[est_cur];
+    char t[12];
+    int i;
+    hex8(est_semilla, t);
+    for (i = 0; i < proj.nfav; i++)
+        if (proj.fav[i].semilla == est_semilla) {
+            say("YA EN EL REGISTRO", t);
+            return;
+        }
+    if (proj.nfav >= NFAV) {
+        warn("REGISTRO LLENO", "16");
+        return;
+    }
+    {
+        fav_t *f = &proj.fav[proj.nfav];
+        memset(f, 0, sizeof *f);
+        f->semilla = est_semilla;
+        f->estilo = c->estilo;
+        f->tonica_pc = c->tonica_pc;
+        f->modo = c->modo;
+        f->dur_s = (uint16_t)(c->bpm ? (uint32_t)c->total * 15u / c->bpm : 0u);
+        proj.nfav++;
+    }
+    if (project_save() == 0) {
+        ui.dirty = 0;
+        say("FAVORITO", t);
+    } else
+        warn("NOT SAVED", "FLASH ERROR");
+}
+
+static void reg_borrar(void)
+{
+    int i = ui.reg_sel - 1;
+    char t[12];
+    if (i < 0 || i >= proj.nfav)
+        return;
+    hex8(proj.fav[i].semilla, t);
+    for (; i + 1 < proj.nfav; i++)
+        proj.fav[i] = proj.fav[i + 1];
+    proj.nfav--;
+    if (ui.reg_sel > proj.nfav)
+        ui.reg_sel = (int8_t)proj.nfav;
+    if (project_save() == 0) {
+        ui.dirty = 0;
+        say("BORRADO", t);
+    } else
+        warn("NOT SAVED", "FLASH ERROR");
+}
+
+static void reg_viajar(void)
+{
+    uint32_t s;
+    uint8_t e;
+    char t[12];
+    if (ui.reg_sel > 0 && ui.reg_sel <= proj.nfav) {
+        s = proj.fav[ui.reg_sel - 1].semilla;
+        e = proj.fav[ui.reg_sel - 1].estilo;
+    } else {
+        s = est_semilla_nueva(plat_ms() ^ ui.keys << 7);
+        e = EST_ETEREO;                          /* como al encender: la primera, Etérea */
+    }
+    hex8(s, t);
+    if (est_viajar(s, e) == 0)
+        say("VIAJE A", t);
+    else
+        say("UN MOMENTO", 0);
+}
+
 /* ------------------------------------------------------------ buttons --- */
 static void set_view(int v)
 {
@@ -341,6 +427,10 @@ static void button(int b)
             en_param_text(P_BOCT, proj.par[P_BOCT], t);
             say("BELL OCTAVE", t);
         }
+        break;
+    case B_SEL:                                 /* ESTELA 0.2.8: en el Registro, viajar a la fila elegida */
+        if (ui.view == V_REG)
+            reg_viajar();
         break;
     case B_SAVE:
         if (project_save() == 0) {
@@ -442,19 +532,34 @@ static void input(void)
         set_mode(proj.par[P_MODE] + (e > 0 ? 1 : -1));
         ui.turn_t = plat_ms();
     }
-    if ((e = plat_enc(EN_PRESET)) != 0) {
-        set_piece(proj.piece + (e > 0 ? 1 : -1));
+    if ((e = plat_enc(EN_PRESET)) != 0) {        /* ESTELA 0.2.8: los favoritos (el Registro), no las piezas */
+        if (ui.view != V_REG) {
+            int i;
+            set_view(V_REG);
+            ui.reg_sel = 0;                      /* la que suena, si es favorita */
+            for (i = 0; i < proj.nfav; i++)
+                if (proj.fav[i].semilla == est_semilla)
+                    ui.reg_sel = (int8_t)(i + 1);
+        } else {
+            int v = ui.reg_sel + (e > 0 ? 1 : -1);
+            if (v >= 0 && v <= proj.nfav)
+                ui.reg_sel = (int8_t)v;
+        }
         ui.turn_t = plat_ms();
     }
+    if ((btn >> B_SEL & 1u) && ui.view == V_REG && !ui.reg_hecho && ui.reg_sel > 0 &&
+        plat_ms() - ui.down_t[B_SEL] > RESET_HOLD) {
+        ui.reg_hecho = 1;                        /* 0.2.8: SEL mantenido en el Registro: se borra la fila */
+        ui.btn_used |= 1u << B_SEL;
+        reg_borrar();
+    }
+    if (!(btn >> B_SEL & 1u))
+        ui.reg_hecho = 0;
     if ((btn >> B_SAVE & 1u) && !ui.reset_done && plat_ms() - ui.down_t[B_SAVE] > RESET_HOLD) {
-        ui.reset_done = 1;                     /* held: the piece back to its recipe (not saved) */
+        ui.reset_done = 1;                     /* ESTELA 0.2.8: mantenido: la canción que suena, al Registro */
         ui.btn_used |= 1u << B_SAVE;
         ui.help = 0;
-        project_piece_reset();
-        project_apply();
-        en_regrow();
-        say("RESET", piece_name(proj.piece));
-        mark_dirty();
+        reg_guardar();
     }
     for (i = 0; i < 4; i++)
         if ((e = plat_enc(EN_K1 + (int)i)) != 0) {
@@ -688,7 +793,7 @@ static void draw_header(void)
                            en_playing | ui.dirty << 4 | (uint32_t)msg << 5 | (uint32_t)en_ext << 6 | (uint32_t)proj.par[P_MODE] << 8),
                       (uint32_t)proj.par[P_TEMPO] | (ui.view == V_SETUP ? plat_cpu_pct() << 8 : 0u) |
                       ((uint32_t)(batt() + 1) << 24 ^ est_semilla));   /* ESTELA: la semilla */
-    h = hash(h, ui.view | (uint32_t)arp_patron(&est_buf[est_cur])->estilo << 8);   /* 0.2.3 */
+    h = hash(h, ui.view | (uint32_t)arp_patron(&est_buf[est_cur])->estilo << 8 | (uint32_t)proj.nfav << 16);   /* 0.2.3 */
     if (ui.view == V_SPACE)
         h = hash(h, en_cz_tipo | (uint32_t)(en_atm[1] * 8.0f) << 4 | (uint32_t)(en_atm[2] * 8.0f) << 8 | (uint32_t)(en_atm[3] * 8.0f) << 12);
     if (msg)
@@ -729,14 +834,30 @@ static void draw_header(void)
             for (k = 0; k < 8; k++)
                 sm[k] = HX[est_semilla >> (28 - 4 * k) & 15u];
             sm[8] = 0;
-            if (ui.view != V_SPACE) {             /* 0.2.4: en la Atmósfera, el sitio es para lo que suena */
+            if (ui.view == V_REG) {               /* 0.2.8: en el Registro, cuántos favoritos */
+                char n[12];
+                itoa_u(proj.nfav, n);
+                {
+                    char *p = n;
+                    const char *a = " de 16";
+                    while (*p)
+                        p++;
+                    while (*a)
+                        *p++ = *a++;
+                    *p = 0;
+                }
+                x -= text_w(&FONT_XS, n);
+                cv_text(x, 8, &FONT_XS, n, K_DIM);
+                x -= 8;
+            } else if (ui.view != V_SPACE) {      /* 0.2.4: en la Atmósfera, el sitio es para lo que suena */
                 x -= text_w(&FONT_XS, sm);
                 cv_text(x, 8, &FONT_XS, sm, K_DIM);
                 x -= 8;
             }
         }
         {                                         /* 0.2.3: el nombre de la página y su detalle */
-            const char *tg = ui.view == V_PAD ? "CAPAS" : ui.view == V_BELLS ? "ARPEGIO" : ui.view == V_SPACE ? "ATMOSFERA" : "VIAJE";
+            const char *tg = ui.view == V_PAD ? "CAPAS" : ui.view == V_BELLS ? "ARPEGIO" : ui.view == V_SPACE ? "ATMOSFERA" :
+                             ui.view == V_REG ? "REGISTRO" : "VIAJE";
             w = text_w(&FONT_B, tg) + 14;
             cv_round(4, 4, w, 20, 6, en_playing ? K_ACC : K_DIM);
             cv_text(11, 6, &FONT_B, tg, K_BG);
@@ -756,7 +877,13 @@ static void draw_header(void)
             ton[q] = 0;
         } else if (ui.view == V_SPACE)
             atm_detalle(ton);
-        else
+        else if (ui.view == V_REG) {
+            const char *a = "favoritos";
+            int q = 0;
+            while (a[q])
+                ton[q] = a[q], q++;
+            ton[q] = 0;
+        } else
             tonalidad(ton);
         if (w + text_w(&FONT_S, ton) <= x)
             cv_text(w, 6, &FONT_S, ton, K_TEXT);
@@ -1185,6 +1312,74 @@ static void draw_salto(int fase, float f)
     }
 }
 
+/* ESTELA 0.2.8 (DISENO.md §11.1.3): el Registro, un catálogo de estrellas. Cada favorito: una estrella violeta si es
+ * Etéreo, roja si es Pulso; su semilla, su tonalidad y lo que dura. La fila elegida en una cápsula cian; la que suena,
+ * con una marca. La primera fila, "+ semilla nueva". Seis filas a la vista. */
+#define REG_FILA 24
+static void draw_registro(void)
+{
+    int n = proj.nfav + 1, prim = 0, i;
+    draw_estrellas();
+    if (ui.reg_sel > 3)
+        prim = ui.reg_sel - 3;
+    if (prim > n - 6)
+        prim = n - 6;
+    if (prim < 0)
+        prim = 0;
+    for (i = prim; i < n && i < prim + 6; i++) {
+        int32_t y = (int32_t)(i - prim) * REG_FILA + 1;
+        int sel = i == ui.reg_sel;
+        char t[24];
+        if (sel) {
+            cv_round(3, y, 234, REG_FILA - 2, 6, K_ACC);
+            cv_round(4, y + 1, 232, REG_FILA - 4, 5, mix(K_BG, K_ACC, 4));
+        }
+        if (i == 0) {
+            text_c(14, y + 3, &FONT_B, "+", K_ACC);
+            cv_text(28, y + 4, sel ? &FONT_B : &FONT_S, "semilla nueva", K_TEXT);
+            continue;
+        }
+        {
+            const fav_t *f = &proj.fav[i - 1];
+            uint16_t c = f->estilo == EST_PULSO ? K_PULSE : K_PAD;
+            int32_t cy = y + (REG_FILA - 2) / 2;
+            cv_rect(10, cy, 9, 1, mix(K_BG, c, 6));      /* una estrella en cruz */
+            cv_rect(14, cy - 4, 1, 9, mix(K_BG, c, 6));
+            cv_disc(14, cy, 2, c);
+            if (f->semilla == est_semilla)       /* la que suena */
+                cv_rect(0, cy - 3, 2, 7, en_playing ? K_ACC : K_DIM);
+            hex8(f->semilla, t);
+            cv_text(26, y + 4, sel ? &FONT_B : &FONT_S, t, sel ? K_TEXT : K_DIM);
+            {
+                char *p = t;
+                const char *a = ES_NOTA[f->tonica_pc % 12], *b = ES_MODO[f->modo % 6];
+                while (*a)
+                    *p++ = *a++;
+                *p++ = ' ';
+                while (*b)
+                    *p++ = *b++;
+                *p = 0;
+            }
+            cv_text(118, y + 6, &FONT_XS, t, sel ? K_TEXT : K_DIM);
+            {
+                uint32_t m = f->dur_s / 60u, sg = f->dur_s % 60u;
+                char *p;
+                itoa_u(m, t);
+                p = t;
+                while (*p)
+                    p++;
+                *p++ = ':';
+                *p++ = (char)('0' + sg / 10u);
+                *p++ = (char)('0' + sg % 10u);
+                *p = 0;
+            }
+            cv_text(230 - text_w(&FONT_XS, t), y + 6, &FONT_XS, t, sel ? K_TEXT : K_DIM);
+        }
+    }
+    if (n == 1)
+        text_c(120, 2 * REG_FILA + 8, &FONT_XS, "manten SAVE para guardar la que suena", K_DIM);
+}
+
 
 /* ESTELA 0.2.3 (DISENO.md §11.1.3): las páginas Capas (ENV) y Arpegio (ARP), sobre el mismo fondo de estrellas */
 #define K_ARP RGB(64, 206, 230)          /* arpegio cian */
@@ -1504,7 +1699,7 @@ static int help_lines(int b, const char *l[HELP_LINES])
     case B_REC: L("FREEZE: THE CHORD HOLDS"); L(" AND THE REVERB RINGS ON"); L("AGAIN: THAW"); break;
     case B_OCTDN: L("THE BELLS AN OCTAVE DOWN"); L("WITH OCT+, 5 S: UPDATE MODE"); break;
     case B_OCTUP: L("THE BELLS AN OCTAVE UP"); L("WITH OCT-, 5 S: UPDATE MODE"); break;
-    case B_SAVE: L("SAVES ALL EIGHT PIECES"); L("KEEP HOLDING: THE PIECE"); L(" BACK TO ITS RECIPE"); break;
+    case B_SAVE: L("GUARDA EL PROYECTO"); L("MANTENLO: LA CANCION"); L(" AL REGISTRO (PRESETS)"); break;
     default: break;
     }
 #undef L
@@ -1552,6 +1747,8 @@ static void draw_main(void)
     if (ui.view == V_PAD)
         for (i = 0; i < CAPA_N; i++)
             h = hash(h, (uint32_t)(en_capa[i] * 22.0f));
+    if (ui.view == V_REG)                       /* 0.2.8 */
+        h = hash(h, (uint32_t)ui.reg_sel | (uint32_t)proj.nfav << 8 | (uint32_t)en_playing << 16);
     if (ui.view == V_SPACE && en_playing)       /* la aurora se mueve siempre */
         h = hash(h, plat_ms() / 50u);
     {                                           /* 0.2.7: el Salto se mueve siempre */
@@ -1570,6 +1767,8 @@ static void draw_main(void)
         draw_radar();
     else if (ui.view == V_SPACE)
         draw_atmosfera();
+    else if (ui.view == V_REG)
+        draw_registro();
     else {
         float f;
         int fs = salto_fase(&f);
@@ -1628,6 +1827,11 @@ static void draw_knobs(void)
         for (k = 0; k < NVIEWS; k++)
             cv_round(xd + k * 6, 3, 4, 4, 2, k == ui.view ? K_ACC : K_LINE);
     }
+    if (ui.view == V_REG) {                     /* 0.2.8: el Registro no tiene mandos: cómo se usa */
+        text_c(120, 16, &FONT_XS, "PRESETS: elegir    SEL: viajar", K_TEXT);
+        text_c(120, 32, &FONT_XS, "manten SAVE: guardar la que suena", K_DIM);
+        text_c(120, 48, &FONT_XS, "manten SEL: borrar la fila", K_DIM);
+    }
     for (i = 0; i < 4; i++) {
         int k = VIEW_KNOB[ui.view][i], lo, hi, v, hot = now_touch && ui.touched == (int)i;
         int32_t x = (int32_t)i * 60, cx = x + 30;
@@ -1659,7 +1863,8 @@ static void draw_knobs(void)
 static void leds(void)
 {
     uint32_t b = 0, k = 0, i, ap = pool_abs();
-    b |= 1u << VIEW_BTN[ui.view];
+    if (VIEW_BTN[ui.view] < NB)                  /* (el Registro no tiene botón) */
+        b |= 1u << VIEW_BTN[ui.view];
     if (en_playing)
         b |= 1u << B_PLAY;
     if (en_frozen)

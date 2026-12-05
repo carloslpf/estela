@@ -70,6 +70,8 @@ static int project_valid(void)                  /* an older format: the recipes 
         return 0;
     if (proj.format != PROJ_FORMAT || proj.piece >= NPIECES)
         return 0;
+    if (proj.nfav > NFAV)                       /* ESTELA 0.2.8 */
+        proj.nfav = 0;
     for (i = 0; i < NPIECES; i++)
         if (!pool_ok(proj.slot[i].pool) || !pars_ok(proj.slot[i].par))
             return 0;

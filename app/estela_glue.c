@@ -86,6 +86,28 @@ static uint32_t est_carga(void) { return est_carga_host; }
 static uint32_t est_carga(void) { return plat_cpu_pct(); }
 #endif
 
+/* ESTELA 0.2.8: el Registro. Viajar a una canción: se genera en el búfer de la siguiente (que el render no lee) y se
+ * pasa a ella como con EDIT; desde ella sigue la cadena de siguientes. -1: todavía se está entregando la anterior */
+static int est_viajar(uint32_t s, uint8_t estilo)
+{
+    if (est_esperando)
+        return -1;
+    est_semilla_sig = s;
+    est_estilo_sig = estilo;
+    esc_generar(s, estilo, EST_INV_A, &est_buf[est_cur ^ 1]);
+    est_lista = 1;
+    en_next();
+    return 0;
+}
+
+static uint32_t est_semilla_nueva(uint32_t ruido)   /* splitmix: del reloj y la semilla de ahora */
+{
+    uint32_t z = est_semilla + 0x9E3779B9u * (ruido | 1u);
+    z = (z ^ (z >> 16)) * 0x85EBCA6Bu;
+    z = (z ^ (z >> 13)) * 0xC2B2AE35u;
+    return z ^ (z >> 16);
+}
+
 static void estela_frame(void)                  /* cada cuadro del hilo principal */
 {
     en_load(est_carga(), plat_ms());

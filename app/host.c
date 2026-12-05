@@ -17,6 +17,8 @@ int app_expect(const char *what, int *got)
         g = en_frozen;
     else if (!strcmp(what, "view"))
         g = ui.view;
+    else if (!strcmp(what, "nfav"))              /* ESTELA 0.2.8: favoritos en el Registro */
+        g = proj.nfav;
     else if (!strcmp(what, "piece"))
         g = proj.piece;
     else if (!strcmp(what, "pool"))               /* the scale, relative to the root (hex ok) */
