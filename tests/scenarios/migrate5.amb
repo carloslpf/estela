@@ -1,0 +1,20 @@
+# ESTELA 0.2.15: un proyecto de la 0.2.14 (formato 5) se carga con sus mandos y su Registro; los del canal de cada capa
+# (par32-37: brillo del pad, brillo, eco y vibrato de la melodia, filtro y eco de la secuencia) empiezan en 50
+wait 300
+storev5 44
+reboot
+wait 300
+expect par0 44
+expect nfav 2
+expect par28 70
+expect par32 50
+expect par37 50
+# en ENV, con la melodia elegida, el mando 4 es su vibrato
+tap ENV
+turn SELECT 1
+turn K4 -10
+expect par35 40
+# con la secuencia elegida, el mando 2 es su filtro
+turn SELECT 3
+turn K2 5
+expect par36 55

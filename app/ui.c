@@ -100,6 +100,25 @@ static const char *const MIX_NOMBRE[MIX_N] = {"PAD", "MELODIA", "BAJO", "ARPEGIO
 #define ARPV_N 3
 static const uint8_t ARPV_PAR[ARPV_N] = {P_ARPG, P_ARPM, P_ARPA};
 static const char *const ARPV_NOMBRE[ARPV_N] = {"GRAVE", "MEDIO", "ALTO"};
+/* ESTELA 0.2.15 (Carlos): en ENV, los cuatro mandos son el canal de la capa elegida con SELECT; el primero, su volumen */
+static const uint8_t MIX_KNOB[MIX_N][4] = {
+    {P_PAD, P_SWELL, P_PADBRI, P_DRIFT},        /* pad: nivel, ataque, brillo (solo el pad), ensemble */
+    {P_MEL, P_MELBRI, P_MELECO, P_MELVIB},      /* melodía: nivel, brillo, eco, vibrato */
+    {P_BASS, P_BASSOCT, P_GLIDE, K_NONE},       /* bajo: nivel, octava, glide */
+    {P_BELLS, P_BTONE, P_BOCT, P_EVOLVE},       /* arpegios: nivel, filtro, octava, eco (como en ARP) */
+    {P_PULSE, P_SEQF, P_SEQECO, K_NONE},        /* secuencia: nivel, filtro, eco */
+    {P_HITS, P_HATS, K_NONE, K_NONE},           /* percusión: nivel, tono */
+};
+static const char *const MIX_LABEL[MIX_N][4] = {
+    {"Nivel", "Ataque", "Brillo", "Ensemble"},
+    {"Nivel", "Brillo", "Eco", "Vibrato"},
+    {"Nivel", "Octava", "Glide", ""},
+    {"Nivel", "Filtro", "Octava", "Eco"},
+    {"Nivel", "Filtro", "Eco", ""},
+    {"Nivel", "Tono", "", ""},
+};
+static int view_knob(int v, int i) { return v == V_PAD ? MIX_KNOB[ui.mix_sel % MIX_N][i] : VIEW_KNOB[v][i]; }
+static const char *knob_label(int v, int i) { return v == V_PAD ? MIX_LABEL[ui.mix_sel % MIX_N][i] : KNOB_LABEL[v][i]; }
 
 /* the screen reader (announce.c; speak() below): a message went to it this frame, so speak() leaves what it
  * changed be; and the transport as last said (PLAY says its own: the engine takes it a block later) */
@@ -605,7 +624,7 @@ static void input(void)
     }
     for (i = 0; i < 4; i++)
         if ((e = plat_enc(EN_K1 + (int)i)) != 0) {
-            turn(EN_K1 + (int)i, VIEW_KNOB[ui.view][i], e);
+            turn(EN_K1 + (int)i, view_knob(ui.view, (int)i), e);
             ui.touched = (int8_t)i;
             ui.touch_until = plat_ms() + 1200u;
             ui.act_t = ui.turn_t = plat_ms();
@@ -1769,7 +1788,7 @@ static int help_lines(int b, const char *l[HELP_LINES])
 #define L(t) (l[n++] = (t))
     switch (b) {
     case B_HOME: L("THE GARDEN"); L("TEMPO, EVOLVE, MOTION, DRIFT"); L("+ SELECT: TEMPO"); break;
-    case B_ENV: L("CAPAS Y PAD"); L("SELECT: ELIGE LA CAPA"); L("PRESETS: SU VOLUMEN"); break;
+    case B_ENV: L("CAPAS: SELECT ELIGE"); L("PRESETS: SU VOLUMEN"); L("MANDOS: LOS DE ESA CAPA"); break;
     case B_ARP: L("ARPEGIOS"); L("SELECT: GRAVE, MEDIO, ALTO"); L("PRESETS: SU VOLUMEN"); break;
     case B_LFO: L("THE BASS"); L("LEVEL, OCTAVE, GLIDE, FIFTH"); break;
     case B_SEQ: L("THE PULSE"); L("LEVEL, HITS, SWING, HATS"); break;
@@ -1876,7 +1895,8 @@ static void draw_knobs(void)
     uint32_t h = hash(2166136261u, ui.view | (uint32_t)ui.touched << 8), i;
     int now_touch = plat_ms() < ui.touch_until;
     for (i = 0; i < 4; i++)
-        h = hash(h, (uint32_t)knob_get(VIEW_KNOB[ui.view][i]));
+        h = hash(h, (uint32_t)knob_get(view_knob(ui.view, (int)i)));
+    h = hash(h, ui.view == V_PAD ? ui.mix_sel : 0u);   /* ESTELA 0.2.15: los mandos de ENV siguen a la capa */
     h = hash(h, (uint32_t)now_touch);
     if (ui.view == V_SETUP)                     /* ESTELA 0.1.2: el medidor por partes */
         h = hash(hash(h, (uint32_t)en_prof[0] | (uint32_t)en_prof[1] << 8 | (uint32_t)en_prof[2] << 16 | (uint32_t)en_prof[3] << 24), en_shed);
@@ -1920,7 +1940,7 @@ static void draw_knobs(void)
         text_c(120, 48, &FONT_XS, "manten SEL: borrar la fila", K_DIM);
     }
     for (i = 0; i < 4; i++) {
-        int k = VIEW_KNOB[ui.view][i], lo, hi, v, hot = now_touch && ui.touched == (int)i;
+        int k = view_knob(ui.view, (int)i), lo, hi, v, hot = now_touch && ui.touched == (int)i;
         int32_t x = (int32_t)i * 60, cx = x + 30;
         char t[16];
         uint16_t bg = hot ? K_PANEL : K_BG, fill = hot ? K_ACC : K_DIAL;
@@ -1932,7 +1952,7 @@ static void draw_knobs(void)
             cv_round(x + 3, 11, 54, 57, 6, K_PANEL);
         knob_range(k, &lo, &hi);
         v = knob_get(k);
-        caps(t, KNOB_LABEL[ui.view][i], sizeof t);
+        caps(t, knob_label(ui.view, (int)i), sizeof t);
         text_c(cx, 12, &FONT_XS, t, hot ? K_TEXT : K_DIM);
         if (k != K_CPU && hi - lo < 6) {         /* a switch: its positions as pips */
             int n = hi - lo + 1, j, pw = n > 4 ? 6 : 9, gap = 3, w0 = n * (pw + gap) - gap;
@@ -2051,9 +2071,9 @@ static void sp_value(int k)
 }
 static void sp_knob(int view, int i)           /* "Swell 60": the name the page gives it, then its value */
 {
-    sp_cat(KNOB_LABEL[view][i]);
+    sp_cat(knob_label(view, i));
     sp_cat(" ");
-    sp_value(VIEW_KNOB[view][i]);
+    sp_value(view_knob(view, i));
 }
 
 static void sp_chord_q(int root, const char *q)   /* "E minor 7" */
@@ -2205,7 +2225,7 @@ static void sp_snap(void)
 {
     int i;
     for (i = 0; i < 4; i++)
-        sp.val[i] = (int16_t)knob_get(VIEW_KNOB[ui.view][i]);
+        sp.val[i] = (int16_t)knob_get(view_knob(ui.view, i));
     sp.view = ui.view;
     sp.help = ui.help;
     sp.ext = en_ext;
@@ -2271,7 +2291,7 @@ static void speak(void)
         return;
     }
     for (i = 0; i < 4; i++) {                         /* a knob turning */
-        int v = knob_get(VIEW_KNOB[ui.view][i]);
+        int v = knob_get(view_knob(ui.view, i));
         if (v != sp.val[i]) {
             sp.val[i] = (int16_t)v;
             if (changed < 0)
@@ -2314,7 +2334,7 @@ static void speak_dump(void)
         sp_page(0);
         sp_print("SCREEN", sp_buf);
         for (i = 0; i < 4; i++) {
-            int k = VIEW_KNOB[v][i];
+            int k = view_knob(v, i);
             knob_range(k, &lo, &hi);
             for (x = lo; x <= hi; x++) {
                 if (k < P_NPARAMS)

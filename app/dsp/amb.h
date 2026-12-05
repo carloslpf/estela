@@ -56,6 +56,7 @@ enum {
     P_BASSOCT, P_GLIDE, P_FIFTH,                      /* bass: its octave, its glide, how often it leans on the fifth */
     P_SWING, P_HATS,                                  /* pulse: swing, the hats' colour */
     P_MEL, P_ARPM, P_ARPG, P_ARPA,                    /* ESTELA 0.2.14, la Mezcla: melodía y cada arpegio */
+    P_PADBRI, P_MELBRI, P_MELECO, P_MELVIB, P_SEQF, P_SEQECO,   /* ESTELA 0.2.15: el canal de cada capa (ENV) */
     P_NPARAMS
 };
 typedef struct {

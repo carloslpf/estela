@@ -1,0 +1,20 @@
+# ESTELA 0.2.15: el canal de cada capa (ENV), cancion 1 desde su primera melodia: 20 s como sale; 20 s con la melodia
+# mas brillante (80), mas eco (90) y mas vibrato (100); 20 s con el pad mas oscuro (Brillo del pad 15)
+wait 300
+wait 40000
+wav c1.wav
+wait 20000
+wavstop
+par 33 80
+par 34 90
+par 35 100
+wav c2.wav
+wait 20000
+wavstop
+par 33 50
+par 34 50
+par 35 50
+par 32 15
+wav c3.wav
+wait 20000
+wavstop

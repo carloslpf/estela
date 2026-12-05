@@ -223,7 +223,7 @@ EN_RAM static void arp_kernel(uint32_t n, int k, float g)
     uint32_t j;
     float ph = a->ph, s1 = a->s1, s2 = a->s2, inc = 0.0f, idt = 1.0f, f = 0.0f, a0 = 0.0f, da = 0.0f, pl = 0.0f,
           pr = 0.0f;
-    const float q = a->q, se = a->send_e * (k == 1 ? 1.0f : arp_eco), sr = a->send_r;
+    const float q = a->q, se = a->send_e * (k == 1 ? seq_eco : arp_eco), sr = a->send_r;   /* 0.2.15: Eco de la secuencia */
     const int hb = k == 0 ? 0 : k == 2 ? 1 : 2;
     const int haas = k != 1 && (k == 3 ? ar_alto_modo : ar_pan_modo) == PAN_RETARDO;
     /* la copia, al otro lado: el arpegio está a la derecha, el contra a la izquierda, el alto donde diga la semilla */
@@ -304,7 +304,7 @@ static void render_arps(uint32_t n)
             a->fenv *= a->fdec;
             ar_inc[k][sb] = mtof(a->pitch) * (1.0f / EN_SR);
             ar_idt[k][sb] = 1.0f / ar_inc[k][sb];
-            fc = a->base * bri_k * (k == 1 ? 1.0f : arp_fk) * fm_exp2f(a->depth * a->fenv + 0.3f * motion * mod[2].v);   /* 0.2.5: Brillo */
+            fc = a->base * bri_k * (k == 1 ? seq_fk : arp_fk) * fm_exp2f(a->depth * a->fenv + 0.3f * motion * mod[2].v);   /* 0.2.5: Brillo */
             ar_f[k][sb] = 2.0f * fm_sin_pi(FM_PI * fm_minf(fc * (1.0f / EN_SR), 0.12f));
             if (k == 1)                         /* la secuencia, en el centro */
                 pn = 0.0f;

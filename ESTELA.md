@@ -131,3 +131,7 @@ Compilar (la toolchain y el SDK de JieLi están en la copia de `compilacion/`, f
   (`vol_decir`), SELECT ya no cambia de página; SAVE corto `reg_abrir` (o vuelve), mantenido `reg_guardar` (que guarda
   aunque ya fuera favorita). `draw_capas` marco y muesca; `draw_radar` los tres volúmenes. Tests: first.amb (SELECT y
   PRESETS en ENV y ARP), migrate*.amb y registro.amb con SAVE corto/largo.
+- **0.2.15**: P_PADBRI, P_MELBRI, P_MELECO, P_MELVIB, P_SEQF, P_SEQECO (32-37, def 50; `pad_bri` en el paso bajo del
+  bus del pad, `mel_bk`, `mel_eco`, `mel_vib`, `seq_fk`, `seq_eco`). `ui.c` MIX_KNOB/MIX_LABEL, `view_knob()` y
+  `knob_label()` en lugar de VIEW_KNOB/KNOB_LABEL. PROJ_FORMAT 6; `project.c` macro VIEJO(N, NP) para los formatos 4 y
+  5. `host.c` storev5; `tests/scenarios/migrate5.amb`; `tests/escucha/canal.amb`.

@@ -5,7 +5,7 @@
   "author": "ESTELA authors; AMB-1 by Charles Vestal",
   "license": "MPL-2.0",
   "tagline": "Generative space ambient for the FM-1 (based on AMB-1)",
-  "description": "ESTELA turns the M-VAVE FM-1 into a generative space ambient machine. Version 0.2.14.1: mezclador en ENV y ARP; SAVE corto abre el Registro",
+  "description": "ESTELA turns the M-VAVE FM-1 into a generative space ambient machine. Version 0.2.15: en ENV, los mandos de la capa elegida",
   "tags": ["ambient", "generative", "experimental"],
   "screenshot": "docs/img/screen-garden.png",
   "hardware": {
