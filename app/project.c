@@ -273,6 +273,17 @@ int project_load(void)
     return -1;
 }
 
+/* ESTELA 0.3.3 (Carlos): lo que se toca en una sesión (volúmenes, octavas, filtros...) no se queda al apagar: al
+ * encender, todos los mandos vuelven a la receta. Se conservan Afinar y MIDI (globales), las Luces, la Variedad y el
+ * Registro (los favoritos, con sus mandos: al viajar a uno, vuelven los suyos). */
+void project_fresh(void)
+{
+    int i;
+    for (i = 0; i < NPIECES; i++)
+        recipe(i, &proj.slot[i]);
+    take(&proj.slot[proj.piece]);
+}
+
 int project_save(void)
 {
     keep();

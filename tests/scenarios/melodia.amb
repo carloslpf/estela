@@ -23,7 +23,8 @@ expect mel_color 3
 storev7 44
 reboot
 wait 300
-expect par0 44
+# 0.3.3: al encender, los mandos vuelven a la receta (se carga el resto)
+expect par0 70
 expect par38 0
 expect nfav 1
 expect fav0_mandos 1

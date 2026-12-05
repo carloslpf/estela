@@ -6,7 +6,8 @@ storev3 33
 reboot
 wait 300
 expect piece 0
-expect par0 33
+# 0.3.3: al encender, los mandos vuelven a la receta (se carga el resto)
+expect par0 70
 expect par23 0
 expect par24 20
 expect par25 35
@@ -17,5 +18,6 @@ wait 1200
 release SAVE
 reboot
 wait 300
-expect par0 33
+# 0.3.3: al encender, los mandos vuelven a la receta (se carga el resto)
+expect par0 70
 expect par26 0

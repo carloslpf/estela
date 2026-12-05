@@ -5,7 +5,8 @@ wait 300
 storev10 44
 reboot
 wait 300
-expect par0 44
+# 0.3.3: al encender, los mandos vuelven a la receta (se carga el resto)
+expect par0 70
 expect nfav 1
 expect fav0_nombre 16961
 expect fav0_mandos 1

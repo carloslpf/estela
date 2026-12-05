@@ -219,3 +219,7 @@ Compilar (la toolchain y el SDK de JieLi están en la copia de `compilacion/`, f
   `cos_tilt`, `cos_eco`, `cos_alt` (`tilt_de`, `envio_de`). `estela_espacio.c`: `sp_kernel` con inclinación (un polo
   a 600 Hz, `rf_lp`) y envíos del ruido; los cósmicos con un polo a 1,5 kHz (`cf_lp`), envío al eco y la altura en
   `sp_fx_start` y en el látigo, la lluvia (tope 9,5 kHz) y la onda. Tests `migrate10.amb`, `mandos030.amb`.
+- **0.3.3**: `project.c` `project_fresh()`: cada `slot` a su receta (`recipe`) y `take` de la pieza que suena
+  (Afinar y MIDI, globales, se quedan); `app.c` `app_init` lo llama tras `project_load()`. Lo guardado (Registro,
+  Variedad, Luces, pieza) sigue cargándose; los mandos de la sesión no. Test `sesion.amb`; migraciones y `motion.amb`
+  esperan la receta tras reiniciar.

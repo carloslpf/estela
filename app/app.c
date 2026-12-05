@@ -16,6 +16,7 @@ void app_init(void)
 {
     en_init();
     project_load();                      /* defaults when nothing (or another format) is saved */
+    project_fresh();                     /* ESTELA 0.3.3: los mandos de la sesión anterior no se quedan */
     project_apply();
     estela_init();                       /* ESTELA: la primera canción y la siguiente */
 }

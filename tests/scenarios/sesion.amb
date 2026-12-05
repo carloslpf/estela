@@ -1,0 +1,31 @@
+# ESTELA 0.3.3: lo que se toca en una sesion (octavas, volumenes, filtros...) no se queda al apagar: al encender, los
+# mandos vuelven a la receta. Se quedan el Registro (cada favorito con sus mandos), la Variedad y Afinar (par16)
+wait 300
+par 21 -1
+par 0 30
+par 45 20
+par 16 3
+variedad 1
+expect par21 -1
+press SAVE
+wait 1200
+release SAVE
+wait 200
+expect nfav 1
+expect store_writes >0
+reboot
+wait 300
+expect par21 0
+expect par0 70
+expect par45 70
+expect par16 3
+expect variedad 1
+expect nfav 1
+# viajar al favorito devuelve sus mandos
+tap SAVE
+wait 100
+turn PRESET 1
+tap SEL
+wait 300
+expect par0 30
+expect par21 -1

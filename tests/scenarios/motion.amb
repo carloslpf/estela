@@ -30,6 +30,7 @@ expect dirty 0
 expect store_writes >0
 reboot
 wait 300
-expect par0 50
-expect par21 1
+# 0.3.3: al encender, los mandos de la sesion no se quedan: vuelven a la receta
+expect par0 70
+expect par21 0
 expect playing 1
