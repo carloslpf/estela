@@ -65,3 +65,6 @@ Compilar (la toolchain y el SDK de JieLi están en la copia de `compilacion/`, f
   cometa de la melodía, anillo del bajo, ruta de secciones). El motor publica `en_mel_pitch`, `en_mel_env`,
   `en_bass_note`, `en_bass_hits`. `est_escala` pasa el tempo de cada canción nueva a `proj.par[P_TEMPO]`. La escucha
   hace capturas a las 2:45 (Pulso) y al final.
+- **0.2.2.1**: medida de Carlos con la 0.2.2: CPU 40, pico 44 (CUE 11, ESP 5, MEL 7, ECO 14). El arpegio se
+  tapaba con la melodía (mismo registro, ~8-10 dB por debajo; no deja de tocar): ganancia 0,18 → 0,24, velocidad
+  con melodía −2 (antes −6), paseo estéreo ±0,7.

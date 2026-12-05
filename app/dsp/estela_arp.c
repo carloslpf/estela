@@ -100,7 +100,7 @@ static void ar_song_load(void)
         }
         if (k)
             a->send_e *= 0.4f, a->send_r *= 0.5f;   /* la secuencia grave: más seca */
-        a->pan_w = k ? 0.0f : 0.45f;
+        a->pan_w = k ? 0.0f : 0.7f;                /* 0.2.2.1: más abierto (antes 0,45), para separarse de la melodía */
     }
 }
 
@@ -254,6 +254,6 @@ static void render_arps(uint32_t n)
                 break;
             }
         }
-        EN_FAR(arp_kernel)(n, k, k ? 0.22f : 0.18f);   /* bajo la melodía; 0.2.1.1: +2 dB, se perdía con ella */
+        EN_FAR(arp_kernel)(n, k, k ? 0.22f : 0.24f);   /* bajo la melodía; 0.2.1.1 y 0.2.2.1: más alto, se perdía con ella */
     }
 }

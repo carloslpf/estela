@@ -318,7 +318,7 @@ int esc_nota_arreglo(const esc_cancion *c, int voz, int t, int *vel, int *dur, i
     *vel = voz ? (ps->acento ? 104 : 80) : (ps->acento ? 92 : 68);
     if (pt->estilo == ARP_ECO) *vel = 70;
     if (eco) *vel = eco == 1 ? 40 : 22;
-    if (!voz && mel_en(c, t)) *vel -= 6;               /* debajo de la melodía (§6.2); 0.2.1.1: -6, no -14 (se perdía) */
+    if (!voz && mel_en(c, t)) *vel -= 2;               /* debajo de la melodía (§6.2); 0.2.1.1: -6; 0.2.2.1: -2 (se perdía) */
     if (*vel < 1) *vel = 1;
     return n;
 }
