@@ -1,0 +1,30 @@
+# ESTELA 0.2.11: el estereo de los arpegios, solo arpegios y melodia (pad, bajo, secuencia y percusion a 0).
+# 1) cancion 2 (48DAB3E2): RETARDO, el arpegio a la derecha y su copia retrasada a la izquierda; el contra, a la izquierda
+# 2) cancion 5 (471603A2): FIJO, el arpegio a un lado y el contra al otro
+# 3) cancion 7 (07F748A5): BARRIDO, los dos en espejo (el contra solo en el estribillo)
+wait 300
+par 0 0
+par 2 0
+par 3 0
+par 7 0
+tap EDIT
+wait 19000
+wav e1.wav
+wait 30000
+wavstop
+tap EDIT
+wait 1500
+tap EDIT
+wait 1500
+tap EDIT
+wait 14000
+wav e2.wav
+wait 30000
+wavstop
+tap EDIT
+wait 1500
+tap EDIT
+wait 91000
+wav e3.wav
+wait 30000
+wavstop

@@ -69,6 +69,19 @@ typedef struct {
     float send_e, send_r;
 } ar_t;
 static ar_t ar[AR_N];
+/* 0.2.11 (idea de Carlos): el estéreo de los arpegios, según la canción:
+ *   BARRIDO  como hasta ahora, pasean de un lado a otro (~20 s la vuelta); con contra-arpegio, en espejo: cuando uno va
+ *            a la izquierda el otro va a la derecha
+ *   FIJO     quietos: el arpegio a un lado, el contra al otro
+ *   RETARDO  el arpegio a un lado y una copia retrasada 12-24 ms al otro (efecto de precedencia: más ancho sin que se
+ *            oiga como eco); el contra, si lo hay, más hacia el centro del otro lado
+ * La secuencia grave sigue en el centro. */
+enum { PAN_BARRIDO, PAN_FIJO, PAN_RETARDO };
+#define HAAS_N 1024                             /* 23 ms a 44,1 kHz: cabe el retardo más largo */
+static uint8_t ar_pan_modo;
+static float ar_lado = 1.0f, ar_pan;
+static int ar_haas_d = 600, ar_hw;
+static float ar_hbuf[HAAS_N];
 static float ar_inc[AR_N][STR_SB], ar_idt[AR_N][STR_SB], ar_amp[AR_N][STR_SB + 1], ar_f[AR_N][STR_SB],
     ar_pl[AR_N][STR_SB], ar_pr[AR_N][STR_SB];
 
@@ -106,9 +119,18 @@ static void ar_song_load(void)
         if (k == 2)                                 /* 0.2.10: el contra, algo más oscuro y algo más seco */
             a->base *= 0.7f, a->send_e *= 0.7f;
         a->pan_w = k == 1 ? 0.0f : 0.7f;           /* 0.2.2.1: más abierto (antes 0,45), para separarse de la melodía */
-        a->pan_ph = k == 2 ? ar[0].pan_ph + 0.5f : a->pan_ph;   /* el contra, al otro lado */
-        if (a->pan_ph >= 1.0f)
-            a->pan_ph -= 1.0f;
+    }
+    {   /* 0.2.11: cómo se colocan los arpegios en esta canción (de la semilla, sin tocar el azar de nadie) */
+        uint32_t h = song->semilla * 0x9E3779B9u;
+        int i;
+        h ^= h >> 15;
+        h *= 0x85EBCA6Bu;
+        h ^= h >> 13;
+        ar_pan_modo = (uint8_t)(h % 10u < 4u ? PAN_BARRIDO : h % 10u < 7u ? PAN_FIJO : PAN_RETARDO);
+        ar_lado = (h >> 8 & 1u) ? 1.0f : -1.0f;
+        ar_haas_d = (int)((0.012f + 0.012f * (float)(h >> 9 & 15u) * (1.0f / 15.0f)) * EN_SR);   /* 12-24 ms */
+        for (i = 0; i < HAAS_N; i++)
+            ar_hbuf[i] = 0.0f;
     }
 }
 
@@ -188,6 +210,10 @@ EN_RAM static void arp_kernel(uint32_t n, int k, float g)
     float ph = a->ph, s1 = a->s1, s2 = a->s2, inc = 0.0f, idt = 1.0f, f = 0.0f, a0 = 0.0f, da = 0.0f, pl = 0.0f,
           pr = 0.0f;
     const float q = a->q, se = a->send_e * (k == 1 ? 1.0f : arp_eco), sr = a->send_r;
+    const int haas = k == 0 && ar_pan_modo == PAN_RETARDO;
+    const float hl = ar_lado > 0.0f ? 0.75f : 0.0f, hr = ar_lado > 0.0f ? 0.0f : 0.75f;   /* la copia, al otro lado */
+    int hw = ar_hw;
+    const int hd = ar_haas_d;
     for (j = 0; j < n; j++) {
         float x, hp;
         if (!(j & 31u)) {
@@ -206,9 +232,18 @@ EN_RAM static void arp_kernel(uint32_t n, int k, float g)
         a0 += da;
         mixl[j] += x * pl;
         mixr[j] += x * pr;
+        if (haas) {                             /* 0.2.11: la copia retrasada */
+            const float y = ar_hbuf[(hw - hd) & (HAAS_N - 1)];
+            ar_hbuf[hw] = x;
+            hw = (hw + 1) & (HAAS_N - 1);
+            mixl[j] += y * hl;
+            mixr[j] += y * hr;
+        }
         esend[j] += x * se;
         rsend[j] += x * sr;
     }
+    if (haas)
+        ar_hw = hw;
     a->ph = ph;
     a->s1 = en_flush(s1);
     a->s2 = en_flush(s2);
@@ -218,7 +253,10 @@ static void render_arps(uint32_t n)
 {
     uint32_t sb, nsb = (n + 31u) >> 5;
     int k;
-    const float up = k32(0.002f), dn = k32(0.03f);
+    const float up = k32(0.002f), dn = k32(0.03f), pan0 = ar_pan;
+    ar_pan += 0.05f * (float)n / EN_SR;         /* 0.2.11: un solo paseo para los dos (en espejo), aunque uno calle */
+    if (ar_pan >= 1.0f)
+        ar_pan -= 1.0f;
     for (k = 0; k < AR_N; k++) {
         ar_t *a = &ar[k];
         if (!a->sonando && a->env < 1e-4f) {
@@ -249,10 +287,17 @@ static void render_arps(uint32_t n)
             ar_idt[k][sb] = 1.0f / ar_inc[k][sb];
             fc = a->base * bri_k * (k == 1 ? 1.0f : arp_fk) * fm_exp2f(a->depth * a->fenv + 0.3f * motion * mod[2].v);   /* 0.2.5: Brillo */
             ar_f[k][sb] = 2.0f * fm_sin_pi(FM_PI * fm_minf(fc * (1.0f / EN_SR), 0.12f));
-            a->pan_ph += 0.05f * (float)len / EN_SR;   /* el arpegio pasea por el estéreo (~20 s la vuelta) */
-            if (a->pan_ph >= 1.0f)
-                a->pan_ph -= 1.0f;
-            pn = a->pan_w * sine(a->pan_ph);
+            if (k == 1)                         /* la secuencia, en el centro */
+                pn = 0.0f;
+            else if (ar_pan_modo == PAN_BARRIDO) {   /* pasean (~20 s la vuelta); el contra, en espejo */
+                float ph = pan0 + 0.05f * (float)(sb * 32u) / EN_SR + (k == 2 ? 0.5f : 0.0f);
+                if (ph >= 1.0f)
+                    ph -= 1.0f;
+                pn = a->pan_w * sine(ph);
+            } else if (ar_pan_modo == PAN_FIJO)
+                pn = k == 0 ? 0.6f * ar_lado : -0.6f * ar_lado;
+            else
+                pn = k == 0 ? ar_lado : -0.4f * ar_lado;   /* con retardo: el original del todo a su lado */
             ar_pl[k][sb] = fm_cosf((pn + 1.0f) * (FM_PI / 4.0f));
             ar_pr[k][sb] = fm_sinf((pn + 1.0f) * (FM_PI / 4.0f));
             if (len < 32) {                     /* el bucle llega a su parte de la rampa, y ahí se queda */

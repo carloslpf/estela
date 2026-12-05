@@ -102,3 +102,6 @@ Compilar (la toolchain y el SDK de JieLi están en la copia de `compilacion/`, f
   al final de `esc_arreglo`; `estela_arreglo.c` `gen_contra` (flujo 10) y `esc_nota_arreglo` voz 2 (copiados a
   `melodia/src`); `estela_arp.c` AR_N 3 (k 2: el contra, canal 9); `amb.c` `notes_off` hasta el canal 9; `host.c`
   `expect contra`.
+- **0.2.11**: el estéreo de los arpegios: `estela_arp.c` `ar_pan_modo` (BARRIDO, FIJO, RETARDO, de un hash de la
+  semilla), `ar_lado`, un solo paseo `ar_pan` (el contra en espejo), copia retrasada en `arp_kernel` (`ar_hbuf`, 1024
+  muestras, 12-24 ms). `host.c` `expect seed_hi`. `tests/escucha/estereo.amb`.

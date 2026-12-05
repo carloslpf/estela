@@ -31,6 +31,8 @@ int app_expect(const char *what, int *got)
         g = ui.dirty;
     else if (!strcmp(what, "seed_lo"))           /* ESTELA: la semilla que suena (16 bits bajos) y el guardián */
         g = (int)(est_semilla & 0xFFFFu);
+    else if (!strcmp(what, "seed_hi"))           /* ESTELA 0.2.11: los 16 bits altos */
+        g = (int)(est_semilla >> 16);
     else if (!strcmp(what, "song_pos"))
         g = en_song_pos;
     else if (!strcmp(what, "amb_voices"))        /* ESTELA 0.1.3.1: con canción, AMB-1 no suena */
