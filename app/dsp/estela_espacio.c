@@ -142,17 +142,18 @@ static void sp_fx_start(const esc_fx *f)
         cz.att = 0.0f;
         cz.amp = 0.0f;
         switch (f->tipo) {
-        case FX_LASER: {                        /* de arriba abajo, 2-4 octavas, 0,2-1,5 s */
-            float oct = sp_range(2.0f, 4.0f), d = fm_clampf(secs, 0.2f, 1.5f);
+        case FX_LASER: {                        /* 0.2.23 (Carlos: el láser no convencía): el Haz, un rayo lejano.
+                                                 * Dos senos casi iguales que baten despacio, con un brillo una
+                                                 * octava arriba y un temblor de 4-7 Hz; baja media octava o una en
+                                                 * 2-4,5 s, crece y se apaga (seno al cuadrado) y cruza el estéreo */
+            float d = fm_clampf(secs * 2.0f, 2.0f, 4.5f);
             cz.tipo = CZ_LASER;
             cz.len = (uint32_t)(d * EN_SR);
-            cz.inc = hz2inc(fm_minf(hz * 2.0f, 6000.0f));
-            cz.sweep = fm_exp2f(-oct / (d * EN_SR));          /* por muestra */
-            cz.amp = 1.0f;
-            cz.dec = fm_expf(-3.0f / (d * EN_SR));
-            cz.ratio = 1.0f;
-            cz.idx = 0.25f;
-            cz.idec = cz.dec;
+            cz.inc = hz2inc(fm_clampf(hz, 300.0f, 1800.0f));
+            cz.sweep = fm_exp2f(-sp_range(0.5f, 1.0f) / (d * EN_SR));   /* por muestra */
+            cz.ratio = 1.0f + sp_range(0.003f, 0.008f);                 /* el segundo, unos cents arriba: el batido */
+            cz.lfo_inc = hz2inc(sp_range(4.0f, 7.0f));
+            cz.amp = 0.0f;
             break;
         }
         case FX_GORJEO:                         /* ráfagas de 50-400 ms con un LFO de tono de 10-30 Hz */
@@ -432,12 +433,21 @@ static void render_space(uint32_t n)
                 break;
             }
             switch (cz.tipo) {
-            case CZ_LASER: {
-                float m = sine(cz.ph) * cz.idx;
-                x = sine(cz.ph + m + 2.0f);
+            case CZ_LASER: {                    /* 0.2.23: el Haz */
+                if (!(j & 31u)) {
+                    const float u = fm_minf((float)cz.t / (float)cz.len, 1.0f), e = sine(u * 0.5f);
+                    cz.amp = e * e;
+                }
+                x = (0.5f * sine(cz.ph) + 0.4f * sine(cz.mph) + 0.15f * sine(cz.ph * 2.0f)) *
+                    (0.75f + 0.25f * sine(cz.lfo)) * 0.8f;
                 cz.ph += cz.inc;
+                cz.mph += cz.inc * cz.ratio;
+                if (cz.mph >= 1.0f)
+                    cz.mph -= 1.0f;
+                cz.lfo += cz.lfo_inc;
+                if (cz.lfo >= 1.0f)
+                    cz.lfo -= 1.0f;
                 cz.inc *= cz.sweep;
-                cz.amp *= cz.dec;
                 break;
             }
             case CZ_GORJEO:

@@ -163,3 +163,5 @@ Compilar (la toolchain y el SDK de JieLi están en la copia de `compilacion/`, f
   melodia/src). `ui.c` `cancion_nueva(tonica)`: busca semilla con esa tónica (hasta 400); EDIT mira `ui.keys`.
   `estela_glue.c` `est_pref` (0 azar, 1 Etérea, 2 Pulso) en `est_estilo_de`; `est_fijada` (la puso est_viajar: no
   se rehace). `ui.c` `estilo_elegir` en ALGO (set_mode quitado). `host.c` `expect estilo`.
+- **0.2.23**: `estela_espacio.c` FX_LASER/CZ_LASER: el Haz (2 senos con batido `cz.ratio`, octava, temblor `cz.lfo`,
+  envolvente seno², caída 0,5-1 oct en 2-4,5 s). `ui.c` CZ_NOMBRE "HAZ". `tests/escucha/haz.amb`.

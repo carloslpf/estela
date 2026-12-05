@@ -1,0 +1,23 @@
+# ESTELA 0.2.23: el Haz (antes el laser). Cancion 5 (471603A2, Pulso, 101 bpm): hay uno en el paso 64 (~9,5 s) y
+# otro en el 136 (~20 s). Solo la atmosfera: los demas niveles a 0
+wait 300
+tap EDIT
+wait 3000
+tap EDIT
+wait 3000
+tap EDIT
+wait 3000
+tap EDIT
+wait 100
+par 0 0
+par 1 0
+par 2 0
+par 3 0
+par 7 0
+par 28 0
+par 29 0
+par 30 0
+par 31 0
+wav haz.wav
+wait 26000
+wavstop

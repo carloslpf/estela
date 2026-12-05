@@ -1841,7 +1841,7 @@ static int32_t horizonte(int32_t x)             /* la curva del planeta: más al
     return 112 + d * d / 1600;
 }
 
-static const char *const CZ_NOMBRE[5] = {"", "LASER", "GORJEO", "METEORITOS", "SONDA"};
+static const char *const CZ_NOMBRE[5] = {"", "HAZ", "GORJEO", "METEORITOS", "SONDA"};
 
 static void atm_detalle(char *t)                /* la cabecera: lo que suena ("olas + laser") */
 {
