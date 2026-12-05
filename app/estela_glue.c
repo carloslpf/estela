@@ -31,6 +31,7 @@ static uint8_t est_cadena = 1;
 static const uint8_t est_cadena = 0;
 #endif
 static uint32_t est_semilla_nueva(uint32_t ruido);
+static void hs_poner(uint32_t s, uint8_t e);
 static uint32_t est_siguiente(uint32_t s)
 {
     est_rng r;
@@ -87,6 +88,7 @@ static void estela_init(void)                   /* tras cargar el proyecto */
     esc_generar(est_semilla, EST_ETEREO, EST_INV_A, &est_buf[0]);
     en_song(&est_buf[0]);
     est_escala();
+    hs_poner(est_semilla, est_estilo);          /* 0.2.20 */
     est_preparar();
 }
 
@@ -101,16 +103,49 @@ static uint32_t est_carga(void) { return plat_cpu_pct(); }
 
 /* ESTELA 0.2.8: el Registro. Viajar a una canción: se genera en el búfer de la siguiente (que el render no lee) y se
  * pasa a ella como con EDIT; desde ella sigue la cadena de siguientes. -1: todavía se está entregando la anterior */
+static int8_t hs_ir = -1;                       /* 0.2.20: el historial: a qué fila se viaja (-1: a una nueva) */
 static int est_viajar(uint32_t s, uint8_t estilo)
 {
     if (est_esperando)
         return -1;
+    hs_ir = -1;
     est_semilla_sig = s;
     est_estilo_sig = estilo;
     esc_generar(s, estilo, EST_INV_A, &est_buf[est_cur ^ 1]);
     est_lista = 1;
     en_next();
     return 0;
+}
+
+/* ESTELA 0.2.20 (Carlos): el historial. Las últimas 8 canciones que han sonado; OCT- vuelve a la anterior, OCT+
+ * avanza (y desde la última, una nueva, como EDIT). Volver no añade filas; una canción nueva desde en medio corta
+ * las de delante, como el "atrás" de un navegador. */
+#define HS_N 8
+static uint32_t hs_sem[HS_N];
+static uint8_t hs_est[HS_N], hs_n, hs_pos;
+static void hs_poner(uint32_t s, uint8_t e)
+{
+    int i;
+    if (hs_n && hs_pos + 1 < hs_n)
+        hs_n = (uint8_t)(hs_pos + 1);
+    if (hs_n == HS_N) {
+        for (i = 1; i < HS_N; i++)
+            hs_sem[i - 1] = hs_sem[i], hs_est[i - 1] = hs_est[i];
+        hs_n--;
+    }
+    hs_sem[hs_n] = s;
+    hs_est[hs_n] = e;
+    hs_pos = hs_n++;
+}
+static int est_historial(int d)                 /* d -1 o +1: la fila (>= 0), -1 un momento, -2 no hay */
+{
+    int t = (int)hs_pos + d;
+    if (t < 0 || t >= hs_n)
+        return -2;
+    if (est_viajar(hs_sem[t], hs_est[t]))
+        return -1;
+    hs_ir = (int8_t)t;
+    return t;
 }
 
 static uint32_t est_semilla_nueva(uint32_t ruido)   /* splitmix: del reloj y la semilla de ahora */
@@ -136,6 +171,11 @@ static void estela_frame(void)                  /* cada cuadro del hilo principa
         est_semilla_ant = est_semilla;
         est_semilla = est_semilla_sig;
         est_estilo = est_estilo_sig;
+        if (hs_ir >= 0)                         /* 0.2.20: una del historial: no se añade */
+            hs_pos = (uint8_t)hs_ir;
+        else
+            hs_poner(est_semilla, est_estilo);
+        hs_ir = -1;
         est_n++;
         est_lista = 0;
         est_esperando = 1;

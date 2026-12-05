@@ -11,7 +11,9 @@ expect frozen 0
 # the next chord comes on the bar
 tap EDIT
 wait 4000
-tap OCT+
+# (0.2.20: la octava del arpegio, en ARP; OCT es el historial)
+tap ARP
+spin K3 1
 expect par21 1
 tap ENV
 spin K1 -20

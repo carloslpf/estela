@@ -16,7 +16,7 @@
 
 /* the pages, one a layer (a button each); SELECT steps through them in this order */
 enum { V_GARDEN, V_PAD, V_BELLS, V_BASS, V_PULSE, V_SPACE, V_SETUP, V_REG, NVIEWS };   /* 0.2.8: el Registro */
-static const char *const VIEW_NAME[NVIEWS] = {"Viaje", "Mezcla", "Arpegio", "Bajo", "Ritmo", "Atmosfera", "Setup", "Registro"};   /* ESTELA */
+static const char *const VIEW_NAME[NVIEWS] = {"Viaje", "Mezcla", "Arpegio", "Bajo", "Secuencia", "Atmosfera", "Ajustes", "Registro"};   /* ESTELA */
 static const uint8_t VIEW_BTN[NVIEWS] = {B_HOME, B_ENV, B_ARP, B_LFO, B_SEQ, B_FX, B_GLO, NB};   /* Registro: SAVE */
 /* the four knobs of each page: a parameter, or one of these; and what the knob is called there */
 enum { K_LEDS = 100, K_CPU, K_NONE };
@@ -526,6 +526,23 @@ static void reg_abrir(void)                     /* ESTELA 0.2.14.1: SAVE (corto)
             ui.reg_sel = (int8_t)(i + 1);
 }
 
+static void cancion_nueva(void)                 /* ESTELA 0.2.19: EDIT, una canción nueva, al azar */
+{
+    uint32_t s;
+    char t[12];
+    if (est_cadena) {                           /* (el simulador: la siguiente de la cadena fija) */
+        en_next();
+        say("SIGUIENTE CANCION", 0);
+        return;
+    }
+    s = est_semilla_nueva(plat_ms() ^ plat_ticks24() << 5);
+    hex8(s, t);
+    if (est_viajar(s, est_estilo_de(s, est_estilo)) == 0)
+        say("CANCION NUEVA", t);
+    else
+        say("UN MOMENTO", 0);
+}
+
 static void button(int b)
 {
     int v;
@@ -545,18 +562,7 @@ static void button(int b)
                 say("ELIGE UN FAVORITO", "PARA PONERLE NOMBRE");
             break;
         }
-        if (!est_cadena) {                      /* ESTELA 0.2.19: una canción nueva, al azar, cada vez */
-            uint32_t s = est_semilla_nueva(plat_ms() ^ plat_ticks24() << 5);
-            char t[12];
-            hex8(s, t);
-            if (est_viajar(s, est_estilo_de(s, est_estilo)) == 0)
-                say("CANCION NUEVA", t);
-            else
-                say("UN MOMENTO", 0);
-            break;
-        }
-        en_next();
-        say("SIGUIENTE CANCION", 0);
+        cancion_nueva();
         break;
     case B_PLAY:
         sp_tp.playing = !en_playing;
@@ -574,12 +580,20 @@ static void button(int b)
         say("CONGELAR", en_frozen ? "NO" : "SI");
         en_freeze(!en_frozen);                   /* the engine takes it at its next block */
         break;
-    case B_OCTDN: case B_OCTUP:
-        knob_set(P_BOCT, proj.par[P_BOCT] + (b == B_OCTUP ? 1 : -1));
+    case B_OCTDN: case B_OCTUP:                 /* ESTELA 0.2.20: el historial (la octava del arpegio: ARP, 3er mando) */
         {
-            char t[8];
-            en_param_text(P_BOCT, proj.par[P_BOCT], t);
-            say("OCTAVA DEL ARPEGIO", t);
+            int r = est_historial(b == B_OCTUP ? 1 : -1);
+            char t[12];
+            if (r >= 0) {
+                hex8(hs_sem[r], t);
+                say(b == B_OCTUP ? "SIGUIENTE" : "ANTERIOR", t);
+            } else if (r == -1) {
+                say("UN MOMENTO", 0);
+            } else if (b == B_OCTDN) {
+                warn("NO HAY", "ANTERIOR");
+            } else {                            /* desde la última, una nueva: como EDIT */
+                cancion_nueva();
+            }
         }
         break;
     case B_SEL:                                 /* ESTELA 0.2.8: en el Registro, viajar a la fila elegida */
@@ -1920,8 +1934,8 @@ static int help_lines(int b, const char *l[HELP_LINES])
     case B_GLO: L("AJUSTES"); L("TONICA, AFINACION,"); L(" SALIDA MIDI, LUCES"); break;
     case B_EDIT: L("UNA CANCION NUEVA, AL AZAR"); L("EN EL REGISTRO:"); L(" EL NOMBRE DEL FAVORITO"); break;
     case B_REC: L("CONGELAR: LA CANCION"); L(" SE QUEDA EN SU ACORDE"); L("OTRA VEZ: SIGUE"); break;
-    case B_OCTDN: L("EL ARPEGIO UNA OCTAVA"); L(" MAS GRAVE"); L("CON OCT+, 5 S: ACTUALIZAR"); break;
-    case B_OCTUP: L("EL ARPEGIO UNA OCTAVA"); L(" MAS AGUDO"); L("CON OCT-, 5 S: ACTUALIZAR"); break;
+    case B_OCTDN: L("LA CANCION ANTERIOR"); L("(LAS ULTIMAS 8)"); L("CON OCT+, 5 S: ACTUALIZAR"); break;
+    case B_OCTUP: L("LA SIGUIENTE DEL HISTORIAL"); L(" O, DESDE LA ULTIMA, UNA NUEVA"); L("CON OCT-, 5 S: ACTUALIZAR"); break;
     case B_SAVE: L("PULSA: EL REGISTRO"); L("MANTENLO: GUARDA LOS MANDOS"); L(" Y LA CANCION AL REGISTRO"); break;
     default: break;
     }
@@ -2038,8 +2052,7 @@ static void draw_knobs(void)
     cv_begin(240, KNB_H, K_BG);
     {   /* the rule; at its right end, where you are: the page, then the dots */
         char t[12];
-        int k;
-        int32_t xd = 237 - NVIEWS * 6, xt;
+        int32_t xd = 241, xt;                     /* ESTELA 0.2.20: sin los puntos de página (SELECT ya no pasa de página) */
         caps(t, VIEW_NAME[ui.view], sizeof t);
         xt = xd - 5 - text_w(&FONT_XS, t);
         if (ui.view == V_SETUP) {               /* ESTELA: cuerdas, espacio, melodía, eco y placa (%), y el guardián */
@@ -2063,8 +2076,6 @@ static void draw_knobs(void)
             cv_rect(4, 5, xt - 9, 1, K_LINE);
         }
         cv_text(xt, -1, &FONT_XS, t, K_ACC);
-        for (k = 0; k < NVIEWS; k++)
-            cv_round(xd + k * 6, 3, 4, 4, 2, k == ui.view ? K_ACC : K_LINE);
     }
     if (ui.view == V_REG) {                     /* 0.2.8: el Registro no tiene mandos: cómo se usa */
         if (ui.nom_edit) {                      /* 0.2.16: escribiendo un nombre */

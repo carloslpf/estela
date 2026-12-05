@@ -1,0 +1,39 @@
+# ESTELA 0.2.20: el historial con OCT- / OCT+ (cadena fija: 1a B9BC = 47548, 2a 46050)
+wait 200
+expect seed_lo 47548
+tap OCT-
+wait 300
+expect seed_lo 47548
+tap EDIT
+wait 8000
+expect seed_lo 46050
+tap OCT-
+wait 8000
+expect seed_lo 47548
+tap OCT+
+wait 8000
+expect seed_lo 46050
+# desde la ultima, OCT+ es una nueva (la cadena fija la da: la 3a), y OCT- vuelve
+tap OCT+
+wait 8000
+expect seed_lo 54039
+tap OCT-
+wait 8000
+tap OCT-
+wait 8000
+expect seed_lo 47548
+tap OCT-
+wait 300
+expect seed_lo 47548
+# una nueva desde la primera corta las de delante (con la cadena fija vuelve a ser la 2a; en el FM-1, otra)
+tap EDIT
+wait 8000
+expect seed_lo 46050
+tap OCT+
+wait 8000
+expect seed_lo 54039
+tap OCT-
+wait 8000
+tap OCT-
+wait 8000
+expect seed_lo 47548

@@ -152,3 +152,6 @@ Compilar (la toolchain y el SDK de JieLi están en la copia de `compilacion/`, f
   `est_semilla_nueva(plat_ticks24() ^ plat_ms() << 8)`; `est_semilla_ant`. `ui.c` EDIT: `est_viajar(semilla nueva,
   est_estilo_de(...))`, "CANCION NUEVA". `host.c` comando `cadena N` y `expect seed_azar`. Test `azar.amb`. Ojo: en
   el host plat_ticks24 es el reloj real, así que con `cadena 0` las semillas cambian en cada ejecución.
+- **0.2.20**: `estela_glue.c` historial `hs_sem/hs_est[8]`, `hs_poner`, `est_historial(d)`, `hs_ir` (lo limpia
+  `est_viajar`; en el cambio de canción, si viene del historial no se añade). `ui.c` `cancion_nueva()` (EDIT y OCT+
+  desde la última); OCT ya no toca P_BOCT. `draw_knobs` sin los puntos de página; VIEW_NAME Secuencia, Ajustes.
