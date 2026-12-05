@@ -155,3 +155,7 @@ Compilar (la toolchain y el SDK de JieLi están en la copia de `compilacion/`, f
 - **0.2.20**: `estela_glue.c` historial `hs_sem/hs_est[8]`, `hs_poner`, `est_historial(d)`, `hs_ir` (lo limpia
   `est_viajar`; en el cambio de canción, si viene del historial no se añade). `ui.c` `cancion_nueva()` (EDIT y OCT+
   desde la última); OCT ya no toca P_BOCT. `draw_knobs` sin los puntos de página; VIEW_NAME Secuencia, Ajustes.
+- **0.2.21**: `dsp/estela_teclado.c` (TK_N 4: sierra + SVF, `tk_on/off/quiet`, `tk_kernel` en RAM, MIDI canal
+  12), `amb.c` C_TECLA y `en_tecla(n, vel)`, `en_tk_n`. `ui.c`: toggle_note quitado; `tk_ajustar` (a `pool_abs`),
+  `tk_tocar`, `tk_tecla[NKEYS]`, `tk_midi[128]`; las teclas y el MIDI canal 1 tocan. `host.c` `expect teclado`. Test
+  `teclado.amb` (en el simulador: `key N down/up`, no `key N 100`).

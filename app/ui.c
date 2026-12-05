@@ -297,22 +297,31 @@ static void turn(int role, int k, int32_t e)
 }
 
 /* ------------------------------------------------------------- the pool --- */
-static void toggle_note(int pc)                 /* a key: its note in or out of the scale */
+/* ESTELA 0.2.21 (Carlos): las teclas tocan encima de la canción (dsp/estela_teclado.c). La nota se ajusta a la escala
+ * que suena (las teclas iluminadas): una tecla apagada toca la iluminada más cercana (si hay dos, la de abajo). Se
+ * recuerda qué nota tocó cada tecla, para soltar esa aunque la escala cambie entretanto. */
+static uint8_t tk_tecla[NKEYS], tk_midi[128];
+static int tk_ajustar(int n)
 {
-    int rel = (pc - proj.par[P_ROOT] + 12) % 12;
-    uint32_t p = proj.pool ^ (1u << rel);
-    if (rel == 0) {
-        warn("LA TONICA", "SE QUEDA");
-        return;
+    uint32_t ap = pool_abs();
+    int d, pc = n % 12;
+    if (!ap || (ap >> pc & 1u))
+        return n;
+    for (d = 1; d < 7; d++) {
+        if (ap >> ((pc + 12 - d) % 12) & 1u)
+            return n - d;
+        if (ap >> ((pc + d) % 12) & 1u)
+            return n + d;
     }
-    if (pool_count(p) < 3) {
-        warn("AL MENOS", "3 NOTAS");
-        return;
-    }
-    proj.pool = (uint16_t)p;
-    en_pool(p);
-    say(p >> rel & 1u ? "ANADIDA" : "QUITADA", EN_NOTE_NAME[pc]);
-    mark_dirty();
+    return n;
+}
+static int tk_tocar(int n, int vel)             /* la nota que suena de verdad */
+{
+    int m = tk_ajustar(n);
+    if (m < 24 || m > 108)
+        m = n;
+    en_tecla(m, vel < 1 ? 1 : vel > 127 ? 127 : vel);
+    return m;
 }
 
 static void set_mode(int m)
@@ -614,7 +623,7 @@ static void button(int b)
     }
 }
 
-/* MIDI in (USB and the TRS jack): channel 1 notes add or remove their note from the scale; clock and
+/* MIDI in (USB and the TRS jack): channel 1 notes play over the song (ESTELA 0.2.21); clock and
  * start / stop drive the grid */
 static void midi_in(void)
 {
@@ -623,8 +632,10 @@ static void midi_in(void)
         uint32_t st = (pkt >> 8) & 0xFFu, n = (pkt >> 16) & 0x7Fu, v = pkt >> 24;
         if (st == 0xF8u || st == 0xFAu || st == 0xFBu || st == 0xFCu)
             en_clock(st == 0xF8u ? EN_CLK_TICK : st == 0xFAu ? EN_CLK_START : st == 0xFBu ? EN_CLK_CONTINUE : EN_CLK_STOP);
-        else if (st == 0x90u && v)
-            toggle_note((int)(n % 12u));
+        else if (st == 0x90u && v)              /* ESTELA 0.2.21: las notas del canal 1 tocan encima */
+            tk_midi[n] = (uint8_t)tk_tocar((int)n, (int)v);
+        else if ((st == 0x80u || st == 0x90u) && tk_midi[n])
+            en_tecla(tk_midi[n], 0), tk_midi[n] = 0;
     }
 }
 
@@ -677,9 +688,12 @@ static void input(void)
     }
     ch = keys ^ ui.keys;
     ui.keys = keys;
-    for (i = 0; i < NKEYS; i++)
+    for (i = 0; i < NKEYS; i++) {               /* key 0 is F3 (53); ESTELA 0.2.21: tocan encima */
         if ((ch & keys) >> i & 1u)
-            toggle_note((int)((5u + i) % 12u));  /* key 0 is F3 */
+            tk_tecla[i] = (uint8_t)tk_tocar(53 + (int)i, 96);
+        else if ((ch & ~keys) >> i & 1u && tk_tecla[i])
+            en_tecla(tk_tecla[i], 0), tk_tecla[i] = 0;
+    }
     if (btn || keys || ch)
         ui.act_t = plat_ms();
     midi_in();

@@ -124,6 +124,8 @@ extern volatile uint8_t en_prof[4];
  * callado; en_bass_hits cuenta las notas, para el latido del anillo) */
 extern volatile float en_mel_pitch, en_mel_env;
 extern volatile uint8_t en_bass_note, en_bass_hits;
+void en_tecla(int n, int vel);                  /* ESTELA 0.2.21: tocar encima (vel 0: se suelta) */
+extern volatile uint8_t en_tk_n;
 /* 0.2.3: el nivel de cada capa de la canción (0..1, en el orden de CAPA_*: pad, melodía, bajo, arpegio, secuencia,
  * ruido, cósmicos, percusión) */
 extern volatile float en_capa[8];

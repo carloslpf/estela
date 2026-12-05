@@ -283,7 +283,7 @@ const char *en_chord_name(const int *pcs, int n, char *buf)
 }
 
 /* ------------------------------------------------------------ commands --- */
-enum { C_SET, C_POOL, C_PLAY, C_NEXT, C_FREEZE, C_SEED, C_PANIC, C_CLOCK, C_REGROW, C_SONG };
+enum { C_SET, C_POOL, C_PLAY, C_NEXT, C_FREEZE, C_SEED, C_PANIC, C_CLOCK, C_REGROW, C_SONG, C_TECLA };
 #define QN 64u
 static uint32_t q[QN];
 static volatile uint32_t q_w, q_r;
@@ -300,6 +300,7 @@ void en_set(int p, int v) { post(C_SET, p, v); }
 void en_pool(uint32_t pool) { post(C_POOL, 0, (int)(pool & 0xFFFu)); }
 void en_play(int on) { post(C_PLAY, on, 0); }
 void en_next(void) { post(C_NEXT, 0, 0); }
+void en_tecla(int n, int vel) { post(C_TECLA, n, vel); }   /* ESTELA 0.2.21: tocar encima (vel 0: se suelta) */
 void en_freeze(int on) { post(C_FREEZE, on, 0); }
 void en_seed(uint32_t s) { post(C_SEED, 0, (int)(s & 0xFFFFu)); }
 void en_panic(void) { post(C_PANIC, 0, 0); }
@@ -352,6 +353,9 @@ static void bajo_acorde(const esc_evento_acorde *e);
 static void pc_song_tick(int t);                /* ESTELA 0.2.1: la percusión (estela_perc.c) */
 static void pc_song_load(void);
 static void pc_quiet(void);
+static void tk_quiet(void);                     /* ESTELA 0.2.21: estela_teclado.c */
+static void tk_on(int n, int vel);
+static void tk_off(int n);
 static void str_chord(const int *pcs, int nt, int glide);
 
 static uint32_t rnd(void)                       /* Marsaglia's xorshift (Xorshift RNGs, 2003): shifts 13, 17, 5 */
@@ -1333,6 +1337,7 @@ static void notes_off(void)
         en_midi_out(0xB0 | (uint32_t)i, 123, 0);
     en_midi_out(0xB9, 123, 0);
     en_midi_out(0xBA, 123, 0);                  /* 0.2.12: el arpegio alto, canal 11 */
+    en_midi_out(0xBB, 123, 0);                  /* 0.2.21: el teclado, canal 12 */
 }
 
 static void quiet(void)
@@ -1350,6 +1355,7 @@ static void quiet(void)
     vz_quiet();
     ar_quiet();
     pc_quiet();
+    tk_quiet();
     notes_off();
 }
 
@@ -1507,6 +1513,12 @@ static void drain(void)
         case C_PANIC: quiet(); break;
         case C_REGROW: regrow(); break;
         case C_SONG: song_load(); break;        /* ESTELA */
+        case C_TECLA:                           /* ESTELA 0.2.21 */
+            if (b > 0)
+                tk_on(a, b);
+            else
+                tk_off(a);
+            break;
         }
     }
 }
@@ -1526,6 +1538,7 @@ static float plp[4];
 #include "estela_voz.c"                         /* ESTELA 0.1.3: la melodía */
 #include "estela_arp.c"                         /* ESTELA 0.2.0: bajo, arpegio y secuencia grave */
 #include "estela_perc.c"                        /* ESTELA 0.2.1: la percusión */
+#include "estela_teclado.c"                     /* ESTELA 0.2.21: tocar encima */
 
 static void pad_bus(uint32_t n)
 {
@@ -1821,6 +1834,7 @@ static void render_chunk(int32_t *out, uint32_t n, float gain)
     render_voices(n);                           /* ESTELA 0.1.3 */
     render_arps(n);                             /* ESTELA 0.2.0 */
     render_perc(n);                             /* ESTELA 0.2.1 */
+    render_teclado(n);                          /* ESTELA 0.2.21 */
     capas_publicar(n);                          /* ESTELA 0.2.3: para la pantalla */
     t2 = prof_clock ? prof_clock() : 0u;
     EN_FAR(out_kernel)(out, n, gain, rg, eg);    /* ESTELA 0.1.2: el eco, la placa y la salida, desde la RAM */

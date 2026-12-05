@@ -35,6 +35,8 @@ int app_expect(const char *what, int *got)
         g = ui.dirty;
     else if (!strcmp(what, "seed_lo"))           /* ESTELA: la semilla que suena (16 bits bajos) y el guardián */
         g = (int)(est_semilla & 0xFFFFu);
+    else if (!strcmp(what, "teclado"))           /* ESTELA 0.2.21: las voces del teclado que suenan */
+        g = en_tk_n;
     else if (!strcmp(what, "seed_azar")) {       /* ESTELA 0.2.19: 1 si la que suena no es la siguiente de la cadena fija */
         est_rng r;
         est_rng_init(&r, est_semilla_ant, 7u);
