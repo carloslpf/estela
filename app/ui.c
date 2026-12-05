@@ -1467,7 +1467,9 @@ static void draw_viaje(void)
         if (c->forma == FORMA_ARCO || c->forma == FORMA_CRECE)
             x = cv_text(x + 6, 0, &FONT_XS, c->forma == FORMA_ARCO ? "ARCO" : "CRECE", K_DIM);
         if (c->tema)
-            cv_text(x + 6, 0, &FONT_XS, "TEMA", K_DIM);
+            x = cv_text(x + 6, 0, &FONT_XS, "TEMA", K_DIM);
+        if (c->modula)                          /* 0.3.4: la modulación de la fase 2 */
+            cv_text(x + 6, 0, &FONT_XS, "MOD", K_DIM);
     }
     if (en_frozen)
         cv_text(234 - text_w(&FONT_XS, "CONGELADO"), 0, &FONT_XS, "CONGELADO", K_FROST);

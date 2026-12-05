@@ -49,6 +49,16 @@ int app_expect(const char *what, int *got)
         g = est_buf[est_cur].crece;
     else if (!strcmp(what, "gen"))
         g = est_buf[est_cur].gen;
+    else if (!strcmp(what, "fase2"))             /* ESTELA 0.3.4: la fase 2: modulación (ZONA_*), tempo que respira */
+        g = est_buf[est_cur].fase2;
+    else if (!strcmp(what, "zona"))
+        g = est_buf[est_cur].zona;
+    else if (!strcmp(what, "modula"))
+        g = est_buf[est_cur].modula;
+    else if (!strcmp(what, "respira"))
+        g = est_buf[est_cur].respira;
+    else if (!strcmp(what, "tempo_resp"))        /* décimas de bpm que el motor suma ahora al tempo */
+        g = en_tempo_resp();
     else if (!strcmp(what, "variedad"))          /* VAR_*: 0 clásico, 1 medio, 2 aventurero */
         g = est_variedad();
     else if (!strcmp(what, "algo"))              /* ALGO: 0 al azar, 1-5 el estilo fijo */
@@ -143,7 +153,8 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
     }
     if (!strcmp(cmd, "generar")) {              /* ESTELA 0.3.0: generar N P: N canciones del perfil P, sus cuentas */
         static esc_cancion cc;
-        int n = atoi(a), p = atoi(b), i, k, forma[ESC_NFORMAS] = {0}, tema = 0, crece = 0, car[4] = {0};
+        int n = atoi(a), p = atoi(b), i, k, forma[ESC_NFORMAS] = {0}, tema = 0, crece = 0, car[4] = {0}, zona[4] = {0},
+            modula = 0, respira = 0;
         long notas = 0, secs = 0, vacias = 0, llenas = 0, bpm_min = 999, bpm_max = 0, sin_mel = 0, arp_n = 0, seq_n = 0;
         uint32_t sem = 74565u;     /* (una semilla cualquiera) */
         for (i = 0; i < n; i++) {
@@ -151,6 +162,9 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
             esc_generar(sem, p, EST_INV_A, &cc);
             forma[cc.forma % ESC_NFORMAS]++;
             tema += cc.tema;
+            zona[cc.zona & 3]++;
+            modula += cc.modula;
+            respira += cc.respira;
             crece += cc.crece;
             car[cc.caracter & 3]++;
             notas += cc.nmel;
@@ -169,6 +183,18 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
         for (k = 0; k < ESC_NFORMAS; k++) printf(" %d", forma[k]);
         printf("  tema %d crece %d  caracter %d %d %d %d  arp %ld seq %ld\n", tema, crece, car[0], car[1], car[2], car[3],
                arp_n, seq_n);
+        printf("  zona %d %d %d %d  modula %d respira %d\n", zona[0], zona[1], zona[2], zona[3], modula, respira);
+        return 1;
+    }
+    if (!strcmp(cmd, "info")) {                 /* ESTELA 0.3.4: la que suena: semilla, perfil, zona, respira, secciones (ms) */
+        const esc_cancion *c = &est_buf[est_cur];
+        int s;
+        printf("info semilla %08lX perfil %d bpm %d zona %d modula %d respira %d amp %d:", (unsigned long)c->semilla,
+               c->perfil, c->bpm, c->zona, c->modula, c->respira, c->info.resp_amp);
+        for (s = 0; s < c->nsec; s++)
+            printf(" %s%s@%ld", ESC_NOMBRE_SECCION[c->sec[s].tipo], c->sec[s].zona ? "*" : "",
+                   (long)c->sec[s].ini * 15000L / (c->bpm ? c->bpm : 70));
+        printf("\n");
         return 1;
     }
     if (!strcmp(cmd, "fxprobar")) {             /* ESTELA 0.2.29: fxprobar N, un efecto ahora (estela_espacio.c) */

@@ -117,6 +117,7 @@ struct esc_cancion_s;
 void en_song(const struct esc_cancion_s *c);
 extern volatile uint8_t en_song_done;           /* 1: acabó; el hilo principal entrega la siguiente */
 extern volatile uint8_t en_song_sec;            /* sección que suena (SEC_*) */
+int en_tempo_resp(void);                         /* ESTELA 0.3.4: décimas de bpm del tempo que respira, ahora */
 extern volatile uint8_t en_cc_vel, en_cc_rec, en_cc_compas, en_cc_estereo, en_cc_cinta, en_cc_ens;   /* ESTELA 0.2.26: el carácter de las cuerdas */
 extern volatile uint8_t en_mel_color, en_cc_r4;   /* (0.2.30: en_cc_r4, las cuerdas con 4') */          /* ESTELA 0.2.27: el color de la melodía (VC_*: theremin, lead, flauta, lead fase, cuerdas, coro, synthi) */
 extern volatile uint8_t en_ar_tb[4];           /* ESTELA 0.2.28: el timbre de cada arpegio (0 medio, 1 secuencia, 2 grave, 3 alto): sierra, berlin, burbuja, pulso, organo, metal */

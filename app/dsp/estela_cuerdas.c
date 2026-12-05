@@ -251,7 +251,7 @@ static void phaser_coef(int b)                  /* el LFO de cada capa: 0,11 y 0
 {                                               /* según el carácter de la canción y la sección) */
     float f, t, r;
     if (cc.compas && song && song->bpm)         /* al compás: una vuelta cada 2, 4 u 8 compases (la capa B, la mitad) */
-        r = (float)song->bpm / (240.0f * (float)cc.compas) * (b ? 0.5f : 1.0f);
+        r = ((float)song->bpm + (float)tempo_resp * 0.1f) / (240.0f * (float)cc.compas) * (b ? 0.5f : 1.0f);
     else
         r = (b ? 0.07f : 0.11f) * cc.rate;
     r *= cc_sec_v;
@@ -507,6 +507,8 @@ static void song_chord(const esc_evento_acorde *e, int con_retardo, int glide)
     str_chord(pcs, nt, glide);
 }
 
+int en_tempo_resp(void) { return tempo_resp; }
+
 static void song_load(void)
 {
     song = song_next;
@@ -516,6 +518,7 @@ static void song_load(void)
     en_song_done = 0;
     en_song_pos = 0;
     en_song_len = song ? song->total : 0;
+    tempo_resp = 0;                             /* 0.3.4: cada canción empieza en su tempo */
     if (song && song->bpm)
         apply(P_TEMPO, song->bpm);
     sp_song_load();
@@ -553,6 +556,13 @@ static void song_tick(void)                     /* cada semicorchea */
     for (s = 0; s + 1 < song->nsec && song->sec[s + 1].ini <= song_t; s++)
         ;
     en_song_sec = song->sec[s].tipo;
+    if (song->respira) {                        /* 0.3.4: el tempo que respira, poco a poco a lo largo de la sección */
+        const int v = esc_resp_en(song, song_t);
+        if (v != tempo_resp && par[P_TEMPO] > 0) {
+            tempo_resp = v;
+            tempo_set();
+        }
+    }
     sp_song_tick(song_t);                       /* 0.1.2: los efectos de la canción */
     vz_song_tick(song_t);                       /* 0.1.3: la melodía */
     ar_song_tick(song_t);                       /* 0.2.0: arpegio y secuencia grave */

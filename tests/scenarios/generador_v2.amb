@@ -15,7 +15,9 @@ tap EDIT
 wait 3000
 expect gen 2
 expect caracter 1
-expect estilo 34
+# 0.3.4: con MEDIO o AVENTURERO, el perfil lleva la fase 2 (bit 6: 34 + 64)
+expect estilo 98
+expect fase2 1
 # Cantico (5): siempre con el tema que vuelve
 turn ALGO 2
 expect algo 5
@@ -23,13 +25,13 @@ tap EDIT
 wait 3000
 expect caracter 3
 expect tema 1
-expect estilo 36
+expect estilo 100
 press SAVE
 wait 1200
 release SAVE
 wait 200
 expect nfav 1
-expect fav0_estilo 36
+expect fav0_estilo 100
 # Deriva (4)
 turn ALGO -1
 tap EDIT
@@ -61,3 +63,13 @@ wait 1500
 tap EDIT
 wait 3000
 expect caracter 2
+# 0.3.4: CLASICO, sin la fase 2
+tap GLO
+turn K1 -5
+expect variedad 0
+tap EDIT
+wait 3000
+expect fase2 0
+expect respira 0
+generar 2000 98
+generar 2000 36

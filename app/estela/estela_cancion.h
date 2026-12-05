@@ -38,7 +38,7 @@ enum { FRASE_OPUESTA, FRASE_CELULA, FRASE_SECUENCIA };
 enum { PUENTE_SIN, PUENTE_FRAG_A, PUENTE_C };
 enum { PEDAL_NO, PEDAL_TONICA, PEDAL_DOMINANTE };
 enum { RET_NO, RET_43, RET_98 };                                  /* retardo del pad: sus4 -> 3, 9 -> 8 */
-enum { ZONA_NO, ZONA_RELATIVO, ZONA_TONO };                       /* cambio de zona tonal (§6.5) */
+enum { ZONA_NO, ZONA_RELATIVO, ZONA_TONO, ZONA_DOMINANTE };       /* cambio de zona tonal (§6.5; 0.3.4: la dominante) */
 enum { VEL_LENTA, VEL_MEDIA, VEL_RAPIDA };                        /* velocidad armónica de la canción */
 
 /* ---- ESTELA 0.3.0, generador v2 (ESTUDIO_generador_v2.md, fase 1) ----
@@ -51,7 +51,10 @@ enum { VEL_LENTA, VEL_MEDIA, VEL_RAPIDA };                        /* velocidad a
 enum { ESTX_ETEREO, ESTX_PULSO, ESTX_HIPNOTICO, ESTX_DERIVA, ESTX_CANTICO, ESTX_N };
 enum { CAR_NO, CAR_HIPNOTICO, CAR_DERIVA, CAR_CANTICO };
 enum { VAR_CLASICO, VAR_MEDIO, VAR_AVENTURERO, VAR_N };
-#define ESC_PERFIL(estx, var) ((uint8_t)(((estx) & 15) | ((var) & 3) << 4))
+/* 0.3.4 (fase 2): el bit 6, que la canción lleva las novedades de la fase 2 (modulaciones y tempo que respira). Lo
+ * ponen las canciones nuevas con MEDIO o AVENTURERO; los favoritos guardados antes no lo tienen y suenan igual */
+#define ESC_FASE2 0x40
+#define ESC_PERFIL(estx, var) ((uint8_t)(((estx) & 15) | ((var) & 3) << 4 | ((var) & 3 ? ESC_FASE2 : 0)))
 #define ESC_PERFIL_ESTX(p) ((int)((p) & 15) < ESTX_N ? (int)((p) & 15) : ESTX_ETEREO)
 #define ESC_PERFIL_VAR(p) ((int)((p) >> 4 & 3) < VAR_N ? (int)((p) >> 4 & 3) : VAR_CLASICO)
 #define ESC_ESTX_BASE(e) ((e) == ESTX_PULSO || (e) == ESTX_HIPNOTICO ? EST_PULSO : EST_ETEREO)
@@ -142,6 +145,7 @@ typedef struct {
     uint8_t variante;        /* estribillo final con cadencia (§6.4) */
     uint8_t frases;          /* frases de melodía que suenan */
     uint8_t zona;            /* ZONA_* */
+    int8_t resp;             /* 0.3.4: el tempo que respira: décimas de bpm sobre el de la canción al acabar la sección */
 } esc_seccion;
 
 typedef struct { uint8_t tipo; int16_t ini; } esc_marca;
@@ -209,6 +213,7 @@ typedef struct {             /* para comprobar las reglas */
     int sorpresas;
     int imi_quitadas;        /* notas de la imitación que no encajaron */
     int retardos_saltados;   /* retardos que se quitaron por chocar con la melodía */
+    int resp_amp;            /* 0.3.4: décimas de bpm que sube el tempo hacia el clímax (0: no respira) */
 } esc_info;
 
 typedef struct esc_cancion_s {
@@ -219,6 +224,9 @@ typedef struct esc_cancion_s {
     uint8_t gen;             /* 1 o 2: con qué generador salió */
     uint8_t tema;            /* 0.3.0: el tema vuelve (el puente lo desarrolla, el final lo recuerda) */
     uint8_t crece;           /* 0.3.0: forma que crece: una capa más en cada sección */
+    uint8_t fase2;           /* 0.3.4: 1 si lleva las novedades de la fase 2 (ESC_FASE2 en el perfil) */
+    uint8_t modula;          /* 0.3.4: 1 si la modulación salió del presupuesto de sorpresa (c->zona la dice) */
+    uint8_t respira;         /* 0.3.4: 1 si el tempo respira (sec[].resp) */
     uint8_t modo;            /* EST_EOLICO... */
     uint8_t menor;           /* 1 si la tonalidad es menor (eólico, dórico, frigio) */
     uint8_t tonica_pc;       /* 0 = Do */
@@ -276,6 +284,8 @@ void esc_interpretar(esc_cancion *c, est_rng *r);
 void esc_escala_local(const esc_cancion *c, esc_acorde a, uint8_t esc[7]);
 /* Tonos del acorde como semitonos desde la tónica (0..11, con la zona); devuelve cuántos (3 o 4) */
 int esc_tonos(esc_acorde a, uint8_t pcs[4]);
+/* 0.3.4: el tempo que respira en el instante t: décimas de bpm sobre c->bpm (0 si no respira) */
+int esc_resp_en(const esc_cancion *c, int t);
 /* El acorde que suena en el instante t de la canción */
 const esc_evento_acorde *esc_acorde_en(const esc_cancion *c, int t);
 /* Semitonos (desde la tónica) del grado g con la escala local del acorde que suena en t */

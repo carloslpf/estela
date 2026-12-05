@@ -223,3 +223,11 @@ Compilar (la toolchain y el SDK de JieLi están en la copia de `compilacion/`, f
   (Afinar y MIDI, globales, se quedan); `app.c` `app_init` lo llama tras `project_load()`. Lo guardado (Registro,
   Variedad, Luces, pieza) sigue cargándose; los mandos de la sesión no. Test `sesion.amb`; migraciones y `motion.amb`
   esperan la receta tras reiniciar.
+- **0.3.4** (fase 2): `ESC_FASE2` (bit 6 del perfil; `ESC_PERFIL` lo pone con MEDIO y AVENTURERO; los perfiles sin
+  él, idénticos a la 0.3.3). `esc_generar`: flujo 14 (`r3`): modulación si `nov < tope` (P 0,5): `ZONA_TONO`,
+  `ZONA_RELATIVO` o la nueva `ZONA_DOMINANTE` (bucle del puente con `trans` 7, melodía con `dg` -4, frase C con centro
+  -3); `c->modula`, `c->respira`, `info.resp_amp` (15-30 décimas); `sec[].resp` (décimas al acabar la sección) y
+  `esc_resp_en()`, lineal en cada sección. `esc_arreglar`: subida y caída de ruido en las fronteras de zona si
+  `modula`. Motor: `tempo_resp` en `tempo_set` (solo `step_len`; `echo_time` no se toca), `song_tick` lo pone en cada
+  semicorchea, `song_load` lo vuelve a 0; el phaser al compás lo suma. UI: MOD en la Viaje. Host: `info`, `expect
+  fase2|zona|modula|respira|tempo_resp`, `generar` cuenta zonas. Tests `fase2.amb`, `generador_v2.amb`.

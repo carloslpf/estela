@@ -747,4 +747,14 @@ void esc_arreglar(esc_cancion *c)
     }
     if (c->crece) arreglo_crece(c, hay_arp, hay_seq);
     gen_efectos(&r, c);
+    if (c->modula) {
+        /* 0.3.4: la modulación, preparada: una subida de ruido en el compás de antes y una caída al entrar en la zona
+         * nueva (y al volver). Sin azar: lo demás del arreglo no cambia */
+        int m;
+        for (m = 1; m < c->nsec; m++)
+            if (c->sec[m].zona != c->sec[m - 1].zona) {
+                poner_fx(c, FX_SUBIDA, c->sec[m].ini - 16, 16, 0, 80);
+                poner_fx(c, FX_CAIDA, c->sec[m].ini, 16, 0, 75);
+            }
+    }
 }

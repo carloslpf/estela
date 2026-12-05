@@ -1,0 +1,75 @@
+# ESTELA 0.3.4: la fase 2 del generador. Con AVENTURA y Cantico, la cadena fija: la 29.a canción modula (+1 tono en el
+# ultimo estribillo) y su tempo respira: sube hacia el climax (+2,4 bpm) y se relaja en el final; la siguiente vuelve a 0
+wait 2000
+cadena 1
+variedad 2
+algo 5
+tap EDIT
+wait 2500
+tap EDIT
+wait 2500
+tap EDIT
+wait 2500
+tap EDIT
+wait 2500
+tap EDIT
+wait 2500
+tap EDIT
+wait 2500
+tap EDIT
+wait 2500
+tap EDIT
+wait 2500
+tap EDIT
+wait 2500
+tap EDIT
+wait 2500
+tap EDIT
+wait 2500
+tap EDIT
+wait 2500
+tap EDIT
+wait 2500
+tap EDIT
+wait 2500
+tap EDIT
+wait 2500
+tap EDIT
+wait 2500
+tap EDIT
+wait 2500
+tap EDIT
+wait 2500
+tap EDIT
+wait 2500
+tap EDIT
+wait 2500
+tap EDIT
+wait 2500
+tap EDIT
+wait 2500
+tap EDIT
+wait 2500
+tap EDIT
+wait 2500
+tap EDIT
+wait 2500
+tap EDIT
+wait 2500
+tap EDIT
+wait 2500
+tap EDIT
+wait 2500
+tap EDIT
+wait 2500
+expect modula 1
+expect respira 1
+expect zona 2
+expect tempo_resp 0
+wait 250000
+expect tempo_resp >15
+wait 82000
+expect tempo_resp <0
+tap EDIT
+wait 2500
+expect tempo_resp 0

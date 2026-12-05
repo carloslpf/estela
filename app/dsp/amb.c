@@ -1260,7 +1260,10 @@ EN_INL void echoes(float in, float *el, float *er, float *xl, float *xr)
 static int pulse;
 static uint32_t ext_age;
 
-static void tempo_set(void) { step_len = EN_SR * 60.0f / ((float)par[P_TEMPO] * 4.0f); }
+/* ESTELA 0.3.4: el tempo que respira: décimas de bpm sobre el mando (la canción las marca en cada semicorchea). Solo
+ * mueve la semicorchea: el eco al compás se queda con el tempo del mando (sin saltos de altura en la cinta) */
+static int tempo_resp;
+static void tempo_set(void) { step_len = EN_SR * 60.0f / (((float)par[P_TEMPO] + (float)tempo_resp * 0.1f) * 4.0f); }
 
 static void apply(int p, int v)
 {
