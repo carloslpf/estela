@@ -46,6 +46,7 @@ static void est_escala(void)
 
 static void estela_init(void)                   /* tras cargar el proyecto */
 {
+    en_set_clock(plat_ticks24);                 /* 0.1.2: el medidor por partes (Setup) */
     est_cur = 0;
     est_semilla = EST_SEMILLA0;
     esc_generar(est_semilla, EST_ETEREO, EST_INV_A, &est_buf[0]);

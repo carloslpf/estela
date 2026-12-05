@@ -67,7 +67,7 @@ static float ph_lfo[2], ph_a[2], ph_s[2][4], ph_fb[2];
 #define ENS_N 1024
 static float ens[ENS_N];
 static int ens_w;
-static float ens_lfo[2], ens_d[3];
+static float ens_lfo[2];
 
 static float env_k(float secs) { return 1.0f - fm_expf(-4.0f / (fm_maxf(secs, 0.05f) * EN_SR)); }
 static float str_att(void) { return 0.5f * fm_exp2f(swell * 0.04f); }    /* Swell 0..100: 0,5 .. 8 s */
@@ -184,9 +184,17 @@ static void phaser_coef(int b)                  /* el LFO de cada capa: 0,11 y 0
     ph_a[b] = (t - 1.0f) / (t + 1.0f);
 }
 
-static inline float phaser(int b, float x)
+/* 0.1.2: el bucle de muestras de las cuerdas corre desde la RAM (EN_RAM: fuera de los fallos de la caché de la
+ * flash), y todo lo que llama a funciones (afinación, coeficientes del phaser, el ensemble) se calcula antes, en la
+ * flash, una vez cada 32 muestras, y se le pasa en tablas. Las cuentas son las mismas y en el mismo orden: el sonido
+ * de la 0.1.1 sale idéntico muestra a muestra (comprobado en el simulador). */
+#define STR_SB (BLK / 32)
+static float sb_inc[NSTR][STR_SB][2], sb_idt[NSTR][STR_SB][2];
+static float sb_pa[2][STR_SB], sb_ed[STR_SB][3];
+
+static inline __attribute__((always_inline)) float phaser(int b, float a, float x)
 {
-    float a = ph_a[b], y = x + 0.45f * ph_fb[b];
+    float y = x + 0.45f * ph_fb[b];
     int k;
     for (k = 0; k < 4; k++) {
         float o = a * y + ph_s[b][k];
@@ -197,40 +205,46 @@ static inline float phaser(int b, float x)
     return 0.5f * (x + y);
 }
 
-static void render_strings(uint32_t n, float g)
+static inline __attribute__((always_inline)) float blep_saw_i(float t, float dt, float idt)   /* blep_saw de AMB-1, con 1/dt */
+{
+    float y = 2.0f * t - 1.0f;
+    if (t < dt) {
+        float x = t * idt;
+        y -= x + x - x * x - 1.0f;
+    } else if (t > 1.0f - dt) {
+        float x = (t - 1.0f) * idt;
+        y -= x * x + x + x + 1.0f;
+    }
+    return y;
+}
+
+EN_RAM static void str_kernel(uint32_t n, float g, int two)
 {
     uint32_t j;
     int v, b;
-    const int two = gB > 1e-3f;
-    const float rel_short = env_k(0.3f);
-    int tails = 0;
     for (j = 0; j < n; j++)
         strA[j] = strB[j] = 0.0f;
     for (v = 0; v < NSTR; v++) {
         str_t *s = &sv[v];
-        float p0 = s->ph[0], p1 = s->ph[1], amp = s->amp;
+        float p0 = s->ph[0], p1 = s->ph[1], amp = s->amp, i0 = 0.0f, i1 = 0.0f, d0 = 1.0f, d1 = 1.0f;
+        const float tgt = s->tgt, k = s->k;
         if (!s->on)
             continue;
-        if (s->on == 2 && en_shed >= 1u && ++tails > 1)
-            s->k = fm_maxf(s->k, rel_short);    /* el guardián: una cola larga como mucho */
         for (j = 0; j < n; j++) {
             float a;
             if (!(j & 31u)) {
-                float f;
-                s->note += (s->target - s->note) * 0.04f;          /* glide de un retardo: ~20 ms por paso */
-                f = mtof(s->note) * (1.0f / EN_SR);
-                s->inc[0] = f * fm_exp2f(lay_det[0] * (1.0f / 12.0f));
-                s->inc[1] = f * fm_exp2f(lay_det[1] * (1.0f / 12.0f));
+                i0 = sb_inc[v][j >> 5][0], i1 = sb_inc[v][j >> 5][1];
+                d0 = sb_idt[v][j >> 5][0], d1 = sb_idt[v][j >> 5][1];
             }
-            amp += (s->tgt - amp) * s->k;
-            a = blep_saw(p0, s->inc[0]);
-            p0 += s->inc[0];
+            amp += (tgt - amp) * k;
+            a = blep_saw_i(p0, i0, d0);
+            p0 += i0;
             if (p0 >= 1.0f)
                 p0 -= 1.0f;
             strA[j] += a * amp;
             if (two) {
-                float c = blep_saw(p1, s->inc[1]);
-                p1 += s->inc[1];
+                float c = blep_saw_i(p1, i1, d1);
+                p1 += i1;
                 if (p1 >= 1.0f)
                     p1 -= 1.0f;
                 strB[j] += c * amp;
@@ -239,35 +253,17 @@ static void render_strings(uint32_t n, float g)
         s->ph[0] = p0;
         s->ph[1] = p1;
         s->amp = amp;
-        if (s->on == 2 && amp < 1e-4f) {
-            s->on = 0;
-            s->amp = 0.0f;
-        }
     }
-    gB += ((en_shed >= 2u ? 0.0f : 1.0f) - gB) * fm_minf((float)n / (0.5f * EN_SR), 1.0f);
-    ens_g += ((en_shed >= 3u ? 0.0f : 1.0f) - ens_g) * fm_minf((float)n / (0.5f * EN_SR), 1.0f);
     for (j = 0; j < n; j++) {
-        float m, t[3], l, r;
-        if (!(j & 31u)) {
-            for (b = 0; b < 2; b++)
-                phaser_coef(b);
-            ens_lfo[0] += 0.6f * 32.0f / EN_SR;  /* ensemble: un LFO lento y uno rápido, tres fases */
-            ens_lfo[1] += 6.1f * 32.0f / EN_SR;
-            for (b = 0; b < 2; b++)
-                if (ens_lfo[b] >= 1.0f)
-                    ens_lfo[b] -= 1.0f;
-            for (b = 0; b < 3; b++)
-                ens_d[b] = (6.0f + 3.0f * (float)b) * 0.001f * EN_SR +
-                           (1.5f * sine(ens_lfo[0] + 0.3333f * (float)b) + 0.2f * sine(ens_lfo[1] + 0.3333f * (float)b)) *
-                               0.001f * EN_SR;
-        }
-        m = phaser(0, strA[j]);
+        float m, t[3], l, r, pa0 = sb_pa[0][j >> 5], pa1 = sb_pa[1][j >> 5];
+        const float *ed = sb_ed[j >> 5];
+        m = phaser(0, pa0, strA[j]);
         if (two)
-            m += gB * phaser(1, strB[j]);
+            m += gB * phaser(1, pa1, strB[j]);
         m *= 0.5f;                              /* ~ el nivel de AMB-1 con todas sus capas */
         ens[ens_w] = m;
         for (b = 0; b < 3; b++) {
-            float d = (float)ens_w - ens_d[b];
+            float d = (float)ens_w - ed[b];
             int i0;
             float f;
             if (d < 0.0f)
@@ -283,6 +279,58 @@ static void render_strings(uint32_t n, float g)
         r = m * (1.0f - 0.5f * ens_g) + ens_g * 0.45f * (t[2] + 0.6f * t[1]);
         padl[j] += l * g;
         padr[j] += r * g;
+    }
+}
+
+static void render_strings(uint32_t n, float g)
+{
+    uint32_t sb, nsb = (n + 31u) >> 5;
+    int v, b;
+    const int two = gB > 1e-3f;
+    const float rel_short = env_k(0.3f);
+    int tails = 0;
+    for (v = 0; v < NSTR; v++) {                /* en la flash: las colas, la afinación de cada trozo de 32 */
+        str_t *s = &sv[v];
+        if (!s->on)
+            continue;
+        if (s->on == 2 && ++tails > (en_shed >= 1u ? 1 : 2))
+            s->k = fm_maxf(s->k, rel_short);    /* 0.1.2: dos colas largas como mucho (una con el guardián) */
+        for (sb = 0; sb < nsb; sb++) {
+            float f;
+            s->note += (s->target - s->note) * 0.04f;          /* glide de un retardo: ~20 ms por paso */
+            f = mtof(s->note) * (1.0f / EN_SR);
+            s->inc[0] = f * fm_exp2f(lay_det[0] * (1.0f / 12.0f));
+            s->inc[1] = f * fm_exp2f(lay_det[1] * (1.0f / 12.0f));
+            sb_inc[v][sb][0] = s->inc[0];
+            sb_inc[v][sb][1] = s->inc[1];
+            sb_idt[v][sb][0] = 1.0f / s->inc[0];   /* 0.1.2: el PolyBLEP sin dividir en cada muestra */
+            sb_idt[v][sb][1] = 1.0f / s->inc[1];
+        }
+    }
+    gB += ((en_shed >= 2u ? 0.0f : 1.0f) - gB) * fm_minf((float)n / (0.5f * EN_SR), 1.0f);
+    ens_g += ((en_shed >= 3u ? 0.0f : 1.0f) - ens_g) * fm_minf((float)n / (0.5f * EN_SR), 1.0f);
+    for (sb = 0; sb < nsb; sb++) {              /* los phasers y el ensemble, cada 32 */
+        for (b = 0; b < 2; b++) {
+            phaser_coef(b);
+            sb_pa[b][sb] = ph_a[b];
+        }
+        ens_lfo[0] += 0.6f * 32.0f / EN_SR;     /* ensemble: un LFO lento y uno rápido, tres fases */
+        ens_lfo[1] += 6.1f * 32.0f / EN_SR;
+        for (b = 0; b < 2; b++)
+            if (ens_lfo[b] >= 1.0f)
+                ens_lfo[b] -= 1.0f;
+        for (b = 0; b < 3; b++)
+            sb_ed[sb][b] = (6.0f + 3.0f * (float)b) * 0.001f * EN_SR +
+                           (1.5f * sine(ens_lfo[0] + 0.3333f * (float)b) + 0.2f * sine(ens_lfo[1] + 0.3333f * (float)b)) *
+                               0.001f * EN_SR;
+    }
+    EN_FAR(str_kernel)(n, g, two);
+    for (v = 0; v < NSTR; v++) {
+        str_t *s = &sv[v];
+        if (s->on == 2 && s->amp < 1e-3f) {      /* 0.1.2: -60 dB basta (antes -80): las colas duran menos */
+            s->on = 0;
+            s->amp = 0.0f;
+        }
     }
     for (b = 0; b < 2; b++) {
         int k;
@@ -338,6 +386,7 @@ static void song_load(void)
     en_song_len = song ? song->total : 0;
     if (song && song->bpm)
         apply(P_TEMPO, song->bpm);
+    sp_song_load();
 }
 
 static void song_tick(void)                     /* cada semicorchea */
@@ -358,6 +407,7 @@ static void song_tick(void)                     /* cada semicorchea */
     for (s = 0; s + 1 < song->nsec && song->sec[s + 1].ini <= song_t; s++)
         ;
     en_song_sec = song->sec[s].tipo;
+    sp_song_tick(song_t);                       /* 0.1.2: los efectos de la canción */
     song_t++;
     en_song_pos = (int16_t)song_t;
 }

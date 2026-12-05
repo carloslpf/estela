@@ -24,3 +24,9 @@ Compilar (la toolchain y el SDK de JieLi están en la copia de `compilacion/`, f
   2 = Strings, 8 piezas nuevas, comando C_SONG, eco de cinta mono con flutter, MIDI callado en capas a 0.
   `app/estela_glue.c`: dos búferes de canción, generación fuera del audio, siguiente semilla. `app/ui.c`: semilla
   en la cabecera. `app/host.c`: orden `load N` para probar el limitador. `tests/scenarios/estela.amb`.
+- **0.1.2**: el espacio y CPU. `app/dsp/estela_espacio.c`: bruma (rosa de Kellet, dos canales), viento (SVF paso
+  banda con paseo), olas, subida y caída de ruido, y una voz cósmica (láser, gorjeo, meteoritos, sonda), movidos
+  por `esc_arreglo.fx` desde `song_tick`; azar propio sembrado con la semilla. Medidor por partes (`en_set_clock`,
+  `en_prof`, línea de la página Setup). `estela_cuerdas.c`: bucle de muestras en RAM (`EN_RAM`, `str_kernel`;
+  idéntico muestra a muestra), dos colas largas, corte a -60 dB, PolyBLEP con 1/dt. Medida de Carlos con la 0.1.1:
+  CPU ~50 %.

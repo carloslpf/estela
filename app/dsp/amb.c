@@ -331,6 +331,10 @@ static void song_tick(void);
 static void song_resume(void);
 static void str_all_off(float secs);
 static void str_quiet(void);
+static void sp_song_tick(int t);                /* ESTELA 0.1.2: el espacio (estela_espacio.c) */
+static void sp_song_load(void);
+static void sp_stop(void);
+static void sp_quiet(void);
 static void str_chord(const int *pcs, int nt, int glide);
 
 static uint32_t rnd(void)                       /* Marsaglia's xorshift (Xorshift RNGs, 2003): shifts 13, 17, 5 */
@@ -1299,6 +1303,7 @@ static void quiet(void)
         pad[i].amp = 0.0f;
     bass.amp = 0.0f;
     str_quiet();                                /* ESTELA */
+    sp_quiet();
     notes_off();
 }
 
@@ -1397,6 +1402,7 @@ static void play_stop(void)
     en_playing = 0;
     pad_gate = 0.0f;
     str_all_off(3.0f);                          /* ESTELA */
+    sp_stop();
     if (!en_ext)
         midi(0xFC, 0, 0);
     notes_off();
@@ -1467,7 +1473,22 @@ static float mixl[BLK], mixr[BLK], rsend[BLK], esend[BLK];
  * the echo's two heads and the plate. */
 static float padl[BLK], padr[BLK];
 static float plp[4];
+/* ESTELA 0.1.2: código de audio en la RAM, como PLAT_RAM_CODE de fm1-base (plat.h), sin depender de plat.h: el motor
+ * se compila también solo (el test de amb) */
+#if defined(EN_HOST) || defined(PLAT_HOST)
+#define EN_RAM
+#define EN_FAR(fn) (fn)
+#else
+#define EN_RAM __attribute__((section(".app_ram")))
+static inline __attribute__((always_inline)) void *en_far_ptr(void *fn)
+{
+    void *volatile held = fn;                   /* leído de memoria: el compilador ya no sabe adónde va */
+    return held;
+}
+#define EN_FAR(fn) ((__typeof__(&(fn)))en_far_ptr((void *)&(fn)))
+#endif
 #include "estela_cuerdas.c"                     /* ESTELA: la canción, las cuerdas y el guardián */
+#include "estela_espacio.c"                     /* ESTELA 0.1.2: bruma, viento, olas, barridos y cósmicos */
 
 static void pad_bus(uint32_t n)
 {
@@ -1729,10 +1750,14 @@ static void render_chunk(int32_t *out, uint32_t n, float gain)
     const float rg = rev_send * rev_in_gain * (1.0f - 0.25f * arcm), eg = echo_send;
     for (j = 0; j < n; j++)
         mixl[j] = mixr[j] = rsend[j] = esend[j] = 0.0f;
+    uint32_t t0 = prof_clock ? prof_clock() : 0u, t1, t2, t3;   /* ESTELA: cuánto se lleva cada parte */
     render_pad(n);
+    t1 = prof_clock ? prof_clock() : 0u;
     render_bass(n);
     render_bells(n);
     render_drums(n);
+    render_space(n);                            /* ESTELA */
+    t2 = prof_clock ? prof_clock() : 0u;
     for (j = 0; j < n; j++) {
         float wl, wr, l, r, el, er, xl, xr;
         echoes(esend[j] * eg, &el, &er, &xl, &xr);
@@ -1741,6 +1766,10 @@ static void render_chunk(int32_t *out, uint32_t n, float gain)
         r = (mixr[j] + 0.75f * er + 0.3f * xr + 1.3f * wr) * 0.36f * gain;
         out[2 * j] = (int32_t)(fm_tanhf(l) * 8300000.0f);
         out[2 * j + 1] = (int32_t)(fm_tanhf(r) * 8300000.0f);
+    }
+    if (prof_clock) {
+        t3 = prof_clock();
+        prof_add(t1 - t0, t2 - t1, t3 - t2, n);
     }
 }
 
@@ -1754,6 +1783,7 @@ static void control(uint32_t n)                 /* once a chunk: the slow things
     mods_step(n);
     heads_step(n);
     str_control();                              /* ESTELA */
+    sp_control(n);
     if (arc_left <= n) {
         float r = frand() * 2.0f - 1.0f;
         arc_tgt = r * (0.6f + 0.4f * frand()) + (r > 0.0f ? 0.25f : -0.25f);   /* away from the middle */

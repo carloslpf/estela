@@ -114,6 +114,10 @@ extern volatile int16_t en_song_pos, en_song_len;   /* semicorcheas */
 /* el guardián de CPU (como SAMSARA): el hilo principal da la carga cada cuadro; un bloque pasado de tiempo avisa
  * solo; el motor quita pasos (1 colas cortas, 2 sin segunda capa, 3 tres notas y sin ensemble) */
 extern volatile uint8_t en_shed;
+/* 0.1.2: lo que se lleva cada parte del render, en % del tiempo de audio (media de 1 s): 0 cuerdas, 1 el resto de
+ * voces y el espacio (ruido y cósmicos), 2 el eco y la placa. Hace falta un reloj: en_set_clock(plat_ticks24) */
+extern volatile uint8_t en_prof[3];
+void en_set_clock(uint32_t (*fn)(void));
 void en_load(uint32_t pct, uint32_t ms);
 void en_overload(void);
 #define EN_SHED_UP 62u                          /* % : a partir de aquí, un paso más (cada 0,4 s) */

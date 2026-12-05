@@ -952,6 +952,8 @@ static void draw_knobs(void)
     for (i = 0; i < 4; i++)
         h = hash(h, (uint32_t)knob_get(VIEW_KNOB[ui.view][i]));
     h = hash(h, (uint32_t)now_touch);
+    if (ui.view == V_SETUP)                     /* ESTELA 0.1.2: el medidor por partes */
+        h = hash(h, (uint32_t)en_prof[0] | (uint32_t)en_prof[1] << 8 | (uint32_t)en_prof[2] << 16 | (uint32_t)en_shed << 24);
     if (h == ui.sig[2])
         return;
     ui.sig[2] = h;
@@ -962,7 +964,26 @@ static void draw_knobs(void)
         int32_t xd = 237 - NVIEWS * 6, xt;
         caps(t, VIEW_NAME[ui.view], sizeof t);
         xt = xd - 5 - text_w(&FONT_XS, t);
-        cv_rect(4, 5, xt - 9, 1, K_LINE);
+        if (ui.view == V_SETUP) {               /* ESTELA 0.1.2: cuerdas, espacio, eco y placa (%), y el guardián */
+            char m[40], *p = m;
+            const char *lab[3] = {"CUE ", " ESP ", " ECO "};
+            int q;
+            for (q = 0; q < 3; q++) {
+                const char *l = lab[q];
+                while (*l)
+                    *p++ = *l++;
+                itoa_u(en_prof[q], p);
+                while (*p)
+                    p++;
+            }
+            *p++ = ' ';
+            *p++ = 'G';
+            *p++ = (char)('0' + en_shed);
+            *p = 0;
+            cv_text(4, -1, &FONT_XS, m, K_DIM);
+        } else {
+            cv_rect(4, 5, xt - 9, 1, K_LINE);
+        }
         cv_text(xt, -1, &FONT_XS, t, K_ACC);
         for (k = 0; k < NVIEWS; k++)
             cv_round(xd + k * 6, 3, 4, 4, 2, k == ui.view ? K_ACC : K_LINE);
