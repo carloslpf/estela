@@ -1,0 +1,11 @@
+# ESTELA 0.2.18.1: OCT+ a los 5 s, OCT- a los 12 s y a los 18 s; sin campana, el arpegio cambia de octava
+wait 3000
+wav oct.wav
+wait 5000
+tap OCT+
+wait 7000
+tap OCT-
+wait 6000
+tap OCT-
+wait 6000
+wavstop

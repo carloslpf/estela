@@ -1274,17 +1274,8 @@ static void apply(int p, int v)
     case P_BTONE: btone = (float)v * 0.01f, arp_fk = fm_exp2f((float)(v - 50) * (1.0f / 40.0f)); break;
     case P_PADTONE: pad_handoff(); break;        /* the voices cross over as they did for a new key */
     case P_MOTION: motion = (float)v * 0.01f; break;
-    case P_BOCT:                                 /* let it be heard now: a bell from the first loop */
-        if (en_playing && nsteps) {
-            int l, k;
-            for (l = 0; l < EN_NLOOP; l++)
-                for (k = 0; k < EN_LOOP_LEN[l]; k++)
-                    if (loop_note[l][k] >= 0) {
-                        bell_ring(l, k);
-                        return;
-                    }
-        }
-        break;
+    case P_BOCT:                                 /* ESTELA 0.2.18.1 (Carlos): sin la campana de AMB-1; el arpegio */
+        break;                                   /* toma la octava nueva en su nota siguiente */
     case P_TUNE: tunefac = fm_exp2f((float)v * (1.0f / 1200.0f)); break;
     case P_TEMPO:
         tempo_set();

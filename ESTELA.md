@@ -147,3 +147,4 @@ Compilar (la toolchain y el SDK de JieLi están en la copia de `compilacion/`, f
 - **0.2.18**: `ui.c` `help_lines` en castellano (HOME, LFO, SEQ, FX, GLO, EDIT, REC, OCT-/OCT+), say/warn y la
   tabla de `speak_dump`; KNOB_LABEL de FX y GLO, Luces No/Si/Teclas. `amb.c` ETIME_NAME "1 comp"... y ONOFF No/Si
   (`amb_test.c` espera "1 comp"). EDIT dice SIGUIENTE CANCION sin "al compás": con canción, C_NEXT la acaba ya.
+- **0.2.18.1**: `amb.c` en_set(P_BOCT) ya no llama a `bell_ring` (la campana de AMB-1). `tests/escucha/oct.amb`.
