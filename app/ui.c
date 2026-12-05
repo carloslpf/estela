@@ -88,6 +88,8 @@ static struct {
     uint8_t mix_sel, arp_sel;          /* ESTELA 0.2.14.1: la capa elegida en ENV y el arpegio elegido en ARP (SELECT) */
     uint8_t vista_ant;                 /* la página de antes del Registro (SAVE vuelve a ella) */
     uint32_t vol_t;                    /* cuándo se tocó un volumen con SELECT o PRESETS (la pantalla lo enseña) */
+    uint8_t nom_edit, nom_pos;         /* 0.2.16: escribiendo el nombre de un favorito; dónde está el cursor */
+    char nom[FAV_NOMBRE + 1];
 } ui;
 
 /* ESTELA 0.2.14.1 (Carlos): el mezclador. En ENV, SELECT elige la capa y PRESETS cambia su volumen; en ARP, SELECT
@@ -347,6 +349,16 @@ static void hex8(uint32_t v, char *t)
     t[8] = 0;
 }
 
+/* ESTELA 0.2.16: los mandos del favorito (todos menos Tune y MIDI out, que son del músico, no de la canción) */
+static int fav_global(int p) { return p == P_TUNE || p == P_MIDI; }
+static void fav_mandos(fav_t *f)
+{
+    int p;
+    for (p = 0; p < P_NPARAMS && p < FAV_NPAR; p++)
+        f->par[p] = (int8_t)proj.par[p];
+    f->mandos = 1;
+}
+
 static void reg_guardar(void)
 {
     const esc_cancion *c = &est_buf[est_cur];
@@ -355,9 +367,12 @@ static void reg_guardar(void)
     hex8(est_semilla, t);
     for (i = 0; i < proj.nfav; i++)
         if (proj.fav[i].semilla == est_semilla) {
-            if (project_save() == 0)            /* ESTELA 0.2.14.1: SAVE mantenido guarda los mandos igualmente */
+            fav_mandos(&proj.fav[i]);           /* 0.2.16: ya estaba: se actualizan sus mandos */
+            if (project_save() == 0) {          /* ESTELA 0.2.14.1: SAVE mantenido guarda los mandos igualmente */
                 ui.dirty = 0;
-            say("YA EN EL REGISTRO", t);
+                say("MANDOS GUARDADOS", proj.fav[i].nombre[0] ? proj.fav[i].nombre : t);
+            } else
+                warn("NOT SAVED", "FLASH ERROR");
             return;
         }
     if (proj.nfav >= NFAV) {
@@ -372,6 +387,7 @@ static void reg_guardar(void)
         f->tonica_pc = c->tonica_pc;
         f->modo = c->modo;
         f->dur_s = (uint16_t)(c->bpm ? (uint32_t)c->total * 15u / c->bpm : 0u);
+        fav_mandos(f);
         proj.nfav++;
     }
     if (project_save() == 0) {
@@ -400,14 +416,73 @@ static void reg_borrar(void)
         warn("NOT SAVED", "FLASH ERROR");
 }
 
+/* ESTELA 0.2.16 (Carlos): el nombre de un favorito. En el Registro, EDIT sobre una fila empieza a escribir: SELECT mueve
+ * el cursor, PRESETS cambia la letra; EDIT otra vez (o SAVE) lo guarda. Sin nombre, la fila enseña la semilla. */
+static const char NOM_LETRAS[] = " ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-";
+static void nom_decir(void)
+{
+    char t[FAV_NOMBRE + 4];
+    int i;
+    for (i = 0; i < FAV_NOMBRE; i++)
+        t[i] = i == ui.nom_pos ? (ui.nom[i] == ' ' ? '_' : ui.nom[i]) : ui.nom[i];
+    t[FAV_NOMBRE] = 0;
+    say("NOMBRE", t);
+}
+static void nom_empezar(void)
+{
+    const fav_t *f = &proj.fav[ui.reg_sel - 1];
+    int i, fin = 0;
+    for (i = 0; i < FAV_NOMBRE; i++) {
+        if (!f->nombre[i])
+            fin = 1;
+        ui.nom[i] = fin ? ' ' : f->nombre[i];
+    }
+    ui.nom[FAV_NOMBRE] = 0;
+    ui.nom_pos = 0;
+    ui.nom_edit = 1;
+    nom_decir();
+}
+static void nom_terminar(void)
+{
+    fav_t *f = &proj.fav[ui.reg_sel - 1];
+    int i, n = FAV_NOMBRE;
+    ui.nom_edit = 0;
+    while (n > 0 && ui.nom[n - 1] == ' ')
+        n--;
+    for (i = 0; i < FAV_NOMBRE + 2; i++)
+        f->nombre[i] = i < n ? ui.nom[i] : 0;
+    if (project_save() == 0) {
+        ui.dirty = 0;
+        say("NOMBRE GUARDADO", n ? f->nombre : 0);
+    } else
+        warn("NOT SAVED", "FLASH ERROR");
+}
+static void nom_letra(int e)
+{
+    const int n = (int)sizeof NOM_LETRAS - 1;
+    int i = 0;
+    while (i < n && NOM_LETRAS[i] != ui.nom[ui.nom_pos])
+        i++;
+    i = ((i + (e > 0 ? 1 : -1)) % n + n) % n;
+    ui.nom[ui.nom_pos] = NOM_LETRAS[i];
+    nom_decir();
+}
+
 static void reg_viajar(void)
 {
     uint32_t s;
     uint8_t e;
     char t[12];
     if (ui.reg_sel > 0 && ui.reg_sel <= proj.nfav) {
-        s = proj.fav[ui.reg_sel - 1].semilla;
-        e = proj.fav[ui.reg_sel - 1].estilo;
+        const fav_t *f = &proj.fav[ui.reg_sel - 1];
+        int p;
+        s = f->semilla;
+        e = f->estilo;
+        if (f->mandos) {                         /* 0.2.16: el favorito trae sus mandos */
+            for (p = 0; p < P_NPARAMS && p < FAV_NPAR; p++)
+                if (!fav_global(p))
+                    knob_set(p, f->par[p]);
+        }
     } else {
         s = est_semilla_nueva(plat_ms() ^ ui.keys << 7);
         e = EST_ETEREO;                          /* como al encender: la primera, Etérea */
@@ -424,6 +499,7 @@ static void set_view(int v)
 {
     ui.view = (uint8_t)v;
     ui.touched = -1;
+    ui.nom_edit = 0;                             /* ESTELA 0.2.16: salir del Registro deja el nombre sin cambiar */
 }
 
 static void vol_decir(void)                     /* ESTELA 0.2.14.1: la capa o el arpegio elegido y su volumen */
@@ -460,6 +536,15 @@ static void button(int b)
         }
     switch (b) {
     case B_EDIT:
+        if (ui.view == V_REG) {                 /* ESTELA 0.2.16: en el Registro, el nombre de la fila */
+            if (ui.nom_edit)
+                nom_terminar();
+            else if (ui.reg_sel > 0 && ui.reg_sel <= proj.nfav)
+                nom_empezar();
+            else
+                say("ELIGE UN FAVORITO", "PARA PONERLE NOMBRE");
+            break;
+        }
         en_next();
         say("NEXT CHORD", en_playing ? "ON THE BAR" : 0);
         break;
@@ -488,10 +573,14 @@ static void button(int b)
         }
         break;
     case B_SEL:                                 /* ESTELA 0.2.8: en el Registro, viajar a la fila elegida */
-        if (ui.view == V_REG)
+        if (ui.view == V_REG && !ui.nom_edit)
             reg_viajar();
         break;
     case B_SAVE:                                /* ESTELA 0.2.14.1: corto, el Registro (y otra vez, de vuelta); */
+        if (ui.nom_edit) {                      /* 0.2.16: escribiendo un nombre, SAVE lo guarda */
+            nom_terminar();
+            break;
+        }
         if (ui.view != V_REG)                   /* mantenido, guarda (más abajo, en input) */
             reg_abrir();
         else
@@ -585,6 +674,11 @@ static void input(void)
             if (v >= 0 && v < n)
                 *sel = (uint8_t)v;
             vol_decir();
+        } else if (ui.view == V_REG && ui.nom_edit) {   /* 0.2.16: escribiendo un nombre, el cursor */
+            int v = ui.nom_pos + (e > 0 ? 1 : -1);
+            if (v >= 0 && v < FAV_NOMBRE)
+                ui.nom_pos = (uint8_t)v;
+            nom_decir();
         } else if (ui.view == V_REG) {           /* en el Registro, SELECT recorre la lista como PRESETS */
             int v = ui.reg_sel + (e > 0 ? 1 : -1);
             if (v >= 0 && v <= proj.nfav)
@@ -601,6 +695,8 @@ static void input(void)
             turn(EN_PRESET, ui.view == V_PAD ? MIX_PAR[ui.mix_sel] : ARPV_PAR[ui.arp_sel], e);
             vol_decir();
             ui.act_t = plat_ms();
+        } else if (ui.view == V_REG && ui.nom_edit) {   /* 0.2.16: escribiendo un nombre, la letra */
+            nom_letra(e);
         } else if (ui.view == V_REG) {
             int v = ui.reg_sel + (e > 0 ? 1 : -1);
             if (v >= 0 && v <= proj.nfav)
@@ -608,7 +704,7 @@ static void input(void)
         }
         ui.turn_t = plat_ms();
     }
-    if ((btn >> B_SEL & 1u) && ui.view == V_REG && !ui.reg_hecho && ui.reg_sel > 0 &&
+    if ((btn >> B_SEL & 1u) && ui.view == V_REG && !ui.nom_edit && !ui.reg_hecho && ui.reg_sel > 0 &&
         plat_ms() - ui.down_t[B_SEL] > RESET_HOLD) {
         ui.reg_hecho = 1;                        /* 0.2.8: SEL mantenido en el Registro: se borra la fila */
         ui.btn_used |= 1u << B_SEL;
@@ -1409,8 +1505,26 @@ static void draw_registro(void)
             cv_disc(14, cy, 2, c);
             if (f->semilla == est_semilla)       /* la que suena */
                 cv_rect(0, cy - 3, 2, 7, en_playing ? K_ACC : K_DIM);
-            hex8(f->semilla, t);
-            cv_text(26, y + 4, sel ? &FONT_B : &FONT_S, t, sel ? K_TEXT : K_DIM);
+            if (sel && ui.nom_edit) {            /* ESTELA 0.2.16: escribiendo su nombre, con el cursor */
+                int32_t x = 26;
+                int k;
+                for (k = 0; k < FAV_NOMBRE; k++) {
+                    char ch[2] = {ui.nom[k], 0};
+                    const int32_t w = text_w(&FONT_S, "M");
+                    if (k == ui.nom_pos)
+                        cv_rect(x, y + 17, w - 1, 2, K_ACC);
+                    else if (ch[0] == ' ')
+                        cv_rect(x + 1, y + 17, w - 3, 1, K_DIM);
+                    if (ch[0] != ' ')
+                        cv_text(x + (w - text_w(&FONT_S, ch)) / 2, y + 4, &FONT_S, ch, K_TEXT);
+                    x += w;
+                }
+            } else if (f->nombre[0])             /* 0.2.16: con nombre, el nombre; si no, la semilla */
+                cv_text(26, y + 4, sel ? &FONT_B : &FONT_S, f->nombre, sel ? K_TEXT : K_DIM);
+            else {
+                hex8(f->semilla, t);
+                cv_text(26, y + 4, sel ? &FONT_B : &FONT_S, t, sel ? K_TEXT : K_DIM);
+            }
             {
                 char *p = t;
                 const char *a = ES_NOTA[f->tonica_pc % 12], *b = ES_MODO[f->modo % 6];
@@ -1855,6 +1969,14 @@ static void draw_main(void)
     }
     if (ui.view == V_REG)                       /* 0.2.8 */
         h = hash(h, (uint32_t)ui.reg_sel | (uint32_t)proj.nfav << 8 | (uint32_t)en_playing << 16);
+    if (ui.view == V_REG) {                      /* 0.2.16: los nombres y el que se escribe */
+        h = hash(h, (uint32_t)ui.nom_edit | (uint32_t)ui.nom_pos << 8);
+        for (i = 0; i < FAV_NOMBRE; i++)
+            h = hash(h, (uint8_t)ui.nom[i]);
+        for (i = 0; i < proj.nfav; i++)
+            h = hash(h, (uint8_t)proj.fav[i].nombre[0] | (uint32_t)(uint8_t)proj.fav[i].nombre[1] << 8 |
+                            (uint32_t)(uint8_t)proj.fav[i].nombre[2] << 16 | (uint32_t)(uint8_t)proj.fav[i].nombre[3] << 24);
+    }
     if (ui.view == V_SPACE && en_playing)       /* la aurora se mueve siempre */
         h = hash(h, plat_ms() / 50u);
     {                                           /* 0.2.7: el Salto se mueve siempre */
@@ -1892,7 +2014,7 @@ static void draw_main(void)
  * square root and an arctangent per pixel). */
 static void draw_knobs(void)
 {
-    uint32_t h = hash(2166136261u, ui.view | (uint32_t)ui.touched << 8), i;
+    uint32_t h = hash(hash(2166136261u, ui.view | (uint32_t)ui.touched << 8), ui.nom_edit), i;   /* 0.2.16: + nombre (aparte: touched es -1 y llena los bits altos) */
     int now_touch = plat_ms() < ui.touch_until;
     for (i = 0; i < 4; i++)
         h = hash(h, (uint32_t)knob_get(view_knob(ui.view, (int)i)));
@@ -1935,9 +2057,14 @@ static void draw_knobs(void)
             cv_round(xd + k * 6, 3, 4, 4, 2, k == ui.view ? K_ACC : K_LINE);
     }
     if (ui.view == V_REG) {                     /* 0.2.8: el Registro no tiene mandos: cómo se usa */
-        text_c(120, 16, &FONT_XS, "PRESETS: elegir    SEL: viajar", K_TEXT);
-        text_c(120, 32, &FONT_XS, "manten SAVE: guardar la que suena", K_DIM);
-        text_c(120, 48, &FONT_XS, "manten SEL: borrar la fila", K_DIM);
+        if (ui.nom_edit) {                      /* 0.2.16: escribiendo un nombre */
+            text_c(120, 16, &FONT_XS, "SELECT: letra    PRESETS: cambiarla", K_TEXT);
+            text_c(120, 32, &FONT_XS, "EDIT o SAVE: guardar el nombre", K_DIM);
+        } else {
+            text_c(120, 16, &FONT_XS, "PRESETS: elegir    SEL: viajar", K_TEXT);
+            text_c(120, 32, &FONT_XS, "EDIT: nombre   manten SEL: borrar", K_DIM);
+            text_c(120, 48, &FONT_XS, "manten SAVE: guardar la que suena", K_DIM);
+        }
     }
     for (i = 0; i < 4; i++) {
         int k = view_knob(ui.view, (int)i), lo, hi, v, hot = now_touch && ui.touched == (int)i;

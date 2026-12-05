@@ -1,10 +1,14 @@
-# ESTELA 0.2.8.1: SAVE mantenido 1,2 s guarda; 0,6 s no; cinco seguidas con EDIT
+# ESTELA 0.2.8.1: SAVE mantenido 1,2 s guarda; 0,6 s no (abre el Registro); cinco seguidas con EDIT
 wait 300
 press SAVE
 wait 600
 release SAVE
 wait 200
 expect nfav 0
+# 0.2.14.1: corto abre el Registro (0.2.16: alli EDIT es el nombre); otra vez, de vuelta
+expect view 7
+tap SAVE
+expect view 0
 press SAVE
 wait 1200
 release SAVE

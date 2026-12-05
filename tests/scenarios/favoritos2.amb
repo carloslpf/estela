@@ -1,0 +1,36 @@
+# ESTELA 0.2.16: cada favorito recuerda sus mandos y puede llevar nombre. Se guarda con Brillo a 80 (par12); se mueve
+# a 20; viajar al favorito lo devuelve a 80. EDIT en el Registro escribe el nombre: "AB" y se guarda; sigue tras
+# reiniciar. Y un proyecto de la 0.2.15 (formato 6) conserva sus favoritos, sin mandos
+wait 300
+par 12 80
+press SAVE
+wait 1200
+release SAVE
+wait 200
+expect nfav 1
+par 12 20
+expect par12 20
+tap SAVE
+wait 100
+expect view 7
+turn PRESET 1
+tap SEL
+wait 300
+expect par12 80
+tap EDIT
+turn PRESET 1
+turn SELECT 1
+turn PRESET 2
+tap EDIT
+wait 200
+expect fav0_nombre 16961
+reboot
+wait 300
+expect nfav 1
+expect fav0_nombre 16961
+storev6 44
+reboot
+wait 300
+expect par0 44
+expect nfav 2
+expect fav0_mandos 0

@@ -136,3 +136,8 @@ Compilar (la toolchain y el SDK de JieLi están en la copia de `compilacion/`, f
   `knob_label()` en lugar de VIEW_KNOB/KNOB_LABEL. PROJ_FORMAT 6; `project.c` macro VIEJO(N, NP) para los formatos 4 y
   5. `host.c` storev5; `tests/scenarios/migrate5.amb`; `tests/escucha/canal.amb`.
 - **0.2.15.1**: VIEW_NAME y cabecera de V_PAD: "Mezcla" / "MEZCLA" (antes Capas).
+- **0.2.16**: `app.h` fav_t con `mandos`, `nombre[12]`, `par[48]` (int8); fav_v1_t para los formatos 4-6; PROJ_FORMAT
+  7; VIEJO(6) y conversión de favoritos. `ui.c` `fav_mandos`, `fav_global`; `reg_viajar` aplica los mandos; nombre:
+  `nom_empezar/terminar/letra/decir`, EDIT en V_REG, SELECT cursor y PRESETS letra; `draw_registro` y la tira.
+  Ojo: en `draw_knobs` el hash de `touched` (-1) llena los bits altos: lo nuevo, en otro `hash()`. `host.c` storev6,
+  `expect fav0_nombre/fav0_mandos`. Tests favoritos.amb (corto abre el Registro) y favoritos2.amb.

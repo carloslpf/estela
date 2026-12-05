@@ -115,6 +115,7 @@ static void from_v3(const project_v3_t *o)
 }
 
 /* ESTELA 0.2.14: formato 4 (hasta la 0.2.13.3): 28 mandos por pieza. 0.2.15: formato 5 (0.2.14 y 0.2.14.1): 32.
+ * 0.2.16: formato 6 (0.2.15 y 0.2.15.1): 38, y los favoritos aún sin mandos ni nombre.
  * Se conserva todo (también el Registro); los mandos nuevos, de la receta de cada pieza */
 #define VIEJO(N, NP)                                                                                                   \
     typedef struct {                                                                                                   \
@@ -129,7 +130,7 @@ static void from_v3(const project_v3_t *o)
         slot_v##N##_t slot[NPIECES];                                                                                   \
         uint8_t rsv[16];                                                                                               \
         uint8_t nfav, rsv1[3];                                                                                         \
-        fav_t fav[NFAV];                                                                                               \
+        fav_v1_t fav[NFAV];                                                                                            \
     } project_v##N##_t;                                                                                                \
     static void from_v##N(const project_v##N##_t *o)                                                                   \
     {                                                                                                                  \
@@ -151,13 +152,20 @@ static void from_v3(const project_v3_t *o)
         for (p = 0; p < P_NPARAMS; p++)                                                                                \
             proj.par[p] = p < (NP) ? o->par[p] : r.par[p];                                                             \
         proj.nfav = o->nfav <= NFAV ? o->nfav : 0;                                                                     \
-        for (i = 0; i < NFAV; i++)                                                                                     \
-            proj.fav[i] = o->fav[i];                                                                                   \
+        for (i = 0; i < NFAV; i++) {                   /* 0.2.16: sin mandos ni nombre */                              \
+            proj.fav[i].semilla = o->fav[i].semilla;                                                                   \
+            proj.fav[i].dur_s = o->fav[i].dur_s;                                                                       \
+            proj.fav[i].estilo = o->fav[i].estilo;                                                                     \
+            proj.fav[i].tonica_pc = o->fav[i].tonica_pc;                                                               \
+            proj.fav[i].modo = o->fav[i].modo;                                                                         \
+        }                                                                                                              \
     }
 #define V4_NPARAMS (P_HATS + 1)
 #define V5_NPARAMS (P_ARPA + 1)
+#define V6_NPARAMS (P_SEQECO + 1)
 VIEJO(4, V4_NPARAMS)
 VIEJO(5, V5_NPARAMS)
+VIEJO(6, V6_NPARAMS)
 
 int project_load(void)
 {
@@ -166,6 +174,7 @@ int project_load(void)
         project_v3_t v3;
         project_v4_t v4;
         project_v5_t v5;
+        project_v6_t v6;
     } buf;
     int n;
     memset(&buf, 0, sizeof buf);
@@ -176,6 +185,8 @@ int project_load(void)
         from_v4(&buf.v4);                       /* ESTELA 0.2.14 */
     else if (n >= 8 && buf.now.magic == PROJ_MAGIC && buf.now.format == 5u)
         from_v5(&buf.v5);                       /* ESTELA 0.2.15 */
+    else if (n >= 8 && buf.now.magic == PROJ_MAGIC && buf.now.format == 6u)
+        from_v6(&buf.v6);                       /* ESTELA 0.2.16 */
     else
         proj = buf.now;
     if (n >= 8 && project_valid())
@@ -211,3 +222,6 @@ void project_apply(void)
         en_set(i, proj.par[i]);
     en_pool(proj.pool);
 }
+
+/* ESTELA 0.2.16: el proyecto (con 16 favoritos con mandos y nombre) cabe en un objeto de guardado */
+typedef char proj_cabe[sizeof(project_t) <= PLAT_STORE_MAX ? 1 : -1];
