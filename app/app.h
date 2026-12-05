@@ -10,7 +10,7 @@
 
 #define APP_NAME "ESTELA"
 #ifndef APP_VERSION                      /* ESTELA: la versión va aquí (el build de desarrollo no la pone) */
-#define APP_VERSION "0.1.0"
+#define APP_VERSION "0.1.1"
 #endif
 #define APP_SPLASH_RGB RGB(96, 222, 255) /* ESTELA: el cian de acento de DISENO.md §11.1.2 */
 #define APP_BLOCK 256u                   /* frames per audio block: 5.8 ms at 44.1 kHz */
@@ -67,6 +67,8 @@ void ui_say(const char *a, const char *b);
 void app_init(void);                     /* boot: the engine, then the saved project (or the defaults) */
 void app_render(int32_t *lr, uint32_t n, uint32_t gain_q12);   /* audio interrupt: n stereo frames, 24-bit */
 void app_panic(void);                    /* silence now (before an update rewrites the flash) */
+#define APP_OVERLOAD                     /* ESTELA: fm1-base llama a app_overload si un bloque pasa del 90 % */
+void app_overload(void);
 void app_ui_init(void);
 void app_frame(void);
 void app_input_only(void);

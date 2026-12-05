@@ -24,8 +24,8 @@ run() {
         FAIL=1
     fi
 }
-run amb sh -c "$CC -O2 -ffp-contract=off -std=c99 -Wall -Wextra -Wdouble-promotion -Werror -DEN_HOST -Iapp/dsp -Ibase/include \
-    -o $OUT/amb_test tests/host/amb_test.c app/dsp/amb.c -lm && $OUT/amb_test"
+run amb sh -c "$CC -O2 -ffp-contract=off -std=c99 -Wall -Wextra -Wdouble-promotion -Werror -DEN_HOST -Iapp/dsp -Iapp/estela -Ibase/include \
+    -o $OUT/amb_test tests/host/amb_test.c app/dsp/amb.c app/estela/estela_mel.c app/estela/estela_cancion.c app/estela/estela_arreglo.c -lm && $OUT/amb_test"
 if [ -f $B/estela.fwsc ]; then
     run ota-entry sh -c "$CC -w -o $OUT/ota_test base/tests/ota_test.c && $OUT/ota_test $B/estela.fwsc"
     run update-loader sh -c "head -c 100000 $B/estela.bin > $OUT/old_app.bin && \

@@ -18,3 +18,9 @@ Compilar (la toolchain y el SDK de JieLi están en la copia de `compilacion/`, f
   USB, datos de firmware.json. `tests/run_tests.sh`: nombres de los ficheros del build. `tests/escucha/`: guion de
   escucha. El build de desarrollo no puede ser "release" todavía (fm1-base pide `repo` e `install`, que ESTELA no
   tiene aún): la versión va en `APP_VERSION` y el fichero se copia como `estela-X.Y.Z.fwsc`.
+- **0.1.1**: cuerdas, eco mono, placa y acordes del generador. `app/estela/`: copia del generador
+  (`melodia/src`). `app/dsp/estela_cuerdas.c`: cuerdas (2 capas con phaser, coro), canción (acordes y retardos
+  por semicorchea) y limitador de CPU portado de SAMSARA (62 % / 50 %, 3 escalones). `app/dsp/amb.c`: P_PADTONE
+  2 = Strings, 8 piezas nuevas, comando C_SONG, eco de cinta mono con flutter, MIDI callado en capas a 0.
+  `app/estela_glue.c`: dos búferes de canción, generación fuera del audio, siguiente semilla. `app/ui.c`: semilla
+  en la cabecera. `app/host.c`: orden `load N` para probar el limitador. `tests/scenarios/estela.amb`.

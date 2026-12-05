@@ -1,9 +1,11 @@
 /* SPDX-License-Identifier: MPL-2.0
- * Copyright (C) 2026 Charles Vestal */
+ * Copyright (C) 2026 Charles Vestal
+ * Modificado para ESTELA (c) 2026 los autores de ESTELA: la canción del generador y el guardián (estela_glue.c) */
 /* AMB-1 on fm1-base: the app's unity build (compiled into fm1-base's, after the platform) and the glue between
  * fm1-base's contract (app.h) and AMB-1's parts: the project (project.c), the UI (ui.c) and the engine (dsp/amb.c,
  * its own -O2 unit). */
 #include "project.c"
+#include "estela_glue.c"                 /* ESTELA: la canción del generador, el guardián de CPU */
 #include "ui.c"
 
 /* the engine's MIDI out (clock, notes when MIDI out is on): to USB */
@@ -15,15 +17,21 @@ void app_init(void)
     en_init();
     project_load();                      /* defaults when nothing (or another format) is saved */
     project_apply();
+    estela_init();                       /* ESTELA: la primera canción y la siguiente */
 }
 void app_render(int32_t *lr, uint32_t n, uint32_t gain_q12) { en_render(lr, n, gain_q12); }
+void app_overload(void) { en_overload(); }   /* ESTELA: el guardián (como SAMSARA) */
 void app_panic(void)
 {
     en_play(0);
     en_panic();
 }
 void app_ui_init(void) { ui_init(); }
-void app_frame(void) { ui_frame(); }
+void app_frame(void)
+{
+    estela_frame();                      /* ESTELA */
+    ui_frame();
+}
 void app_input_only(void) { ui_input_only(); }
 void app_say(const char *a, const char *b) { ui_say(a, b); }
 

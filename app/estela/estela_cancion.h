@@ -1,0 +1,262 @@
+/* SPDX-License-Identifier: MPL-2.0
+ * Copyright (c) 2026 los autores de ESTELA
+ *
+ * ESTELA: canciones (DISENO.md v4: §6.4-6.5, §7.13-7.14, §8.4): armonía por funciones con paleta por canción,
+ * bucles de 2 a 6 acordes, bajo con inversiones, lamento y pedales, retardos, cambio de zona tonal y V7; forma de
+ * canción; melodías pregunta-respuesta que siguen los acordes, con secuencia barroca, nota repetida, imitación,
+ * contramelodía, impulsos de escala y ornamentos al tocar.
+ *
+ * Mismas reglas que estela_mel.c: solo <stdint.h>, sin stdio, malloc, libm ni double, sin estado global.
+ * En el prototipo la canción entera se genera de una vez en una estructura (unos 8 KB); en el firmware se podrá
+ * generar sección a sección.
+ *
+ * Tiempos en semicorcheas desde el comienzo de la canción (compás de 4/4 = 16).
+ * Alturas: grado del modo (posición de la letra) + la escala local del acorde que suena (§6.4): así un acorde
+ * prestado (IV mayor en eólico, V mayor...) cambia la nota que le corresponde sin cromatismos de paso.
+ */
+#ifndef ESTELA_CANCION_H
+#define ESTELA_CANCION_H
+
+#include <stdint.h>
+#include "estela_mel.h"
+
+#define ESC_MAXSEC 8
+#define ESC_MAXAB 6           /* acordes de un bucle */
+#define ESC_MAXACS 200        /* acordes de toda la canción */
+#define ESC_MAXMEL 400        /* notas de melodía de toda la canción (con los impulsos de escala) */
+#define ESC_MAXIMI 200        /* notas de la voz de imitación */
+#define ESC_MAXCM 96          /* notas de la contramelodía */
+#define ESC_MAXMARCAS 96
+#define ESC_FRASE 128         /* una frase = 8 compases: pregunta 4 + respuesta 4 */
+#define ESC_MITAD 64
+#define ESC_MAXNF 16          /* notas de una frase (pregunta ≤ 7 + respuesta ≤ 7, y ligaduras) */
+
+enum { SEC_INICIO, SEC_ESTROFA, SEC_ESTRIBILLO, SEC_PUENTE, SEC_FINAL, SEC_N };
+enum { FUN_CASA = 1, FUN_SOMBRA = 2, FUN_LUZ = 4, FUN_EMPUJE = 8, FUN_SORPRESA = 16 };
+enum { COL_NADA, COL_SUS2, COL_SUS4, COL_ADD9, COL_SEPT };       /* COL_SEPT: V7, solo antes de volver a Casa */
+enum { FRASE_OPUESTA, FRASE_CELULA, FRASE_SECUENCIA };
+enum { PUENTE_SIN, PUENTE_FRAG_A, PUENTE_C };
+enum { PEDAL_NO, PEDAL_TONICA, PEDAL_DOMINANTE };
+enum { RET_NO, RET_43, RET_98 };                                  /* retardo del pad: sus4 -> 3, 9 -> 8 */
+enum { ZONA_NO, ZONA_RELATIVO, ZONA_TONO };                       /* cambio de zona tonal (§6.5) */
+enum { VEL_LENTA, VEL_MEDIA, VEL_RAPIDA };                        /* velocidad armónica de la canción */
+
+/* marcas de la melodía (esc_nota.orn) */
+#define ORN_ESCALA 1u         /* nota de un impulso de escala (adorno de enlace, no cuenta como nota del motivo) */
+#define ORN_APOY 2u           /* apoyatura antes de la nota (al tocar) */
+#define ORN_MORD 4u           /* mordente (al tocar) */
+#define ORN_TRINO 8u          /* trino de cadencia (al tocar) */
+#define ORN_SCOOP 16u         /* entrada desde abajo (al tocar) */
+#define ORN_FADE 32u          /* voz de imitación: compás que se apaga antes del corte */
+#define ORN_APOY_ABAJO 64u    /* la apoyatura viene de abajo */
+#define ORN_RETARDO 128u      /* contramelodía: nota que es un retardo y resuelve a la siguiente */
+
+/* técnicas, para el resumen y los marcadores */
+enum {
+    MAR_SECUENCIA, MAR_GANCHO_REP, MAR_ESCALA, MAR_IMITACION, MAR_IMI_CORTE, MAR_CONTRA, MAR_LAMENTO, MAR_ZONA,
+    MAR_V7, MAR_RETARDO, MAR_PEDAL_DOM, MAR_N
+};
+
+/* Un acorde del vocabulario (§6.4): raíz en semitonos desde la tónica, letra (posición en la escala), calidad */
+typedef struct {
+    const char *nombre;   /* "i", "bVI", "IV"... (ASCII: b = bemol) */
+    uint8_t raiz;         /* semitonos desde la tónica */
+    uint8_t letra;        /* 0..6 */
+    uint8_t mayor;        /* 1 mayor, 0 menor */
+    uint8_t funcion;      /* FUN_* (puede tener dos) */
+} esc_tipo_acorde;
+
+typedef struct {
+    uint8_t id;
+    uint8_t color;
+    uint8_t modo;            /* modo de su zona tonal (el de la canción, o el del cambio de zona) */
+    uint8_t trans;           /* semitonos de su zona sobre la tónica de la canción (0, 2 o 3) */
+} esc_acorde;
+
+typedef struct {             /* un bucle de acordes: 2 a 6 acordes */
+    uint8_t n;
+    esc_acorde ac[ESC_MAXAB];
+    uint8_t compases[ESC_MAXAB];
+    uint8_t total;           /* compases del bucle: 4 u 8 */
+    uint8_t lamento;         /* 1: bucle de bajo de lamento */
+    int8_t bajo[ESC_MAXAB];  /* lamento: nota del bajo (semitonos desde la tónica); -1 = la que toque */
+} esc_bucle;
+
+typedef struct {
+    int16_t ini;             /* semicorcheas desde el comienzo de la frase (o de la canción, en la melodía final) */
+    uint8_t dur;
+    int8_t g;                /* grado */
+    int8_t semi;             /* semitonos desde la tónica, según la escala local del acorde al empezar */
+    uint8_t liga;            /* 1: continúa la nota anterior (nota común mantenida en el cambio de acorde) */
+    uint8_t mitad;           /* 0 pregunta, 1 respuesta */
+    uint8_t orn;             /* ORN_* */
+    uint8_t frase;           /* número de frase en la canción (para los ornamentos: como mucho 2 por frase) */
+} esc_nota;
+
+typedef struct {
+    uint8_t n;
+    esc_nota nt[ESC_MAXNF];
+    uint8_t nq;              /* las nq primeras son la pregunta */
+    uint8_t tipo;            /* FRASE_OPUESTA, FRASE_CELULA o FRASE_SECUENCIA */
+    uint8_t elision;         /* la última nota cae en el primer tiempo de la frase siguiente */
+    uint8_t gancho_rep;      /* la célula empieza con la nota repetida (§7.14.6) */
+    uint8_t reps;            /* secuencia: repeticiones de la célula */
+    float puntos;
+} esc_frase;
+
+typedef struct {
+    int16_t ini;
+    int16_t dur;
+    esc_acorde ac;
+    uint8_t pedal;           /* PEDAL_* */
+    uint8_t inv;             /* 0 raíz en el bajo, 1 la 3ª, 2 la 5ª */
+    int8_t bajo;             /* nota del bajo, semitonos desde la tónica de la canción (0..11, con la zona) */
+    uint8_t retardo;         /* RET_* */
+    uint8_t ret_dur;         /* semicorcheas que dura el retardo antes de resolver */
+} esc_evento_acorde;
+
+typedef struct {
+    uint8_t tipo;            /* SEC_* */
+    uint8_t compases;
+    uint8_t pedal;           /* PEDAL_* */
+    int16_t ini;             /* semicorcheas */
+    uint8_t variante;        /* estribillo final con cadencia (§6.4) */
+    uint8_t frases;          /* frases de melodía que suenan */
+    uint8_t zona;            /* ZONA_* */
+} esc_seccion;
+
+typedef struct { uint8_t tipo; int16_t ini; } esc_marca;
+
+/* ---- Arreglo (DISENO v5 §8.5): capas que entran y salen, arpegios, secuencia grave, efectos, percusión ---- */
+enum { CAPA_PAD, CAPA_MEL, CAPA_BAJO, CAPA_ARP, CAPA_SEQ, CAPA_RUIDO, CAPA_COSMICO, CAPA_PERC, CAPA_N };
+enum { INI_ACORDES, INI_EFECTOS, INI_ARPEGIO, INI_SECUENCIA, INI_PEDAL, INI_N };
+enum { ARP_NO, ARP_ACIDO, ARP_PUERTA, ARP_RODANTE, ARP_ECO, ARP_N };       /* estilos de arpegio */
+enum { PERC_NO, PERC_LATIDO, PERC_DOBLE, PERC_CAJA, PERC_N };
+enum { GOLPE_BOMBO, GOLPE_CLAVES, GOLPE_MARACAS, GOLPE_CONGA, GOLPE_GUIRO, GOLPE_N };
+enum { FX_OLAS, FX_VIENTO, FX_SUBIDA, FX_CAIDA, FX_LASER, FX_GORJEO, FX_METEORITOS, FX_SONDA, FX_N };
+#define ESC_PASOS 16
+#define ESC_MAXFX 96
+
+typedef struct {
+    uint8_t on;              /* suena en este paso */
+    uint8_t tono;            /* 0 raíz (o el bajo), 1 3ª, 2 5ª, 3 octava */
+    int8_t oct;              /* -1, 0, +1 octavas */
+    uint8_t acento;
+    uint8_t slide;           /* se liga a la nota siguiente (portamento, estilo acido) */
+    uint8_t largo;           /* pasos que dura (1-2) */
+} esc_paso;
+
+typedef struct {
+    uint8_t estilo;          /* ARP_* */
+    uint8_t base;            /* nota MIDI más grave del registro */
+    esc_paso p[ESC_PASOS];
+} esc_patron;
+
+typedef struct { uint8_t tipo; int16_t ini; int16_t dur; int8_t nota; uint8_t fuerza; } esc_fx;
+
+typedef struct {
+    uint8_t inicio;                         /* INI_*: con qué empieza la canción */
+    int8_t desde[ESC_MAXSEC][CAPA_N];       /* compás de la sección en que entra cada capa; -1 = no suena */
+    int8_t hasta[ESC_MAXSEC][CAPA_N];       /* compás en que sale (en el Final); 0 = hasta el final de la sección */
+    esc_patron arp[2];                      /* 0 estrofa/puente/inicio, 1 estribillo (variante) */
+    esc_patron seq;                         /* secuencia grave */
+    uint8_t perc;                           /* PERC_* */
+    uint16_t golpes[GOLPE_N];               /* patrón de 16 pasos por voz (bit = paso) */
+    uint16_t acentos;                       /* pasos acentuados */
+    int nfx;
+    esc_fx fx[ESC_MAXFX];
+} esc_arreglo;
+
+typedef struct {             /* para comprobar las reglas */
+    int notas_ajustadas;     /* notas movidas al reajustar a los acordes reales */
+    int notas_quitadas;
+    int salto_4a_ok[3];      /* por melodía A, B, C */
+    int gancho_ok;
+    int puntillo_ok[3];
+    int distancia_ab_x100;
+    int climax_luz;
+    int sorpresas;
+    int imi_quitadas;        /* notas de la imitación que no encajaron */
+    int retardos_saltados;   /* retardos que se quitaron por chocar con la melodía */
+} esc_info;
+
+typedef struct esc_cancion_s {
+    uint32_t semilla;
+    uint8_t estilo;          /* EST_ETEREO o EST_PULSO */
+    uint8_t modo;            /* EST_EOLICO... */
+    uint8_t menor;           /* 1 si la tonalidad es menor (eólico, dórico, frigio) */
+    uint8_t tonica_pc;       /* 0 = Do */
+    uint8_t tonica;          /* nota MIDI de la tónica de la melodía */
+    uint8_t bpm;
+    uint8_t forma;           /* índice de la forma */
+    uint8_t inversion;       /* EST_INV_A / B */
+    uint32_t paleta;         /* acordes que puede usar esta canción (bit = id) */
+    uint8_t vel_arm;         /* VEL_* */
+    uint8_t v7;              /* 1: V7 como último acorde antes de Casa */
+    uint8_t zona;            /* ZONA_* (como mucho una por canción) */
+    uint8_t imitacion;       /* 1: voz de imitación en los estribillos */
+    uint8_t imi_retraso;     /* compases */
+    int8_t imi_grados;       /* -7 octava, -4 quinta, -3 cuarta por debajo */
+    uint8_t contra;          /* 1: contramelodía en los estribillos */
+    uint8_t pedal_cancion;   /* 1: toda la canción sobre una nota pedal (v5): los acordes se montan encima */
+    uint8_t nsec;
+    esc_seccion sec[ESC_MAXSEC];
+    esc_bucle bucle[3];      /* 0 estrofa, 1 estribillo, 2 puente */
+    esc_frase per[3];        /* melodías base: 0 A (estrofa), 1 B (estribillo), 2 C (puente: solo pregunta) */
+    uint8_t puente_mel;      /* PUENTE_* */
+    uint8_t final_mel;       /* 1: fragmento de B en el final */
+    uint8_t estribillo_largo;/* 1: el último estribillo alarga la última nota */
+    int nacs;
+    esc_evento_acorde acs[ESC_MAXACS];
+    int nmel;
+    esc_nota mel[ESC_MAXMEL];/* ini en semicorcheas desde el comienzo de la canción */
+    int nimi;
+    esc_nota imi[ESC_MAXIMI];/* voz de imitación (semi desde la tónica; puede ir por debajo) */
+    int ncm;
+    esc_nota cm[ESC_MAXCM];  /* contramelodía */
+    int nmarcas;
+    esc_marca marcas[ESC_MAXMARCAS];
+    int16_t total;           /* duración en semicorcheas */
+    esc_info info;
+    esc_arreglo arr;         /* v5 */
+} esc_cancion;
+
+extern const esc_tipo_acorde ESC_VOCAB[];
+extern const char *const ESC_NOMBRE_SECCION[SEC_N];
+extern const char *const ESC_NOMBRE_FORMA[];
+extern const char *const ESC_NOMBRE_MARCA[MAR_N];
+#define ESC_NVOCAB 20
+
+/* Genera la canción entera de la semilla (flujo de azar 0). estilo: EST_ETEREO o EST_PULSO. inversion: A o B. */
+void esc_generar(uint32_t semilla, int estilo, int inversion, esc_cancion *c);
+
+/* Interpretación (flujo 1, al tocar): marca ornamentos (apoyatura, mordente, trino de cadencia) y entradas desde
+ * abajo en la melodía. Como mucho 2 ornamentos por frase, nunca en notas cortas. */
+void esc_interpretar(esc_cancion *c, est_rng *r);
+
+/* Escala local (7 alturas, semitonos desde la tónica de la canción, con la zona) del acorde */
+void esc_escala_local(const esc_cancion *c, esc_acorde a, uint8_t esc[7]);
+/* Tonos del acorde como semitonos desde la tónica (0..11, con la zona); devuelve cuántos (3 o 4) */
+int esc_tonos(esc_acorde a, uint8_t pcs[4]);
+/* El acorde que suena en el instante t de la canción */
+const esc_evento_acorde *esc_acorde_en(const esc_cancion *c, int t);
+/* Semitonos (desde la tónica) del grado g con la escala local del acorde que suena en t */
+int esc_semi_grado(const esc_cancion *c, int t, int g);
+
+/* ---- Arreglo (estela_arreglo.c, flujo de azar 2). esc_generar lo llama al final. ---- */
+void esc_arreglar(esc_cancion *c);
+/* 1 si la capa suena en el instante t (semicorcheas) */
+int esc_capa_activa(const esc_cancion *c, int capa, int t);
+/* Nota del arpegio (voz 0) o de la secuencia grave (voz 1) que empieza en la semicorchea t: devuelve la nota MIDI
+ * o 0 si no suena; vel (1-127), dur en semicorcheas, slide (1: ligada a la siguiente). Nunca choca con la melodía
+ * (2ª menor, 7ª mayor ni tritono) ni con un retardo del pad. */
+int esc_nota_arreglo(const esc_cancion *c, int voz, int t, int *vel, int *dur, int *slide);
+/* Golpes de percusión en la semicorchea t: devuelve cuántos (0-GOLPE_N); golpe[] = GOLPE_*, vel[] 1-127 */
+int esc_golpes(const esc_cancion *c, int t, uint8_t *golpe, uint8_t *vel);
+extern const char *const ESC_NOMBRE_INICIO[INI_N];
+extern const char *const ESC_NOMBRE_ARP[ARP_N];
+extern const char *const ESC_NOMBRE_PERC[PERC_N];
+extern const char *const ESC_NOMBRE_FX[FX_N];
+extern const char *const ESC_NOMBRE_CAPA[CAPA_N];
+
+#endif

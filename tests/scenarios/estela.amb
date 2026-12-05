@@ -1,0 +1,22 @@
+# ESTELA 0.1.1: la canción del generador, EDIT pasa a la siguiente, y el guardián de CPU
+wait 200
+expect playing 1
+expect seed_lo 0xB9BC
+wait 20000
+expect pad_level >20
+expect song_pos >80
+tap EDIT
+wait 8000
+expect seed_lo 46050
+expect song_pos <400
+shot cancion2.png
+# el guardián: carga alta, quita pasos (cada 0,4 s, hasta 3); calma 20 s, devuelve uno
+load 80
+wait 2000
+expect shed 3
+load 30
+wait 21000
+expect shed 2
+load 0
+wait 1000
+expect pad_level >5

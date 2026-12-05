@@ -667,7 +667,7 @@ static void draw_header(void)
     uint32_t h = hash(hash(hash(2166136261u, proj.piece | (uint32_t)proj.par[P_ROOT] << 8 | (uint32_t)proj.pool << 12),
                            en_playing | ui.dirty << 4 | (uint32_t)msg << 5 | (uint32_t)en_ext << 6 | (uint32_t)proj.par[P_MODE] << 8),
                       (uint32_t)proj.par[P_TEMPO] | (ui.view == V_SETUP ? plat_cpu_pct() << 8 : 0u) |
-                      (uint32_t)(batt() + 1) << 24);
+                      ((uint32_t)(batt() + 1) << 24 ^ est_semilla));   /* ESTELA: la semilla */
     if (msg)
         h = hash(hash(h, (uint32_t)ui.msg[0][0] << 8 | ui.msg[0][1]), ui.msg_until);
     if (en_playing)
@@ -719,7 +719,17 @@ static void draw_header(void)
         w = text_w(&FONT_B, piece_name(proj.piece)) + 12;   /* the piece, in a coral tag */
         cv_round(4, 4, w, 20, 6, K_TEXT);
         cv_text(10, 6, &FONT_B, piece_name(proj.piece), K_BG);
-        w += 10;                                  /* the root, then the mode, where they clear the right side */
+        w += 8;                                   /* ESTELA: la semilla de la canción */
+        {
+            static const char HX[16] = {'0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'A', 'B', 'C', 'D', 'E', 'F'};
+            char sm[9];
+            int k;
+            for (k = 0; k < 8; k++)
+                sm[k] = HX[est_semilla >> (28 - 4 * k) & 15u];
+            sm[8] = 0;
+            if (w + text_w(&FONT_XS, sm) + 4 <= x)
+                w = cv_text(w, 8, &FONT_XS, sm, K_ACC) + 6;
+        }                                             /* the root, then the mode, where they clear the right side */
         if (w + text_w(&FONT_XS, EN_NOTE_NAME[proj.par[P_ROOT]]) + 4 <= x) {
             w = cv_text(w, 8, &FONT_XS, EN_NOTE_NAME[proj.par[P_ROOT]], K_TEXT);
             if (w + 3 + text_w(&FONT_XS, mode_name()) + 4 <= x)

@@ -25,6 +25,12 @@ int app_expect(const char *what, int *got)
         g = batt();
     else if (!strcmp(what, "dirty"))
         g = ui.dirty;
+    else if (!strcmp(what, "seed_lo"))           /* ESTELA: la semilla que suena (16 bits bajos) y el guardián */
+        g = (int)(est_semilla & 0xFFFFu);
+    else if (!strcmp(what, "song_pos"))
+        g = en_song_pos;
+    else if (!strcmp(what, "shed"))
+        g = en_shed;
     else if (!strcmp(what, "sixteenths"))
         g = (int)en_bars;
     else if (!strcmp(what, "ext"))
@@ -56,6 +62,10 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
     (void)b, (void)c, (void)d;
     if (!strcmp(cmd, "battery")) {               /* battery N: plat_battery as N (-1..4), "battery off" its own */
         batt_host = (int8_t)(strcmp(a, "off") ? atoi(a) : -2);
+        return 1;
+    }
+    if (!strcmp(cmd, "load")) {                  /* ESTELA: load N, la carga del audio leída como N % (el guardián) */
+        est_carga_host = (uint32_t)atoi(a);
         return 1;
     }
     if (!strcmp(cmd, "storev3")) {

@@ -1,0 +1,527 @@
+/* SPDX-License-Identifier: MPL-2.0
+ * Copyright (c) 2026 los autores de ESTELA
+ *
+ * ESTELA: el arreglo de una canción (DISENO.md v5, §8.5, §6.7, §4.4, §5.1): qué capas suenan en cada sección y
+ * desde qué compás (comienzos variados, entrada y salida de capas), patrones de arpegio y de secuencia grave
+ * generados por reglas (estilo ácido, puerta, rodante y eco), efectos espaciales (ruido y cósmicos) y percusión
+ * mínima o de doble latido. Nada se copia: todos los patrones salen de reglas y de la semilla (flujo de azar 2).
+ *
+ * Mismas reglas que el resto del núcleo: sin stdio, malloc, libm ni double, sin estado global.
+ * Las notas del arpegio y de la secuencia no se guardan: se calculan paso a paso (esc_nota_arreglo), como hará el
+ * secuenciador del aparato en tiempo real.
+ */
+#include "estela_cancion.h"
+
+const char *const ESC_NOMBRE_INICIO[INI_N] = {"acordes", "efectos espaciales", "arpegio", "secuencia grave",
+                                              "nota pedal sola"};
+const char *const ESC_NOMBRE_ARP[ARP_N] = {"no", "acido (con ligados)", "puerta (tipo trance)", "rodante (3 contra 4)",
+                                           "eco"};
+const char *const ESC_NOMBRE_PERC[PERC_N] = {"ninguna", "latido minimo", "doble latido", "caja de ritmo de epoca"};
+const char *const ESC_NOMBRE_FX[FX_N] = {"olas", "viento", "subida de ruido", "caida de ruido", "laser", "gorjeo",
+                                         "lluvia de meteoritos", "sonda"};
+const char *const ESC_NOMBRE_CAPA[CAPA_N] = {"pad", "melodia", "bajo", "arpegio", "secuencia grave", "ruido",
+                                             "cosmicos", "percusion"};
+
+static int mod12(int s) { return ((s % 12) + 12) % 12; }
+
+/* ritmo euclidiano: k golpes repartidos en n pasos, girado rot pasos */
+static int euclides(int k, int n, int rot, int i)
+{
+    i = ((i + rot) % n + n) % n;
+    return (i * k) % n < k;
+}
+
+static int seccion_de(const esc_cancion *c, int t)
+{
+    int s, k = 0;
+    for (s = 0; s < c->nsec; s++) if (c->sec[s].ini <= t) k = s;
+    return k;
+}
+
+static const esc_nota *mel_en(const esc_cancion *c, int t)
+{
+    int i;
+    for (i = c->nmel - 1; i >= 0; i--)
+        if (c->mel[i].ini <= t) return c->mel[i].ini + c->mel[i].dur > t ? &c->mel[i] : 0;
+    return 0;
+}
+
+static int choca(int a, int b)
+{
+    int iv = mod12(a - b);
+    return iv == 1 || iv == 11 || iv == 6;
+}
+
+int esc_capa_activa(const esc_cancion *c, int capa, int t)
+{
+    int s, compas;
+    if (t < 0 || t >= c->total) return 0;
+    s = seccion_de(c, t);
+    compas = (t - c->sec[s].ini) / 16;
+    if (c->arr.desde[s][capa] < 0 || compas < c->arr.desde[s][capa]) return 0;
+    if (c->arr.hasta[s][capa] > 0 && compas >= c->arr.hasta[s][capa]) return 0;
+    return 1;
+}
+
+/* ============================================================ patrones === */
+static void paso(esc_paso *p, int on, int tono, int oct, int acento, int largo)
+{
+    p->on = (uint8_t)on;
+    p->tono = (uint8_t)tono;
+    p->oct = (int8_t)oct;
+    p->acento = (uint8_t)acento;
+    p->slide = 0;
+    p->largo = (uint8_t)largo;
+}
+
+/* Ácido (técnica general de secuenciador de bajo: silencios, acentos y ligados; por reglas): 16 semicorcheas con silencios, saltos de octava,
+ * acentos y ligados; la segunda mitad repite la primera con un cambio (insistencia). */
+static void patron_acido(est_rng *r, int grave, esc_patron *pt)
+{
+    static const float TONO[4] = {0.50f, 0.10f, 0.20f, 0.20f};
+    static const float TONO_G[4] = {0.60f, 0.0f, 0.25f, 0.15f};
+    int intento, i;
+    for (intento = 0; intento < 30; intento++) {
+        int silencios = 0, acentos = 0;
+        for (i = 0; i < 8; i++) {
+            int on = i == 0 || est_frand(r) < 0.68f;
+            int tono = i == 0 ? 0 : est_pick(r, grave ? TONO_G : TONO, 4);
+            int oct = est_frand(r) < 0.22f ? 1 : (grave && est_frand(r) < 0.10f ? -1 : 0);
+            paso(&pt->p[i], on, tono, i == 0 ? 0 : oct, est_frand(r) < 0.28f, 1);
+        }
+        for (i = 8; i < 16; i++) {                        /* repetición con cambio */
+            pt->p[i] = pt->p[i - 8];
+            if (est_frand(r) < 0.25f) {
+                pt->p[i].on = (uint8_t)(i != 8 && !pt->p[i].on);
+                pt->p[i].oct = (int8_t)(pt->p[i].oct ? 0 : 1);
+            }
+        }
+        for (i = 0; i < 16; i++) {
+            silencios += !pt->p[i].on;
+            acentos += pt->p[i].on && pt->p[i].acento;
+            if (pt->p[i].on && pt->p[(i + 1) % 16].on && est_frand(r) < 0.22f &&
+                (pt->p[i].tono != pt->p[(i + 1) % 16].tono || pt->p[i].oct != pt->p[(i + 1) % 16].oct))
+                pt->p[i].slide = 1;
+            if (pt->p[i].on && !pt->p[(i + 1) % 16].on && est_frand(r) < 0.3f) pt->p[i].largo = 2;
+        }
+        if (silencios >= 3 && silencios <= 7 && acentos >= 2) break;
+    }
+}
+
+/* Puerta (inspirado en los arpegios con puerta del trance, por reglas): casi todas las semicorcheas, cortas, con
+ * huecos euclidianos; una célula de 2 o 4 tonos que empieza en la raíz; acentos a contratiempo. */
+static void patron_puerta(est_rng *r, int grave, esc_patron *pt)
+{
+    int k = (grave ? 8 : 10) + est_irand(r, 4), rot = est_irand(r, 16), L = est_frand(r) < 0.4f ? 2 : 4, cel[4], i;
+    int oct_alto = est_frand(r) < 0.5f;
+    cel[0] = 0;
+    for (i = 1; i < L; i++) {
+        static const float W[4] = {0.15f, 0.25f, 0.30f, 0.30f};
+        static const float WG[4] = {0.30f, 0.0f, 0.25f, 0.45f};
+        do { cel[i] = est_pick(r, grave ? WG : W, 4); } while (cel[i] == cel[i - 1]);
+    }
+    for (i = 0; i < 16; i++) {
+        int on = i == 0 || euclides(k, 16, rot, i);
+        int oct = oct_alto && !grave && i % 8 == 6;
+        paso(&pt->p[i], on, cel[i % L], oct, i % 4 == 2, 1);
+    }
+}
+
+/* Rodante: una célula de 3 (o 5) tonos sobre 16 semicorcheas: el acento cae cada 4 y la célula cada 3, y el dibujo
+ * "rueda" (3 contra 4). */
+static void patron_rodante(est_rng *r, esc_patron *pt)
+{
+    int L = est_frand(r) < 0.7f ? 3 : 5, cel[5], i;
+    cel[0] = 0;
+    for (i = 1; i < L; i++) {
+        static const float W[4] = {0.15f, 0.30f, 0.30f, 0.25f};
+        do { cel[i] = est_pick(r, W, 4); } while (cel[i] == cel[i - 1]);
+    }
+    for (i = 0; i < 16; i++) paso(&pt->p[i], 1, cel[i % L], 0, i % 4 == 0, 1);
+}
+
+/* Eco: pocas corcheas (euclidianas) con notas largas; al tocar, cada una repite a corchea con puntillo (eco de
+ * cinta), más baja. Para Etéreo. */
+static void patron_eco(est_rng *r, int grave, esc_patron *pt)
+{
+    static const float W[4] = {0.20f, 0.30f, 0.30f, 0.20f};
+    static const float WG[4] = {0.70f, 0.0f, 0.10f, 0.20f};
+    int k = 2 + est_irand(r, 3), rot = est_irand(r, 8), i;
+    for (i = 0; i < 16; i++) {
+        int on = i % 2 == 0 && euclides(k, 8, rot, i / 2);
+        paso(&pt->p[i], on, est_pick(r, grave ? WG : W, 4), 0, 0, 2);
+    }
+    for (i = 0; i < 16 && !pt->p[i].on; i++) {}
+    if (i < 16) pt->p[i].acento = 1;
+}
+
+static void gen_patron(est_rng *r, int estilo, int grave, esc_patron *pt)
+{
+    pt->estilo = (uint8_t)estilo;
+    if (estilo == ARP_ACIDO) patron_acido(r, grave, pt);
+    else if (estilo == ARP_PUERTA) patron_puerta(r, grave, pt);
+    else if (estilo == ARP_RODANTE) patron_rodante(r, pt);
+    else patron_eco(r, grave, pt);
+    pt->base = (uint8_t)(grave ? 31 : estilo == ARP_ECO ? 67 : 57);
+}
+
+/* variante del estribillo: un poco más densa y con alguna octava arriba */
+static void variar_patron(est_rng *r, const esc_patron *a, esc_patron *b)
+{
+    int i, encendidos = 0;
+    *b = *a;
+    for (i = 0; i < 16; i++) {
+        if (b->p[i].on && est_frand(r) < 0.2f && b->p[i].oct == 0) b->p[i].oct = 1;
+        if (!b->p[i].on && encendidos < 2 && est_frand(r) < 0.35f && (b->estilo != ARP_ECO || i % 2 == 0)) {
+            b->p[i].on = 1;
+            b->p[i].tono = (uint8_t)(i % 3 == 0 ? 0 : 2);
+            encendidos++;
+        }
+    }
+}
+
+/* ========================================================= percusión === */
+static void gen_percusion(est_rng *r, esc_arreglo *a)
+{
+    int i, v;
+    for (v = 0; v < GOLPE_N; v++) a->golpes[v] = 0;
+    a->acentos = 0;
+    if (a->perc == PERC_LATIDO) {                      /* §5: bombo suave, euclidiano y escaso */
+        int k = 2 + est_irand(r, 2);
+        for (i = 0; i < 16; i++) if (euclides(k, 16, 0, i)) a->golpes[GOLPE_BOMBO] |= (uint16_t)(1u << i);
+        a->acentos = 1;
+    } else if (a->perc == PERC_DOBLE) {                /* doble latido: golpe fuerte + golpe flojo 3 pasos después */
+        int medio = est_frand(r) < 0.5f, d = est_frand(r) < 0.7f ? 3 : 2;
+        a->golpes[GOLPE_BOMBO] = (uint16_t)((1u << 0) | (1u << d));
+        a->acentos = 1;
+        if (medio) {
+            a->golpes[GOLPE_BOMBO] |= (uint16_t)((1u << 8) | (1u << (8 + d)));
+            a->acentos |= 1u << 8;
+        }
+        if (est_frand(r) < 0.4f) {                     /* a veces, maracas muy suaves */
+            int k = 5 + est_irand(r, 3), rot = est_irand(r, 16);
+            for (i = 0; i < 16; i++) if (euclides(k, 16, rot, i)) a->golpes[GOLPE_MARACAS] |= (uint16_t)(1u << i);
+        }
+    } else if (a->perc == PERC_CAJA) {                 /* §5: dos "estilos" de reglas euclidianas sumados */
+        static const uint8_t KMIN[GOLPE_N] = {2, 3, 6, 3, 2}, KVAR[GOLPE_N] = {3, 3, 5, 4, 2};
+        int estilo;
+        for (estilo = 0; estilo < 2; estilo++) {
+            int voces = 0;
+            for (v = 0; v < GOLPE_N; v++) {
+                int k, rot;
+                if (v != GOLPE_BOMBO && (voces >= 2 || est_frand(r) < 0.5f)) continue;
+                if (v != GOLPE_BOMBO) voces++;
+                k = KMIN[v] + est_irand(r, KVAR[v]);
+                rot = v == GOLPE_BOMBO ? 0 : est_irand(r, 16);
+                for (i = 0; i < 16; i++) if (euclides(k, 16, rot, i)) a->golpes[v] |= (uint16_t)(1u << i);
+            }
+        }
+        a->acentos = (uint16_t)((1u << 0) | (1u << 8));
+    }
+}
+
+int esc_golpes(const esc_cancion *c, int t, uint8_t *golpe, uint8_t *vel)
+{
+    int i = ((t % 16) + 16) % 16, v, n = 0;
+    static const uint8_t VEL[GOLPE_N] = {78, 52, 34, 50, 40};
+    if (c->arr.perc == PERC_NO || !esc_capa_activa(c, CAPA_PERC, t)) return 0;
+    for (v = 0; v < GOLPE_N; v++) {
+        if (!(c->arr.golpes[v] & (1u << i))) continue;
+        golpe[n] = (uint8_t)v;
+        vel[n] = (uint8_t)(VEL[v] + ((c->arr.acentos & (1u << i)) ? 18 : 0));
+        if (c->arr.perc == PERC_DOBLE && v == GOLPE_BOMBO && !(c->arr.acentos & (1u << i))) vel[n] = 58;
+        n++;
+    }
+    return n;
+}
+
+/* ================================================ notas de arpegio y secuencia === */
+/* el tono del paso sobre el acorde que suena: raíz (para la secuencia grave, el bajo) e intervalo por encima */
+static int intervalo_tono(const esc_evento_acorde *e, int grave, int tono, int *raiz)
+{
+    uint8_t pcs[4];
+    esc_tonos(e->ac, pcs);
+    *raiz = grave ? e->bajo : pcs[0];
+    if (tono == 0) return 0;
+    if (tono == 1 && !grave) return mod12(pcs[1] - *raiz);
+    if (tono == 2) return mod12(pcs[2] - *raiz);
+    return 12;
+}
+
+static int nota_paso(const esc_cancion *c, const esc_patron *pt, const esc_evento_acorde *e, int grave,
+                     int tono, int oct, int t, int dur)
+{
+    int raiz, iv = intervalo_tono(e, grave, tono, &raiz), base = pt->base, R, n, k, s;
+    R = base + mod12(c->tonica_pc + raiz - base);         /* la raíz, en [base, base + 11] */
+    n = R + iv + 12 * oct;
+    s = raiz + iv;                                        /* semitonos desde la tónica de la canción */
+    if (grave && n > 50) n -= 12;
+    /* que no choque con la melodía mientras dura, ni con el retardo del pad */
+    for (k = 0; k < dur; k++) {
+        const esc_nota *m = mel_en(c, t + k);
+        if (m && choca(c->tonica + m->semi, n)) return -1;
+    }
+    if (e->retardo && t < e->ini + e->ret_dur) {
+        int rz = ESC_VOCAB[e->ac.id].raiz + e->ac.trans;
+        int res = e->retardo == RET_43 ? rz + (ESC_VOCAB[e->ac.id].mayor ? 4 : 3) : rz;
+        int sus = e->retardo == RET_43 ? rz + 5 : rz + 2;
+        if (mod12(s - res) == 0 || choca(s, sus)) return -1;
+    }
+    return n;
+}
+
+int esc_nota_arreglo(const esc_cancion *c, int voz, int t, int *vel, int *dur, int *slide)
+{
+    const esc_patron *pt;
+    const esc_paso *ps;
+    const esc_evento_acorde *e;
+    int s, i, compas, n, eco = 0, k, oct, tono;
+    static const int ALT[3] = {0, 2, 3};
+    if (!esc_capa_activa(c, voz ? CAPA_SEQ : CAPA_ARP, t)) return 0;
+    s = seccion_de(c, t);
+    pt = voz ? &c->arr.seq : &c->arr.arp[c->sec[s].tipo == SEC_ESTRIBILLO];
+    if (pt->estilo == ARP_NO) return 0;
+    i = ((t % 16) + 16) % 16;
+    compas = (t - c->sec[s].ini) / 16;
+    ps = &pt->p[i];
+    /* cada 4 compases, el último tiempo repite el anterior una octava arriba (variación de relleno) */
+    oct = ps->oct;
+    if (compas % 4 == 3 && i >= 12 && pt->estilo != ARP_ECO) {
+        ps = &pt->p[i - 4];
+        if (!voz) oct = ps->oct + 1 > 1 ? 1 : ps->oct + 1;
+    }
+    if (!ps->on) {
+        if (pt->estilo != ARP_ECO) return 0;
+        /* eco de cinta: la nota de hace una corchea con puntillo (6 pasos), o de hace dos (12), más baja */
+        for (k = 1; k <= 2 && !eco; k++) {
+            int j = ((i - 6 * k) % 16 + 16) % 16;
+            if (pt->p[j].on && !(i % 2) && esc_capa_activa(c, voz ? CAPA_SEQ : CAPA_ARP, t - 6 * k)) {
+                ps = &pt->p[j];
+                oct = ps->oct;
+                eco = k;
+            }
+        }
+        if (!eco) return 0;
+    }
+    *dur = ps->largo;
+    if (t + *dur > c->total) *dur = c->total - t;
+    if (*dur < 1) return 0;
+    e = esc_acorde_en(c, t);
+    if (e->ini + e->dur < t + *dur) *dur = e->ini + e->dur - t;   /* no cruza el cambio de acorde */
+    if (*dur < 1) *dur = 1;
+    tono = ps->tono;
+    n = nota_paso(c, pt, e, voz, tono, oct, t, *dur);
+    for (k = 0; k < 3 && n < 0; k++)                    /* si choca, otro tono del acorde */
+        if (ALT[k] != tono) n = nota_paso(c, pt, e, voz, ALT[k], oct, t, *dur);
+    if (n < 0) return 0;
+    *slide = ps->slide && pt->estilo == ARP_ACIDO && !eco;
+    *vel = voz ? (ps->acento ? 104 : 80) : (ps->acento ? 92 : 68);
+    if (pt->estilo == ARP_ECO) *vel = 70;
+    if (eco) *vel = eco == 1 ? 40 : 22;
+    if (!voz && mel_en(c, t)) *vel -= 14;              /* debajo de la melodía (§6.2) */
+    if (*vel < 1) *vel = 1;
+    return n;
+}
+
+/* ============================================================== efectos === */
+static int es_ruido(int tipo) { return tipo <= FX_CAIDA; }
+
+/* añade un efecto: como mucho uno de ruido y uno cósmico a la vez (2 en total, §4.2); un ruido que se solapa recorta
+ * al anterior */
+static void poner_fx(esc_cancion *c, int tipo, int ini, int dur, int nota, int fuerza)
+{
+    esc_arreglo *a = &c->arr;
+    int i;
+    if (a->nfx >= ESC_MAXFX || dur < 1 || ini < 0 || ini >= c->total) return;
+    if (ini + dur > c->total) dur = c->total - ini;
+    if (!esc_capa_activa(c, es_ruido(tipo) ? CAPA_RUIDO : CAPA_COSMICO, ini)) return;
+    for (i = 0; i < a->nfx; i++) {
+        esc_fx *f = &a->fx[i];
+        if (es_ruido(f->tipo) != es_ruido(tipo)) continue;
+        if (f->ini < ini + dur && ini < f->ini + f->dur) {
+            if (!es_ruido(tipo) || f->ini >= ini) return;       /* cósmicos: no se pisan */
+            f->dur = (int16_t)(ini - f->ini);                   /* el ruido anterior se recorta */
+        }
+    }
+    a->fx[a->nfx].tipo = (uint8_t)tipo;
+    a->fx[a->nfx].ini = (int16_t)ini;
+    a->fx[a->nfx].dur = (int16_t)dur;
+    a->fx[a->nfx].nota = (int8_t)nota;
+    a->fx[a->nfx].fuerza = (uint8_t)fuerza;
+    a->nfx++;
+}
+
+/* un compás sin notas de melodía (para no tapar una frase, §4.2) */
+static int compas_libre(const esc_cancion *c, int t0)
+{
+    int i;
+    for (i = 0; i < c->nmel; i++)
+        if (c->mel[i].ini < t0 + 16 && c->mel[i].ini + c->mel[i].dur > t0) return 0;
+    return 1;
+}
+
+static int nota_cosmica(est_rng *r, const esc_cancion *c)
+{
+    if (est_frand(r) < 0.6f) return 72 + est_irand(r, 24);            /* libre (§4.2) */
+    return c->tonica + 12 + esc_semi_grado(c, 0, est_irand(r, 7));     /* o en el modo */
+}
+
+static void gen_efectos(est_rng *r, esc_cancion *c)
+{
+    int s, etereo = c->estilo == EST_ETEREO;
+    for (s = 0; s < c->nsec; s++) {
+        const esc_seccion *se = &c->sec[s];
+        int ini = se->ini, L = se->compases * 16, fin = ini + L, tipo = se->tipo, k;
+        /* lecho de ruido: viento en Inicio y Final; olas en Etéreo cada 4-8 compases en Inicio, Puente y Final */
+        if (tipo == SEC_INICIO || tipo == SEC_FINAL) poner_fx(c, FX_VIENTO, ini, L, 0, etereo ? 70 : 55);
+        if (etereo && (tipo == SEC_INICIO || tipo == SEC_PUENTE || tipo == SEC_FINAL))
+            for (k = ini + 16 * est_irand(r, 2); k < fin - 32; k += 16 * (4 + est_irand(r, 5)))
+                poner_fx(c, FX_OLAS, k, 16 * (2 + est_irand(r, 2)), 0, 60 + est_irand(r, 30));
+        /* subida de ruido antes del estribillo; caída al empezar el puente y el final */
+        if (s + 1 < c->nsec && c->sec[s + 1].tipo == SEC_ESTRIBILLO && est_frand(r) < 0.6f) {
+            int d = 16 * (etereo ? 2 : 1 + est_irand(r, 2));
+            poner_fx(c, FX_SUBIDA, fin - d, d, 0, 90);
+        }
+        if ((tipo == SEC_PUENTE || tipo == SEC_FINAL) && est_frand(r) < 0.5f)
+            poner_fx(c, FX_CAIDA, ini, 16 * (1 + est_irand(r, 2)), 0, 85);
+        /* cósmicos: en un Inicio de efectos, 2-4; en las demás secciones, uno con P 0,5 en un compás sin melodía */
+        if (tipo == SEC_INICIO && c->arr.inicio == INI_EFECTOS) {
+            int n = 2 + est_irand(r, 3);
+            for (k = 0; k < n; k++) {
+                static const float W[FX_N] = {0, 0, 0, 0, 0.2f, 0.3f, 0.3f, 0.2f};
+                int tp = est_pick(r, W, FX_N), t0 = ini + 16 * est_irand(r, se->compases);
+                int d = tp == FX_SONDA ? 32 : tp == FX_METEORITOS ? 16 + 16 * est_irand(r, 2) : 4 + 4 * est_irand(r, 2);
+                poner_fx(c, tp, t0, d, nota_cosmica(r, c), 70 + est_irand(r, 30));
+            }
+        } else if (est_frand(r) < 0.5f) {
+            static const float WE[FX_N] = {0, 0, 0, 0, 0.10f, 0.35f, 0.30f, 0.25f};
+            static const float WP[FX_N] = {0, 0, 0, 0, 0.40f, 0.20f, 0.30f, 0.10f};
+            int tp = est_pick(r, etereo ? WE : WP, FX_N), intento;
+            for (intento = 0; intento < 8; intento++) {
+                int t0 = ini + 16 * est_irand(r, se->compases);
+                if (!compas_libre(c, t0)) continue;
+                poner_fx(c, tp, t0 + 4 * est_irand(r, 3),
+                         tp == FX_SONDA ? 24 : tp == FX_METEORITOS ? 16 : 4 + 4 * est_irand(r, 2),
+                         nota_cosmica(r, c), 60 + est_irand(r, 30));
+                break;
+            }
+        }
+    }
+}
+
+/* ========================================================= el arreglo === */
+static void capa(esc_arreglo *a, int s, int cp, int desde, int hasta)
+{
+    a->desde[s][cp] = (int8_t)desde;
+    a->hasta[s][cp] = (int8_t)hasta;
+}
+
+void esc_arreglar(esc_cancion *c)
+{
+    est_rng r;
+    esc_arreglo *a = &c->arr;
+    int s, k, etereo = c->estilo == EST_ETEREO, hay_arp, hay_seq, primera_estrofa = 1;
+    est_rng_init(&r, c->semilla, 2);
+    for (s = 0; s < ESC_MAXSEC; s++)
+        for (k = 0; k < CAPA_N; k++) { a->desde[s][k] = -1; a->hasta[s][k] = 0; }
+    a->nfx = 0;
+
+    /* qué lleva la canción (valores de partida, §8.5) */
+    hay_arp = est_frand(&r) < (etereo ? 0.65f : 0.9f);
+    hay_seq = est_frand(&r) < (etereo ? 0.3f : 0.75f);
+    a->arp[0].estilo = a->arp[1].estilo = a->seq.estilo = ARP_NO;
+    if (hay_arp) {
+        static const float WE[ARP_N] = {0, 0, 0.20f, 0.30f, 0.50f};
+        static const float WP[ARP_N] = {0, 0.35f, 0.40f, 0.25f, 0};
+        gen_patron(&r, est_pick(&r, etereo ? WE : WP, ARP_N), 0, &a->arp[0]);
+        variar_patron(&r, &a->arp[0], &a->arp[1]);
+    }
+    if (hay_seq) {
+        static const float WE[ARP_N] = {0, 0, 0.3f, 0, 0.7f};
+        static const float WP[ARP_N] = {0, 0.5f, 0.5f, 0, 0};
+        gen_patron(&r, est_pick(&r, etereo ? WE : WP, ARP_N), 1, &a->seq);
+    }
+    a->perc = PERC_NO;                                  /* §5: nunca en Etéreo */
+    if (!etereo && est_frand(&r) < 0.85f) {
+        static const float W[PERC_N] = {0, 0.2f, 0.5f, 0.3f};
+        a->perc = (uint8_t)est_pick(&r, W, PERC_N);
+    }
+    gen_percusion(&r, a);
+    {   /* con qué empieza */
+        float w[INI_N];
+        w[INI_ACORDES] = etereo ? 0.30f : 0.15f;
+        w[INI_EFECTOS] = etereo ? 0.35f : 0.20f;
+        w[INI_ARPEGIO] = hay_arp ? (etereo ? 0.15f : 0.30f) : 0.0f;
+        w[INI_SECUENCIA] = hay_seq ? (etereo ? 0.05f : 0.30f) : 0.0f;
+        w[INI_PEDAL] = c->pedal_cancion ? (etereo ? 0.30f : 0.20f) : 0.0f;
+        a->inicio = (uint8_t)est_pick(&r, w, INI_N);
+    }
+
+    /* capas por sección: desde qué compás suena cada una */
+    for (s = 0; s < c->nsec; s++) {
+        int tipo = c->sec[s].tipo, L = c->sec[s].compases, h = L / 2, q = L / 4, seq_aqui = -1;
+        capa(a, s, CAPA_MEL, 0, 0);
+        capa(a, s, CAPA_RUIDO, 0, 0);
+        capa(a, s, CAPA_COSMICO, 0, 0);
+        switch (tipo) {
+        case SEC_INICIO:
+            switch (a->inicio) {
+            case INI_ACORDES:
+                capa(a, s, CAPA_PAD, 0, 0); capa(a, s, CAPA_BAJO, 0, 0);
+                if (hay_arp && est_frand(&r) < 0.5f) capa(a, s, CAPA_ARP, h, 0);
+                break;
+            case INI_EFECTOS:
+                capa(a, s, CAPA_PAD, h, 0); capa(a, s, CAPA_BAJO, h, 0);
+                if (hay_arp) capa(a, s, CAPA_ARP, L - q, 0);
+                break;
+            case INI_ARPEGIO:
+                capa(a, s, CAPA_ARP, 0, 0); capa(a, s, CAPA_PAD, q, 0); capa(a, s, CAPA_BAJO, h, 0);
+                if (hay_seq) seq_aqui = h;
+                break;
+            case INI_SECUENCIA:
+                seq_aqui = 0; capa(a, s, CAPA_PAD, q, 0);
+                if (hay_arp) capa(a, s, CAPA_ARP, h, 0);
+                if (a->perc) capa(a, s, CAPA_PERC, h, 0);
+                break;
+            default:                                    /* INI_PEDAL: la nota pedal sola, y encima va entrando todo */
+                capa(a, s, CAPA_BAJO, 0, 0); capa(a, s, CAPA_PAD, q, 0);
+                if (hay_arp) capa(a, s, CAPA_ARP, h, 0);
+                if (hay_seq) seq_aqui = h;
+                break;
+            }
+            break;
+        case SEC_ESTROFA:
+            capa(a, s, CAPA_PAD, 0, 0); capa(a, s, CAPA_BAJO, 0, 0);
+            if (hay_arp) capa(a, s, CAPA_ARP, primera_estrofa && est_frand(&r) < 0.5f ? h : 0, 0);
+            if (hay_seq) seq_aqui = 0;
+            if (a->perc) capa(a, s, CAPA_PERC, primera_estrofa && est_frand(&r) < 0.5f ? (L >= 8 ? 4 : 0) : 0, 0);
+            primera_estrofa = 0;
+            break;
+        case SEC_ESTRIBILLO:
+            capa(a, s, CAPA_PAD, 0, 0); capa(a, s, CAPA_BAJO, 0, 0);
+            if (hay_arp) capa(a, s, CAPA_ARP, 0, 0);
+            if (hay_seq) seq_aqui = 0;
+            if (a->perc) capa(a, s, CAPA_PERC, 0, 0);
+            break;
+        case SEC_PUENTE:                                 /* respiro: sin percusión; la secuencia casi nunca */
+            capa(a, s, CAPA_PAD, 0, 0); capa(a, s, CAPA_BAJO, 0, 0);
+            if (hay_arp && (etereo || est_frand(&r) < 0.5f)) capa(a, s, CAPA_ARP, 0, 0);
+            if (hay_seq && est_frand(&r) < 0.3f) seq_aqui = h;
+            break;
+        default:                                         /* Final: las capas se van yendo */
+            capa(a, s, CAPA_PAD, 0, 0); capa(a, s, CAPA_BAJO, 0, 0);
+            if (hay_arp) capa(a, s, CAPA_ARP, 0, h);
+            if (hay_seq) capa(a, s, CAPA_SEQ, 0, q > 0 ? q : 1);
+            break;
+        }
+        if (seq_aqui >= 0) {
+            capa(a, s, CAPA_SEQ, seq_aqui, 0);
+            /* la secuencia grave hace de bajo: el bajo largo calla desde que entra, salvo la nota pedal */
+            if (!c->pedal_cancion && a->desde[s][CAPA_BAJO] >= 0) {
+                if (a->desde[s][CAPA_BAJO] >= seq_aqui) a->desde[s][CAPA_BAJO] = -1;
+                else a->hasta[s][CAPA_BAJO] = (int8_t)seq_aqui;
+            }
+        }
+    }
+    gen_efectos(&r, c);
+}

@@ -1,7 +1,10 @@
 /* SPDX-License-Identifier: MPL-2.0
- * Copyright (C) 2026 Charles Vestal */
+ * Copyright (C) 2026 Charles Vestal
+ * Modificado para ESTELA (c) 2026 los autores de ESTELA: canción del generador, pad de cuerdas, guardián de CPU,
+ * eco de cinta mono (estela_cuerdas.c; marcas "ESTELA" en este fichero). */
 /* The instrument (amb.h). One compilation unit, -O2. */
 #include "amb.h"
+#include "estela_cancion.h"
 #include "fastmath.h"
 
 #if defined EN_HOST || defined PLAT_HOST
@@ -28,7 +31,7 @@ static const en_param_t PARAMS[P_NPARAMS] = {
     {"Echo", 0, 100, 45},     {"Echo time", 0, 5, 3},   {"Reverb", 0, 100, 65},   {"Size", 0, 100, 80},
     {"Bright", 0, 100, 40},   {"Swell", 0, 100, 60},    {"Bell tone", 0, 100, 50}, {"Motion", 0, 100, 50},
     {"Tune", -50, 50, 0},     {"MIDI out", 0, 1, 1},    {"Tempo", 30, 120, 72},   {"Root", 0, 11, 2},
-    {"Mode", 0, EN_NMODES - 1, 1}, {"Bell oct", -2, 2, 0}, {"Pad tone", 0, 1, 0},
+    {"Mode", 0, EN_NMODES - 1, 1}, {"Bell oct", -2, 2, 0}, {"Pad tone", 0, 2, 2},   /* ESTELA: 2 cuerdas */
     {"Bass oct", -1, 1, 0},   {"Glide", 0, 100, 20},    {"Fifth", 0, 100, 35},
     {"Swing", 0, 100, 0},     {"Hats", 0, 100, 50},
 };
@@ -42,14 +45,15 @@ static const struct {
     const char *name;
     int8_t v[P_NPARAMS];
 } PIECES[EN_NPIECES] = {
-    {"Garden",       {60, 65, 45, 40, 40, 35, 25, 35, 45, 3, 65, 80, 40, 60, 50, 50, 0, 1, 72, 2, 1, 0, 0, 0, 20, 35, 0, 50}},
-    {"Departures",   {35, 75, 0, 0, 35, 30, 40, 0, 30, 3, 70, 85, 20, 55, 5, 40, 0, 1, 60, 1, 0, -1, 0, 0, 30, 25, 0, 40}},
-    {"Voices",       {85, 0, 25, 0, 30, 30, 50, 0, 20, 5, 80, 90, 67, 70, 30, 55, 0, 1, 56, 5, 5, 0, 1, -1, 45, 30, 0, 40}},
-    {"Afternoon",    {50, 65, 35, 25, 55, 45, 20, 30, 50, 2, 60, 75, 60, 50, 60, 55, 0, 1, 84, 7, 3, 0, 0, 0, 15, 40, 15, 65}},
-    {"Night Bus",    {45, 55, 55, 60, 45, 50, 15, 55, 55, 1, 55, 70, 35, 40, 75, 70, 0, 1, 96, 9, 5, 0, 0, 0, 10, 45, 30, 70}},
-    {"Shoreline",    {40, 60, 30, 0, 30, 40, 40, 0, 85, 4, 55, 95, 30, 80, 0, 85, 0, 1, 64, 4, 6, 0, 0, 0, 40, 20, 0, 30}},
-    {"Glass",        {35, 80, 30, 20, 60, 55, 25, 25, 45, 2, 65, 80, 55, 45, 90, 50, 0, 1, 76, 3, 7, 1, 0, 1, 10, 30, 10, 85}},
-    {"Tides",        {55, 60, 40, 35, 45, 75, 10, 40, 50, 3, 65, 85, 60, 60, 55, 95, 0, 1, 70, 10, 4, 0, 1, 0, 25, 55, 10, 50}},
+    /* ESTELA 0.1.1: el pad de cuerdas solo (campanas, bajo y pulso a 0); la canción decide tonalidad, tempo y acordes */
+    {"Nebulosa",     {70, 0, 0, 0, 40, 35, 25, 35, 55, 3, 70, 85, 40, 55, 50, 50, 0, 1, 70, 4, 1, 0, 2, 0, 20, 35, 0, 50}},
+    {"Orbita",       {65, 0, 0, 0, 35, 30, 40, 0, 45, 2, 65, 80, 55, 40, 5, 40, 0, 1, 70, 4, 1, 0, 2, 0, 30, 25, 0, 40}},
+    {"Aurora",       {75, 0, 0, 0, 30, 30, 50, 0, 40, 4, 80, 90, 65, 70, 30, 60, 0, 1, 70, 4, 1, 0, 2, 0, 45, 30, 0, 40}},
+    {"Eclipse",      {70, 0, 0, 0, 55, 45, 20, 30, 50, 3, 75, 90, 20, 65, 60, 35, 0, 1, 70, 4, 1, 0, 2, 0, 15, 40, 15, 65}},
+    {"Cometa",       {65, 0, 0, 0, 45, 50, 15, 55, 70, 1, 55, 75, 50, 35, 75, 70, 0, 1, 70, 4, 1, 0, 2, 0, 10, 45, 30, 70}},
+    {"Vacio",        {60, 0, 0, 0, 30, 40, 40, 0, 35, 5, 85, 95, 25, 85, 0, 30, 0, 1, 70, 4, 1, 0, 2, 0, 40, 20, 0, 30}},
+    {"Marea",        {70, 0, 0, 0, 60, 55, 25, 25, 60, 3, 65, 85, 45, 60, 90, 90, 0, 1, 70, 4, 1, 0, 2, 0, 10, 30, 10, 85}},
+    {"Deriva",       {70, 0, 0, 0, 45, 75, 10, 40, 85, 4, 60, 85, 35, 50, 55, 95, 0, 1, 70, 4, 1, 0, 2, 0, 25, 55, 10, 50}},
 };
 
 const char *en_piece_name(int i) { return PIECES[(unsigned)i < EN_NPIECES ? i : 0].name; }
@@ -94,7 +98,7 @@ void en_param_text(int i, int v, char *b)
     else if (i == P_MIDI)
         s = ONOFF[v ? 1 : 0];
     else if (i == P_PADTONE)
-        s = v ? "Voices" : "Rhodes";
+        s = v == 2 ? "Strings" : v ? "Voices" : "Rhodes";
     else if (i == P_MODE)
         s = EN_MODE_NAME[(unsigned)v < EN_NMODES ? v : 0];
     else if (i == P_ROOT)
@@ -274,7 +278,7 @@ const char *en_chord_name(const int *pcs, int n, char *buf)
 }
 
 /* ------------------------------------------------------------ commands --- */
-enum { C_SET, C_POOL, C_PLAY, C_NEXT, C_FREEZE, C_SEED, C_PANIC, C_CLOCK, C_REGROW };
+enum { C_SET, C_POOL, C_PLAY, C_NEXT, C_FREEZE, C_SEED, C_PANIC, C_CLOCK, C_REGROW, C_SONG };
 #define QN 64u
 static uint32_t q[QN];
 static volatile uint32_t q_w, q_r;
@@ -320,6 +324,14 @@ static int deg;                                 /* the chord's scale degree */
 static int chord_pcs[4], chord_nt;
 static float tunefac = 1.0f;
 static uint32_t rng = 0x9E3779B9u;
+/* ESTELA (estela_cuerdas.c): la canción manda en los acordes cuando la hay */
+static const esc_cancion *song;
+static void song_load(void);
+static void song_tick(void);
+static void song_resume(void);
+static void str_all_off(float secs);
+static void str_quiet(void);
+static void str_chord(const int *pcs, int nt, int glide);
 
 static uint32_t rnd(void)                       /* Marsaglia's xorshift (Xorshift RNGs, 2003): shifts 13, 17, 5 */
 {
@@ -427,12 +439,12 @@ static void pad_breathe(pad_t *v, int i)        /* a new breath: its length, its
     float secs = (4.0f + 0.12f * swell) * BREATH[i] * (0.85f + 0.3f * frand());
     v->rate = 32.0f / (secs * EN_SR);
     v->peak = 0.6f + 0.4f * frand();
-    if (en_playing && v->midi_note)
+    if (en_playing && v->midi_note && v->voices < 2)
         midi(0x80, v->midi_note, 0);
     v->note = v->target;
-    v->voices = (uint8_t)(par[P_PADTONE] != 0);
+    v->voices = (uint8_t)par[P_PADTONE];       /* ESTELA: 2 = cuerdas, esta voz calla (y su MIDI) */
     v->midi_note = (uint8_t)v->target;
-    if (en_playing)
+    if (en_playing && v->voices < 2)
         midi(0x90, v->midi_note, (uint32_t)(50.0f + 40.0f * v->peak));
 }
 
@@ -445,7 +457,7 @@ static void pad_handoff(void)
     int i;
     for (i = 0; i < EN_NPAD; i++) {
         pad_t *v = &pad[i];
-        if (v->amp > 0.002f && ((float)v->midi_note != v->target || v->voices != (par[P_PADTONE] != 0)))
+        if (v->amp > 0.002f && ((float)v->midi_note != v->target || v->voices != par[P_PADTONE]))
             v->hand = 1;
         else if (!v->hand)
             v->note = v->target;
@@ -585,6 +597,8 @@ static int bell_note(int l, int off)            /* a loop slot's note, from the 
 static void pad_retarget(void)                  /* the chord's tones to the four voices */
 {
     int from[4], to[4], i;
+    if (song)
+        return;                                 /* ESTELA: los acordes son los de la canción */
     chord_nt = en_chord_tones(pool, par[P_ROOT], deg, chord_pcs);
     for (i = 0; i < EN_NPAD; i++)
         from[i] = (int)(pad[i].target + 0.5f);
@@ -595,13 +609,15 @@ static void pad_retarget(void)                  /* the chord's tones to the four
     }
     en_chord_root = (uint8_t)chord_pcs[0];
     en_chord_n = (uint8_t)chord_nt;
+    if (par[P_PADTONE] == 2)
+        str_chord(chord_pcs, chord_nt, 0);       /* ESTELA: sin canción, las cuerdas siguen el acorde de AMB-1 */
 }
 
 static void bass_to(int pc)
 {
     int n = 36 + pc % 12 + 12 * par[P_BASSOCT];     /* C2..B2, an octave down or up */
     bass.target = (float)n;
-    if (en_playing && bass.midi_note != n) {
+    if (en_playing && bass.midi_note != n && bass_vol > 0.0f) {   /* ESTELA: a 0, ni MIDI */
         midi(0x82, bass.midi_note, 0);
         midi(0x92, (uint32_t)n, 80);
     }
@@ -895,7 +911,7 @@ static void tick(void)
             drums_evolve();
     }
     for (d = 0; d < EN_NDRUM; d++) {
-        if (drum_pat[d] >> drum_pos[d] & 1u && !pulse_rest)
+        if (drum_pat[d] >> drum_pos[d] & 1u && !pulse_rest && pulse_vol > 0.0f)   /* ESTELA: a 0, ni MIDI */
             drum_hit(d, ((drum_pos[d] == 0 ? 0.95f : 0.6f) + 0.25f * frand()) * pa, (int)(sixteenth & 1u));
         en_drum_pos[d] = drum_pos[d];
         if (++drum_pos[d] >= EN_DRUM_N[d])
@@ -904,7 +920,7 @@ static void tick(void)
     if ((sixteenth & 3u) == 0u) {               /* the loops step in quarter notes */
         for (l = 0; l < EN_NLOOP; l++) {
             int s = loop_pos[l];
-            if (loop_note[l][s] >= 0 && !loop_rest[l])
+            if (loop_note[l][s] >= 0 && !loop_rest[l] && bell_vol > 0.0f)   /* ESTELA: a 0, ni MIDI */
                 bell_ring(l, s);
             en_loop_pos[l] = (uint8_t)s;
             if (++loop_pos[l] >= EN_LOOP_LEN[l]) {
@@ -913,7 +929,8 @@ static void tick(void)
             }
         }
     }
-    if ((sixteenth & 15u) == 0u && change_pending && !en_frozen) {   /* chords move on the bar */
+    song_tick();                                /* ESTELA */
+    if ((sixteenth & 15u) == 0u && change_pending && !en_frozen && !song) {   /* chords move on the bar */
         change_pending = 0;
         chord_change();
     }
@@ -1043,6 +1060,7 @@ static uint32_t head_left;                       /* samples until the second hea
 static int16_t plex[PLEX_N];
 static int plex_w;
 static float plex_lp, plex_lp2;
+static float flut_ph;                            /* ESTELA */
 
 static inline float tape_read(float d)           /* d quarter-rate samples ago */
 {
@@ -1087,7 +1105,7 @@ static void heads_step(uint32_t n)
     float p, want, vmax;
     int i;
     for (i = 0; i < 2; i++) {
-        p = fm_clampf((i ? 0.7f : -0.7f) + 0.9f * motion * mod[6 + i].v, -1.0f, 1.0f);
+        p = 0.0f;                                /* ESTELA: eco de cinta mono, las dos cabezas al centro */
         p = (p + 1.0f) * (FM_PI / 4.0f);
         hg[2 * i] = fm_cosf(p);
         hg[2 * i + 1] = fm_sinf(p);
@@ -1116,15 +1134,17 @@ static inline void echoes(float in, float *el, float *er, float *xl, float *xr)
     plex[plex_w] = s16(in + 0.55f * plex_lp);
     if (++plex_w >= PLEX_N)
         plex_w = 0;
-    *xl = plex_lp;
-    *xr = plex_lp2;
+    *xl = *xr = 0.5f * (plex_lp + plex_lp2);     /* ESTELA: mono */
     tape_acc += in + 0.3f * plex_lp;
     if (++tape_ph >= 4) {                        /* the tape, a quarter of the time */
         float d, h1, h2, fb;
         tape_ph = 0;
         echo_len += (echo_len_t - echo_len) * 0.001f;
         head2 += head2_v;
-        d = echo_len * (1.0f + 0.003f * motion * mod[5].v);   /* wow */
+        flut_ph += 7.3f / TAPE_SR;               /* ESTELA: flutter de cinta, ~7 Hz y ±0,05 % */
+        if (flut_ph >= 1.0f)
+            flut_ph -= 1.0f;
+        d = echo_len * (1.0f + 0.003f * motion * mod[5].v + 0.0005f * sine(flut_ph));   /* wow */
         if (d > (float)(TAPE_N - 4))
             d = (float)(TAPE_N - 4);
         h1 = tape_read(d);
@@ -1278,6 +1298,7 @@ static void quiet(void)
     for (i = 0; i < EN_NPAD; i++)
         pad[i].amp = 0.0f;
     bass.amp = 0.0f;
+    str_quiet();                                /* ESTELA */
     notes_off();
 }
 
@@ -1361,7 +1382,9 @@ static void play_start(int from_top)
         }
     if (bass.amp < 1e-4f)
         bass.note = bass.target;
-    midi(0x92, bass.midi_note, 80);
+    if (bass_vol > 0.0f)
+        midi(0x92, bass.midi_note, 80);
+    song_resume();                              /* ESTELA: las cuerdas, en el acorde de la canción */
     if (!en_ext)
         midi(from_top ? 0xFA : 0xFB, 0, 0);
 }
@@ -1373,6 +1396,7 @@ static void play_stop(void)
         drum[d].wait = 0;                        /* a swung hit still waiting stays unplayed */
     en_playing = 0;
     pad_gate = 0.0f;
+    str_all_off(3.0f);                          /* ESTELA */
     if (!en_ext)
         midi(0xFC, 0, 0);
     notes_off();
@@ -1398,7 +1422,9 @@ static void drain(void)
                 play_stop();
             break;
         case C_NEXT:
-            if (en_playing)
+            if (song)                           /* ESTELA: ARP pasa a la canción siguiente */
+                en_song_done = 1;
+            else if (en_playing)
                 change_pending = 1;
             else
                 chord_change();
@@ -1426,6 +1452,7 @@ static void drain(void)
             break;
         case C_PANIC: quiet(); break;
         case C_REGROW: regrow(); break;
+        case C_SONG: song_load(); break;        /* ESTELA */
         }
     }
 }
@@ -1440,6 +1467,7 @@ static float mixl[BLK], mixr[BLK], rsend[BLK], esend[BLK];
  * the echo's two heads and the plate. */
 static float padl[BLK], padr[BLK];
 static float plp[4];
+#include "estela_cuerdas.c"                     /* ESTELA: la canción, las cuerdas y el guardián */
 
 static void pad_bus(uint32_t n)
 {
@@ -1477,7 +1505,7 @@ static void render_pad(uint32_t n)
         float p0 = v->ph[0], p1 = v->ph[1], amp = v->amp, s0 = v->ic[0], s1 = v->ic[1], s2 = v->ic[2], s3 = v->ic[3],
               gl, gr, pn, tgt = 0.0f, idx = 0.0f;
         uint32_t j;
-        if (amp < 1e-5f && pad_gain < 1e-4f) {
+        if (amp < 1e-5f && (pad_gain < 1e-4f || par[P_PADTONE] == 2)) {   /* ESTELA: con cuerdas, callan */
             v->amp = 0.0f;
             continue;
         }
@@ -1490,7 +1518,7 @@ static void render_pad(uint32_t n)
                 float br;
                 pad_coefs(v, i);
                 br = breath(v->t);
-                tgt = br * v->peak * pad_gain * v->hf;
+                tgt = br * v->peak * pad_gain * v->hf * (par[P_PADTONE] != 2);
                 /* the Rhodes blooms: more overtones as the breath swells (index in turns) */
                 idx = (0.04f + 0.1f * bright * 0.01f + 0.1f * br) * (1.0f + 0.4f * arcm);
             }
@@ -1540,6 +1568,13 @@ static void render_pad(uint32_t n)
         en_pad_amp[i] = amp;
         lvl = fm_maxf(lvl, amp);
     }
+    render_strings(n, g * pad_gain);           /* ESTELA */
+    for (i = 0; i < NSTR && i < EN_NPAD; i++)
+        if (par[P_PADTONE] == 2 && slot_v[i] >= 0) {
+            en_pad_note[i] = (uint8_t)sv[slot_v[i]].note;
+            en_pad_amp[i] = sv[slot_v[i]].amp;
+            lvl = fm_maxf(lvl, sv[slot_v[i]].amp);
+        }
     en_pad_level = lvl;
     pad_bus(n);
 }
@@ -1718,6 +1753,7 @@ static void control(uint32_t n)                 /* once a chunk: the slow things
     int i;
     mods_step(n);
     heads_step(n);
+    str_control();                              /* ESTELA */
     if (arc_left <= n) {
         float r = frand() * 2.0f - 1.0f;
         arc_tgt = r * (0.6f + 0.4f * frand()) + (r > 0.0f ? 0.25f : -0.25f);   /* away from the middle */
@@ -1732,7 +1768,7 @@ static void control(uint32_t n)                 /* once a chunk: the slow things
     pl_decay += ((en_frozen ? 0.9995f : pl_decay_t) - pl_decay) * 0.002f;
     pl_dd2 = fm_clampf(pl_decay + 0.15f, 0.25f, 0.5f);
     rev_in_gain += ((en_frozen ? 0.0f : 1.0f) - rev_in_gain) * 0.01f;
-    if (en_playing && !en_frozen && !change_pending) {
+    if (en_playing && !en_frozen && !change_pending && !song) {   /* ESTELA: sin deriva de AMB-1 con canción */
         drift_left -= (float)n;
         if (!fifth_done && drift_left < 0.5f * drift_total) {
             fifth_done = 1;                      /* halfway: the bass may lean on the fifth */

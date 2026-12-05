@@ -103,6 +103,22 @@ extern volatile uint8_t en_pulse_rest;         /* the pulse is sitting a few bar
 extern volatile uint8_t en_pad_note[EN_NPAD];  /* the note each voice sings now (MIDI) */
 extern volatile float en_pad_amp[EN_NPAD];     /* and how loud */
 
+/* ESTELA (dsp/estela_cuerdas.c) ------------------------------------------------------------------------------ */
+/* la canción del generador: el hilo principal la genera (estela_glue.c) y la entrega; el render la toca. Hasta que
+ * acaba no se toca la memoria de esa canción. ARP (en_next) la da por acabada. */
+struct esc_cancion_s;
+void en_song(const struct esc_cancion_s *c);
+extern volatile uint8_t en_song_done;           /* 1: acabó; el hilo principal entrega la siguiente */
+extern volatile uint8_t en_song_sec;            /* sección que suena (SEC_*) */
+extern volatile int16_t en_song_pos, en_song_len;   /* semicorcheas */
+/* el guardián de CPU (como SAMSARA): el hilo principal da la carga cada cuadro; un bloque pasado de tiempo avisa
+ * solo; el motor quita pasos (1 colas cortas, 2 sin segunda capa, 3 tres notas y sin ensemble) */
+extern volatile uint8_t en_shed;
+void en_load(uint32_t pct, uint32_t ms);
+void en_overload(void);
+#define EN_SHED_UP 62u                          /* % : a partir de aquí, un paso más (cada 0,4 s) */
+#define EN_SHED_DOWN 50u                        /* % : 20 s por debajo, un paso menos */
+
 /* the pure parts, for the tests and the screen */
 uint32_t en_euclid(int k, int n, int rot);     /* Bjorklund's pattern, as a bitmask (bit 0 = step 0) */
 int en_scale(uint32_t pool, int *steps);       /* the pool's pitch classes (relative), ascending; count */

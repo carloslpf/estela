@@ -1,0 +1,84 @@
+/* SPDX-License-Identifier: MPL-2.0
+ * Copyright (C) 2026 los autores de ESTELA */
+/* ESTELA 0.1.1: el lado del hilo principal de la canción (DISENO.md §8.4, §9.2) y del guardián de CPU. Parte del
+ * build unidad (app.c), antes de ui.c.
+ *
+ * Dos canciones en memoria: la que suena y la siguiente, ya generada. Generar lleva tiempo (en el PC, de 1 a 25 ms;
+ * en el FM-1 [no verificado], quizá diez o veinte veces más): se hace aquí, nunca en el audio, y la canción que
+ * suena no se toca hasta que el render ha cogido la nueva. La semilla de la primera es fija en 0.1.1 (la de la
+ * canción 1 de las de prueba v5, para poder compararlas); cada siguiente sale de la anterior (flujo 7). Etéreo. */
+#include "estela_cancion.h"
+
+#define EST_SEMILLA0 0x4806B9BCu
+static esc_cancion est_buf[2];
+static int est_cur;                             /* el búfer que suena */
+static uint8_t est_lista, est_esperando;        /* la siguiente está generada; el render aún no cogió la última */
+static uint32_t est_semilla, est_semilla_sig;   /* la que suena y la siguiente */
+
+static uint32_t est_siguiente(uint32_t s)
+{
+    est_rng r;
+    est_rng_init(&r, s, 7u);
+    return est_rnd(&r);
+}
+
+static void est_preparar(void)                  /* la siguiente, en el otro búfer */
+{
+    est_semilla_sig = est_siguiente(est_semilla);
+    esc_generar(est_semilla_sig, EST_ETEREO, EST_INV_A, &est_buf[est_cur ^ 1]);
+    est_lista = 1;
+}
+
+/* la escala del proyecto (pantalla y luces de las teclas) sigue a la canción: tónica y modo; los modos de ESTELA y
+ * los de AMB-1 van en el mismo orden (jónico, dórico, frigio, lidio, mixolidio, eólico) */
+static void est_escala(void)
+{
+    const esc_cancion *c = &est_buf[est_cur];
+    if (proj.par[P_ROOT] == c->tonica_pc && proj.par[P_MODE] == c->modo)
+        return;
+    proj.par[P_ROOT] = c->tonica_pc;
+    proj.par[P_MODE] = c->modo;
+    proj.pool = EN_MODE_POOL[c->modo];
+    en_set(P_ROOT, c->tonica_pc);
+    en_set(P_MODE, c->modo);
+    en_pool(proj.pool);
+}
+
+static void estela_init(void)                   /* tras cargar el proyecto */
+{
+    est_cur = 0;
+    est_semilla = EST_SEMILLA0;
+    esc_generar(est_semilla, EST_ETEREO, EST_INV_A, &est_buf[0]);
+    en_song(&est_buf[0]);
+    est_escala();
+    est_preparar();
+}
+
+/* la carga del audio, para el guardián y la página Setup: en el simulador es la del ordenador y no dice nada del
+ * FM-1, así que allí vale 0 salvo que un guion la ponga ("load N"): el guardián no actúa solo y el audio se repite */
+#ifdef PLAT_HOST
+static uint32_t est_carga_host;
+static uint32_t est_carga(void) { return est_carga_host; }
+#else
+static uint32_t est_carga(void) { return plat_cpu_pct(); }
+#endif
+
+static void estela_frame(void)                  /* cada cuadro del hilo principal */
+{
+    en_load(est_carga(), plat_ms());
+    if (est_esperando) {
+        if (en_song_done)
+            return;                             /* el render aún no ha cogido la nueva */
+        est_esperando = 0;
+        est_preparar();                         /* ahora sí: la siguiente en el búfer que quedó libre */
+        return;
+    }
+    if (en_song_done && est_lista) {
+        est_cur ^= 1;
+        est_semilla = est_semilla_sig;
+        est_lista = 0;
+        est_esperando = 1;
+        en_song(&est_buf[est_cur]);
+    }
+    est_escala();
+}
