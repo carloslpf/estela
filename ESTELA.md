@@ -82,3 +82,7 @@ Compilar (la toolchain y el SDK de JieLi están en la copia de `compilacion/`, f
   `bajo_lv`, `ens_amt` desde P_BELLS, P_BTONE, P_EVOLVE, P_PULSE, P_HITS, P_HATS, P_BASS y P_DRIFT; P_BOCT y
   P_BASSOCT trasponen arpegio y bajo de canción. `estela_arp.c`, `estela_perc.c`, `estela_cuerdas.c`: usan esos
   niveles. `ui.c`: VIEW_KNOB y etiquetas de ENV, ARP, LFO y SEQ. PIECES con valores neutros; PROJ_MAGIC "EST3".
+- **0.2.7**: medida de Carlos con la 0.2.6: mandos bien, CPU igual con todo al máximo; Ensemble apenas se nota
+  (pendiente). `ui.c`: `app_splash` (APP_SPLASH, el Arranque en dos bandas; `ui_frame` lo deja 2,5 s solo en el
+  primer `ui_init`), `salto_fase` / `draw_salto` (últimos 16 s del final y 3 s de llegada; `est_n` en
+  `estela_glue.c`). `tests/escucha/salto.amb`.

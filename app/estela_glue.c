@@ -18,6 +18,7 @@ static int est_cur;                             /* el búfer que suena */
 static uint8_t est_lista, est_esperando;        /* la siguiente está generada; el render aún no cogió la última */
 static uint32_t est_semilla, est_semilla_sig;   /* la que suena y la siguiente */
 static uint8_t est_estilo, est_estilo_sig;      /* EST_ETEREO o EST_PULSO */
+static uint16_t est_n;                          /* 0.2.7: canciones que han empezado tras la primera (el Salto) */
 
 static uint32_t est_siguiente(uint32_t s)
 {
@@ -99,6 +100,7 @@ static void estela_frame(void)                  /* cada cuadro del hilo principa
         est_cur ^= 1;
         est_semilla = est_semilla_sig;
         est_estilo = est_estilo_sig;
+        est_n++;
         est_lista = 0;
         est_esperando = 1;
         en_song(&est_buf[est_cur]);

@@ -1,0 +1,10 @@
+# ESTELA 0.2.7: el Arranque (splashshot) y el Salto al final de la canción 1 (unos 5:42 a 5:58) y la llegada a la 2.
+# En el simulador la pantalla se borra tras el Arranque (plat_host.c); en el FM-1 se queda 2,5 s.
+wait 500
+splashshot arranque.png
+wait 345500
+shot salto1.png
+wait 8000
+shot salto2.png
+wait 4500
+shot llegada.png

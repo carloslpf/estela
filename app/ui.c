@@ -80,6 +80,7 @@ static struct {
     uint32_t touch_until;
     uint32_t frame;
     uint32_t sig[3];                   /* what each band shows: redrawn when it changes */
+    uint32_t arranque;                 /* ESTELA 0.2.7: hasta cuándo se queda la pantalla de Arranque */
 } ui;
 
 /* the screen reader (announce.c; speak() below): a message went to it this frame, so speak() leaves what it
@@ -1091,6 +1092,100 @@ static void draw_viaje(void)
 }
 
 
+/* ESTELA 0.2.7 (DISENO.md §11.1.3): el Salto entre canciones. En los últimos 16 s de la canción (sin salir del final)
+ * las estrellas salen del centro cada vez más deprisa y más estiradas: "RUMBO A LA SIGUIENTE", la semilla y la
+ * tonalidad de la que viene, y una barra con lo que falta. Al llegar, 3 s en que se frenan, con la semilla nueva.
+ * Ocupa la banda del Viaje (y de las páginas que lo muestran); las demás páginas siguen igual. */
+#define NSALTO 96
+static int salto_fase(float *f)                 /* 0 nada, 1 saliendo, 2 llegando; f de 0 a 1: la velocidad */
+{
+    const esc_cancion *c = &est_buf[est_cur];
+    int bpm = c->bpm ? c->bpm : proj.par[P_TEMPO], ini, pos = en_song_pos, lleg = bpm / 5;   /* 3 s en semicorcheas */
+    if (!en_playing || en_frozen || !c->nsec || c->total <= 0)
+        return 0;
+    ini = c->total - bpm * 16 / 15;             /* 16 s */
+    if (ini < c->sec[c->nsec - 1].ini)
+        ini = c->sec[c->nsec - 1].ini;
+    if (pos >= ini && c->total > ini) {
+        *f = fm_clampf((float)(pos - ini) / (float)(c->total - ini), 0.0f, 1.0f);
+        return 1;
+    }
+    if (est_n && pos < lleg && lleg > 0) {
+        *f = 1.0f - (float)pos / (float)lleg;
+        return 2;
+    }
+    return 0;
+}
+
+static void ton_de(const esc_cancion *c, char *t) /* "La frigio", la de una canción */
+{
+    const char *a = ES_NOTA[c->tonica_pc % 12], *b = ES_MODO[c->modo % 6];
+    while (*a)
+        *t++ = *a++;
+    *t++ = ' ';
+    while (*b)
+        *t++ = *b++;
+    *t = 0;
+}
+
+static void draw_salto(int fase, float f)
+{
+    static const uint16_t C[4] = {K_STAR2, K_STAR1, K_ACC, K_PAD};
+    static float viaje;                         /* el camino recorrido: la velocidad cambia, las estrellas no saltan */
+    static uint32_t t0;
+    const int32_t cx = 120, cy = 54;
+    const esc_cancion *n = fase == 1 ? &est_buf[est_cur ^ 1] : &est_buf[est_cur];
+    uint32_t ms = plat_ms(), sem = fase == 1 ? est_semilla_sig : est_semilla;
+    float dt = (float)(ms - t0) * 0.001f, v = 0.06f + 0.9f * f * f, larg = 0.05f + 0.55f * f;
+    est_rng r;
+    char t[40], *p = t;
+    int i;
+    static const char HX[16] = {'0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'A', 'B', 'C', 'D', 'E', 'F'};
+    t0 = ms;
+    if (dt > 0.25f)
+        dt = 0.25f;
+    viaje += v * dt;
+    if (viaje > 1000.0f)
+        viaje -= 1000.0f;
+    est_rng_init(&r, est_semilla, 9u);
+    for (i = 0; i < NSALTO; i++) {
+        float a = est_frand(&r) * 6.2831853f, ph = est_frand(&r), sp = 0.6f + 0.8f * est_frand(&r), q, rd, l, sn, cs;
+        uint16_t c = C[est_irand(&r, 4)];
+        q = ph + viaje * sp;
+        q -= fm_floorf(q);
+        rd = 4.0f + q * q * 150.0f;             /* acelera hacia fuera */
+        l = 1.0f + rd * larg;
+        sn = fm_sinf(a);
+        cs = fm_cosf(a);
+        c = mix(K_BG, c, 3 + (int)(q * 13.0f));
+        if (sn > 0.05f) {                       /* por debajo, solo hasta las letras */
+            float rmax = (float)(88 - cy) / sn;
+            if (rd - l >= rmax)
+                continue;
+            if (rd > rmax)
+                rd = rmax;
+        }
+        cv_line(cx + (int32_t)(cs * (rd - l)), cy + (int32_t)(sn * (rd - l)), cx + (int32_t)(cs * rd), cy + (int32_t)(sn * rd), c);
+    }
+    cv_disc(cx, cy, 3 + (int32_t)(3.0f * f), K_TEXT);
+    text_c(120, 98, &FONT_S, fase == 1 ? "RUMBO A LA SIGUIENTE" : "LLEGADA", K_TEXT);
+    {
+        const char *a = "SEMILLA ";
+        while (*a)
+            *p++ = *a++;
+        for (i = 0; i < 8; i++)
+            *p++ = HX[sem >> (28 - 4 * i) & 15u];
+        *p++ = ' ', *p++ = ' ', *p++ = '-', *p++ = ' ', *p++ = ' ';
+        ton_de(n, p);
+    }
+    text_c(120, 116, &FONT_XS, t, K_DIM);
+    if (fase == 1) {                            /* lo que falta */
+        cv_rect(40, 135, 160, 4, K_LINE);
+        cv_rect(41, 136, (int32_t)(158.0f * f), 2, K_ACC);
+    }
+}
+
+
 /* ESTELA 0.2.3 (DISENO.md §11.1.3): las páginas Capas (ENV) y Arpegio (ARP), sobre el mismo fondo de estrellas */
 #define K_ARP RGB(64, 206, 230)          /* arpegio cian */
 #define K_SEQ RGB(80, 224, 140)          /* secuencia grave verde aurora */
@@ -1459,6 +1554,12 @@ static void draw_main(void)
             h = hash(h, (uint32_t)(en_capa[i] * 22.0f));
     if (ui.view == V_SPACE && en_playing)       /* la aurora se mueve siempre */
         h = hash(h, plat_ms() / 50u);
+    {                                           /* 0.2.7: el Salto se mueve siempre */
+        float f;
+        int fs = salto_fase(&f);
+        if (fs)
+            h = hash(h, plat_ms() / 50u | (uint32_t)fs << 28);
+    }
     if (h == ui.sig[1])
         return;
     ui.sig[1] = h;
@@ -1469,8 +1570,14 @@ static void draw_main(void)
         draw_radar();
     else if (ui.view == V_SPACE)
         draw_atmosfera();
-    else
-        draw_viaje();
+    else {
+        float f;
+        int fs = salto_fase(&f);
+        if (fs)
+            draw_salto(fs, f);                  /* 0.2.7 */
+        else
+            draw_viaje();
+    }
     cv_blit(0, MAIN_Y);
 }
 
@@ -2011,11 +2118,83 @@ static void speak_dump(void)
 }
 #endif
 
+/* ESTELA 0.2.7 (DISENO.md §11.1.3): el Arranque. Estrellas de la primera semilla, un cometa que cruza (la estela del
+ * nombre), ESTELA en grande, la semilla y la versión. Se dibuja al encender, antes que la app, en dos bandas del
+ * lienzo, y se queda 2,5 s mientras el sonido empieza (ui_frame). */
+static void arranque_banda(int32_t oy)          /* lo que cae en la banda que empieza en la fila oy */
+{
+    est_rng r;
+    int i;
+    char t[24], *p = t;
+    static const char HX[16] = {'0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'A', 'B', 'C', 'D', 'E', 'F'};
+    est_rng_init(&r, EST_SEMILLA0, 3u);
+    for (i = 0; i < 120; i++) {                 /* tres planos de estrellas */
+        int32_t x = est_irand(&r, 240), y = est_irand(&r, 240) - oy, k = i < 80 ? 0 : i < 110 ? 1 : 2;
+        uint16_t c = k == 0 ? K_STAR0 : k == 1 ? K_STAR1 : K_STAR2;
+        if (k == 2) {
+            cv_rect(x - 1, y, 3, 1, mix(K_BG, c, 8));
+            cv_rect(x, y - 1, 1, 3, mix(K_BG, c, 8));
+        }
+        cv_pset(x, y, c);
+    }
+    for (i = 0; i < 60; i++) {                  /* el cometa: la cabeza arriba a la derecha, la cola se apaga */
+        float u = (float)i / 60.0f;
+        int32_t x = 186 - (int32_t)(150.0f * u), y = 70 + (int32_t)(40.0f * u * u + 6.0f * fm_sinf(u * 6.0f)) - oy;
+        int32_t rr = (int32_t)(2.0f * (1.0f - u) + 0.5f);
+        uint16_t c = mix(K_BELL, K_BG, (int)(u * 16.0f));
+        if (rr > 0)
+            cv_disc(x, y, rr + 1, c);
+        else
+            cv_pset(x, y, c);
+        if (i % 3 == 0)
+            cv_pset(x + 3, y - 3, mix(K_ACC, K_BG, (int)(u * 16.0f)));
+    }
+    cv_disc(186, 70 - oy, 4, mix(K_BG, RGB(255, 236, 190), 8));
+    cv_disc(186, 70 - oy, 2, RGB(255, 236, 190));
+    text_c(120, 98 - oy, &APP_BIG_FONT, "ESTELA", K_TEXT);
+    {
+        int32_t w = text_w(&APP_BIG_FONT, "ESTELA"), x;
+        for (x = 120 - w / 2; x < 120 + w / 2; x++) {
+            int32_t d = x > 120 ? x - 120 : 120 - x;
+            cv_pset(x, 140 - oy, mix(K_ACC, K_BG, (int)(d * 16 / (w / 2 + 1))));
+        }
+    }
+    text_c(120, 148 - oy, &FONT_XS, "space ambient generativo", K_DIM);
+    {
+        const char *a = "SEMILLA ";
+        while (*a)
+            *p++ = *a++;
+        for (i = 0; i < 8; i++)
+            *p++ = HX[EST_SEMILLA0 >> (28 - 4 * i) & 15u];
+        *p = 0;
+    }
+    text_c(120, 194 - oy, &FONT_S, t, K_TEXT);
+    text_c(120, 216 - oy, &FONT_XS, "v" APP_VERSION "  -  MPL-2.0", mix(K_BG, K_DIM, 9));
+}
+
+void app_splash(void)
+{
+    cv_begin(240, 144, K_BG);
+    arranque_banda(0);
+    cv_blit(0, 0);
+    cv_begin(240, 96, K_BG);
+    arranque_banda(144);
+    cv_blit(0, 144);
+}
+
 void ui_init(void)
 {
     memset(&ui, 0, sizeof ui);
     ui.touched = -1;
-    lcd_fill(0, 0, 240, 240, K_BG);
+    {                                           /* ESTELA 0.2.7: al encender, el Arranque se queda un poco; el fondo,
+                                                 * después. Las otras veces (tras restaurar), el fondo ya */
+        static uint8_t ya;
+        if (!ya) {
+            ya = 1;
+            ui.arranque = plat_ms() + 2500u;
+        } else
+            lcd_fill(0, 0, 240, 240, K_BG);
+    }
     if (!en_playing)
         en_play(1);                              /* it grows from the start */
     sp_tp.playing = 1;
@@ -2026,6 +2205,17 @@ void ui_frame(void)
 {
     input();
     autosave();
+    if (ui.arranque) {                          /* ESTELA 0.2.7: el Arranque, mientras empieza a sonar */
+        if ((int32_t)(plat_ms() - ui.arranque) < 0) {
+            leds();
+            speak();
+            ann_tick(plat_ms());
+            ui.frame++;
+            return;
+        }
+        ui.arranque = 0;
+        lcd_fill(0, 0, 240, 240, K_BG);
+    }
     draw_header();
     draw_main();
     draw_knobs();

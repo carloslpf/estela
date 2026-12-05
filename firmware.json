@@ -5,7 +5,7 @@
   "author": "ESTELA authors; AMB-1 by Charles Vestal",
   "license": "MPL-2.0",
   "tagline": "Generative space ambient for the FM-1 (based on AMB-1)",
-  "description": "ESTELA turns the M-VAVE FM-1 into a generative space ambient machine. Version 0.2.6: a string-machine pad with phasers, a mono tape echo and a plate, playing the chords of generated songs, with haze, wind, waves and cosmic effects placed by the song, the song's melody on a lead voice, its bass, pedal notes, arpeggios and low sequence, and, in the pulse songs, soft percussion from euclidean rules; a space-themed screen with a star chart of the song.",
+  "description": "ESTELA turns the M-VAVE FM-1 into a generative space ambient machine. Version 0.2.7: pantallas de Arranque y Salto entre canciones",
   "tags": ["ambient", "generative", "experimental"],
   "screenshot": "docs/img/screen-garden.png",
   "hardware": {
