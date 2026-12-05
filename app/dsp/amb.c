@@ -46,15 +46,16 @@ static const struct {
     const char *name;
     int8_t v[P_NPARAMS];
 } PIECES[EN_NPIECES] = {
-    /* ESTELA 0.1.1: el pad de cuerdas solo (campanas, bajo y pulso a 0); la canción decide tonalidad, tempo y acordes */
-    {"Nebulosa",     {70, 0, 0, 0, 40, 35, 25, 35, 55, 3, 70, 85, 40, 55, 50, 50, 0, 1, 70, 4, 1, 0, 2, 0, 20, 35, 0, 50}},
-    {"Orbita",       {65, 0, 0, 0, 35, 30, 40, 0, 45, 2, 65, 80, 55, 40, 5, 40, 0, 1, 70, 4, 1, 0, 2, 0, 30, 25, 0, 40}},
-    {"Aurora",       {75, 0, 0, 0, 30, 30, 50, 0, 40, 4, 80, 90, 65, 70, 30, 60, 0, 1, 70, 4, 1, 0, 2, 0, 45, 30, 0, 40}},
-    {"Eclipse",      {70, 0, 0, 0, 55, 45, 20, 30, 50, 3, 75, 90, 20, 65, 60, 35, 0, 1, 70, 4, 1, 0, 2, 0, 15, 40, 15, 65}},
-    {"Cometa",       {65, 0, 0, 0, 45, 50, 15, 55, 70, 1, 55, 75, 50, 35, 75, 70, 0, 1, 70, 4, 1, 0, 2, 0, 10, 45, 30, 70}},
-    {"Vacio",        {60, 0, 0, 0, 30, 40, 40, 0, 35, 5, 85, 95, 25, 85, 0, 30, 0, 1, 70, 4, 1, 0, 2, 0, 40, 20, 0, 30}},
-    {"Marea",        {70, 0, 0, 0, 60, 55, 25, 25, 60, 3, 65, 85, 45, 60, 90, 90, 0, 1, 70, 4, 1, 0, 2, 0, 10, 30, 10, 85}},
-    {"Deriva",       {70, 0, 0, 0, 45, 75, 10, 40, 85, 4, 60, 85, 35, 50, 55, 95, 0, 1, 70, 4, 1, 0, 2, 0, 25, 55, 10, 50}},
+    /* ESTELA 0.1.1: el pad de cuerdas solo; la canción decide tonalidad, tempo y acordes. 0.2.6: Bel, Bas, Pul, Evo,
+     * Dri, Hit, Ton, Oc, BO y Hat son ahora los mandos de ESTELA (ver arriba, apply): sus valores de fábrica, neutros */
+    {"Nebulosa",     {70, 70, 50, 70, 40, 50, 100, 70, 55, 3, 70, 85, 40, 55, 50, 50, 0, 1, 70, 4, 1, 0, 2, 0, 20, 35, 0, 50}},
+    {"Orbita",       {65, 70, 50, 70, 35, 50, 100, 70, 45, 2, 65, 80, 55, 40, 50, 40, 0, 1, 70, 4, 1, 0, 2, 0, 30, 25, 0, 50}},
+    {"Aurora",       {75, 70, 50, 70, 30, 50, 100, 70, 40, 4, 80, 90, 65, 70, 50, 60, 0, 1, 70, 4, 1, 0, 2, 0, 45, 30, 0, 50}},
+    {"Eclipse",      {70, 70, 50, 70, 55, 50, 100, 70, 50, 3, 75, 90, 20, 65, 50, 35, 0, 1, 70, 4, 1, 0, 2, 0, 15, 40, 15, 50}},
+    {"Cometa",       {65, 70, 50, 70, 45, 50, 100, 70, 70, 1, 55, 75, 50, 35, 50, 70, 0, 1, 70, 4, 1, 0, 2, 0, 10, 45, 30, 50}},
+    {"Vacio",        {60, 70, 50, 70, 30, 50, 100, 70, 35, 5, 85, 95, 25, 85, 50, 30, 0, 1, 70, 4, 1, 0, 2, 0, 40, 20, 0, 50}},
+    {"Marea",        {70, 70, 50, 70, 60, 50, 100, 70, 60, 3, 65, 85, 45, 60, 50, 90, 0, 1, 70, 4, 1, 0, 2, 0, 10, 30, 10, 50}},
+    {"Deriva",       {70, 70, 50, 70, 45, 50, 100, 70, 85, 4, 60, 85, 35, 50, 50, 95, 0, 1, 70, 4, 1, 0, 2, 0, 25, 55, 10, 50}},
 };
 
 const char *en_piece_name(int i) { return PIECES[(unsigned)i < EN_NPIECES ? i : 0].name; }
@@ -429,6 +430,14 @@ static float pad_gate, pad_gain, pad_vol, bright, swell;
  * (arpegio, secuencia, percusión, viento, olas, barridos y cósmicos; no el pad, la melodía, el bajo ni la bruma):
  * 0 las calla, 40 como estaban, 100 unos +3,5 dB */
 static float bri_k = 1.0f, dens_g = 1.0f;
+/* ESTELA 0.2.6: los mandos de las páginas, con las ranuras de AMB-1 que la canción no usaba (los valores de fábrica
+ * de las piezas dejan el sonido como estaba): ARP nivel (P_BELLS, 70 = x1), filtro (P_BTONE, 50 = x1), octava
+ * (P_BOCT) y eco (P_EVOLVE, 50 = x1) del arpegio; SEQ: nivel de la secuencia (P_PULSE, 70) y de la percusión
+ * (P_HITS, 70), tono de la percusión (P_HATS, 50); LFO: nivel del bajo (P_BASS, 50) y su octava (P_BASSOCT); ENV:
+ * ensemble (P_DRIFT, 100 = como estaba) */
+static float arp_lv = 1.0f, arp_fk = 1.0f, arp_eco = 1.0f, seq_lv = 1.0f, perc_lv = 1.0f, perc_tk = 1.0f,
+             bajo_lv = 1.0f, ens_amt = 1.0f;
+static float lv70(int v) { return (float)(v * v) * (1.0f / 4900.0f); }
 static const float PAD_PAN[EN_NPAD] = {-0.55f, -0.18f, 0.18f, 0.55f};
 static const float BREATH[EN_NPAD] = {1.0f, 1.21f, 1.43f, 1.67f};    /* unequal cycles, as 2/1's 12..20 s loops */
 static const float START_T[EN_NPAD] = {0.0f, 0.9f, 0.82f, 0.95f};    /* the first breaths overlap */
@@ -1209,10 +1218,10 @@ static void apply(int p, int v)
     par[p] = (int16_t)v;
     switch (p) {
     case P_PAD: pad_vol = (float)(v * v) * 0.0001f; break;
-    case P_BELLS: bell_vol = (float)(v * v) * 0.0001f; break;
-    case P_BASS: bass_vol = (float)(v * v) * 0.0001f; break;
-    case P_PULSE: pulse_vol = (float)(v * v) * 0.0001f; break;
-    case P_HITS: drums_pattern(); break;
+    case P_BELLS: bell_vol = (float)(v * v) * 0.0001f, arp_lv = lv70(v); break;
+    case P_BASS: bass_vol = (float)(v * v) * 0.0001f, bajo_lv = (float)(v * v) * (1.0f / 2500.0f); break;
+    case P_PULSE: pulse_vol = (float)(v * v) * 0.0001f, seq_lv = lv70(v); break;
+    case P_HITS: drums_pattern(), perc_lv = lv70(v); break;
     case P_BASSOCT:
         if (nsteps)
             bass_to(bass.midi_note % 12);
@@ -1222,8 +1231,10 @@ static void apply(int p, int v)
     case P_HATS:
         hat_f = 0.55f + 0.0070f * (float)v;               /* the high-pass: ~4 kHz dark .. ~10 kHz bright */
         hat_open = 0.6f - 0.0035f * (float)v;             /* the open hat: long and soft .. short and crisp */
+        perc_tk = fm_exp2f((float)(v - 50) * (1.0f / 60.0f));   /* ESTELA 0.2.6 */
         break;
     case P_DRIFT:
+        ens_amt = (float)v * 0.01f;              /* ESTELA 0.2.6: el ensemble */
         if (drift_total > 0.0f) {                /* keep the progress, at the new pace */
             float frac = drift_left / drift_total;
             drift_total = drift_secs(v) * EN_SR;
@@ -1243,8 +1254,8 @@ static void apply(int p, int v)
         break;
     case P_DENSITY: dens_g = v <= 40 ? (float)v * (1.0f / 40.0f) : 1.0f + (float)(v - 40) * (1.0f / 120.0f); break;
     case P_SWELL: swell = (float)v; break;
-    case P_EVOLVE: evolve = (float)v * 0.01f; break;
-    case P_BTONE: btone = (float)v * 0.01f; break;
+    case P_EVOLVE: evolve = (float)v * 0.01f, arp_eco = (float)v * (1.0f / 50.0f); break;
+    case P_BTONE: btone = (float)v * 0.01f, arp_fk = fm_exp2f((float)(v - 50) * (1.0f / 40.0f)); break;
     case P_PADTONE: pad_handoff(); break;        /* the voices cross over as they did for a new key */
     case P_MOTION: motion = (float)v * 0.01f; break;
     case P_BOCT:                                 /* let it be heard now: a bell from the first loop */
@@ -1621,7 +1632,7 @@ static void render_pad(uint32_t n)
 static void render_bass(uint32_t n)
 {
     uint32_t j;
-    const float g = song ? 0.15f : bass_vol * 0.42f, tgt = en_playing && !bass.rest ? 1.0f : 0.0f,
+    const float g = song ? 0.15f * bajo_lv : bass_vol * 0.42f, tgt = en_playing && !bass.rest ? 1.0f : 0.0f,
                 rate = tgt > 0.0f ? 1.0f / (2.5f * EN_SR) : 1.0f / (4.0f * EN_SR);
     float ph = bass.ph, amp = bass.amp, inc;
     if (amp < 1e-5f && !en_playing) {

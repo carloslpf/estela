@@ -104,6 +104,12 @@ static void pc_golpe(int v, int vel)
     p->t = 0;
     p->penv = 1.0f;
     p->vel = (float)vel * (1.0f / 100.0f) * (0.92f + 0.16f * pc_frand());   /* cada golpe, un poco distinto */
+    if (v == GOLPE_CLAVES)                      /* 0.2.6: Tono (SEQ) */
+        p->f0 = 2500.0f * perc_tk;
+    if (v == GOLPE_MARACAS)
+        p->bf = pc_bp(fm_minf(5200.0f * perc_tk, 6500.0f));
+    if (v == GOLPE_GUIRO)
+        p->bf = pc_bp(fm_minf(2800.0f * perc_tk, 6500.0f));
     if (v == GOLPE_MARACAS) {                   /* 30-60 ms, cada vez en otro sitio */
         p->dec = pc_dec(0.010f + 0.010f * pc_frand());
         p->pan = p->pan1 = -0.4f + 0.5f * (pc_frand() - 0.5f) * 2.0f;
@@ -235,9 +241,9 @@ static void render_perc(uint32_t n)
             }
         }
         if (p->ruido)
-            EN_FAR(pc_ruido)(n, v, dens_g);    /* 0.2.5: Densidad */
+            EN_FAR(pc_ruido)(n, v, dens_g * perc_lv);   /* 0.2.5: Densidad; 0.2.6: nivel (SEQ) */
         else
-            EN_FAR(pc_tono)(n, v, dens_g);
+            EN_FAR(pc_tono)(n, v, dens_g * perc_lv);
         if (!p->on)
             p->amp = 0.0f;
     }

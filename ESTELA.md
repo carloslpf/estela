@@ -78,3 +78,7 @@ Compilar (la toolchain y el SDK de JieLi están en la copia de `compilacion/`, f
   (Brillo; `bri_k` también en el arpegio y la melodía), P_DENSITY (Densidad; `dens_g` en arpegio, secuencia,
   percusión, viento, olas, barridos y cósmicos; 40 = 1), P_MOTION (Deriva), P_REVERB (Espacio). Mismas ranuras de
   parámetro: los proyectos guardados siguen valiendo. VIEW_NAME en castellano.
+- **0.2.6**: mandos de las páginas. `amb.c`: `arp_lv`, `arp_fk`, `arp_eco`, `seq_lv`, `perc_lv`, `perc_tk`,
+  `bajo_lv`, `ens_amt` desde P_BELLS, P_BTONE, P_EVOLVE, P_PULSE, P_HITS, P_HATS, P_BASS y P_DRIFT; P_BOCT y
+  P_BASSOCT trasponen arpegio y bajo de canción. `estela_arp.c`, `estela_perc.c`, `estela_cuerdas.c`: usan esos
+  niveles. `ui.c`: VIEW_KNOB y etiquetas de ENV, ARP, LFO y SEQ. PIECES con valores neutros; PROJ_MAGIC "EST3".

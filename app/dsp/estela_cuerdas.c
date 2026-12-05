@@ -308,7 +308,7 @@ static void render_strings(uint32_t n, float g)
         }
     }
     gB += ((en_shed >= 2u ? 0.0f : 1.0f) - gB) * fm_minf((float)n / (0.5f * EN_SR), 1.0f);
-    ens_g += ((en_shed >= 3u ? 0.0f : 1.0f) - ens_g) * fm_minf((float)n / (0.5f * EN_SR), 1.0f);
+    ens_g += ((en_shed >= 3u ? 0.0f : ens_amt) - ens_g) * fm_minf((float)n / (0.5f * EN_SR), 1.0f);
     for (sb = 0; sb < nsb; sb++) {              /* los phasers y el ensemble, cada 32 */
         for (b = 0; b < 2; b++) {
             phaser_coef(b);

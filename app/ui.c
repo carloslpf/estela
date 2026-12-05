@@ -16,25 +16,25 @@
 
 /* the pages, one a layer (a button each); SELECT steps through them in this order */
 enum { V_GARDEN, V_PAD, V_BELLS, V_BASS, V_PULSE, V_SPACE, V_SETUP, NVIEWS };
-static const char *const VIEW_NAME[NVIEWS] = {"Viaje", "Capas", "Arpegio", "Bass", "Pulse", "Atmosfera", "Setup"};   /* ESTELA */
+static const char *const VIEW_NAME[NVIEWS] = {"Viaje", "Capas", "Arpegio", "Bajo", "Ritmo", "Atmosfera", "Setup"};   /* ESTELA */
 static const uint8_t VIEW_BTN[NVIEWS] = {B_HOME, B_ENV, B_ARP, B_LFO, B_SEQ, B_FX, B_GLO};
 /* the four knobs of each page: a parameter, or one of these; and what the knob is called there */
 enum { K_LEDS = 100, K_CPU, K_NONE };
 static const uint8_t VIEW_KNOB[NVIEWS][4] = {
     {P_BRIGHT, P_DENSITY, P_MOTION, P_REVERB},  /* ESTELA 0.2.5: Brillo, Densidad, Deriva, Espacio (§11) */
-    {P_PAD, P_SWELL, P_BRIGHT, P_PADTONE},
-    {P_BELLS, P_DENSITY, P_BTONE, P_BOCT},
-    {P_BASS, P_BASSOCT, P_GLIDE, P_FIFTH},
-    {P_PULSE, P_HITS, P_SWING, P_HATS},
+    {P_PAD, P_SWELL, P_BRIGHT, P_DRIFT},        /* ESTELA 0.2.6: ENV, el pad: nivel, ataque, brillo, ensemble */
+    {P_BELLS, P_BTONE, P_BOCT, P_EVOLVE},       /* ARP: el arpegio: nivel, filtro, octava, eco */
+    {P_BASS, P_BASSOCT, P_GLIDE, K_NONE},       /* LFO: el bajo */
+    {P_PULSE, P_HITS, P_HATS, K_NONE},          /* SEQ: la secuencia grave y la percusión */
     {P_ECHO, P_ETIME, P_REVERB, P_SIZE},
     {P_ROOT, P_TUNE, P_MIDI, K_LEDS},
 };
 static const char *const KNOB_LABEL[NVIEWS][4] = {
     {"Brillo", "Densidad", "Deriva", "Espacio"},
-    {"Level", "Swell", "Bright", "Colour"},
-    {"Level", "Density", "Tone", "Octave"},
-    {"Level", "Octave", "Glide", "Fifth"},
-    {"Level", "Hits", "Swing", "Hats"},
+    {"Nivel", "Ataque", "Brillo", "Ensemble"},
+    {"Nivel", "Filtro", "Octava", "Eco"},
+    {"Nivel", "Octava", "Glide", ""},
+    {"Secuencia", "Percusion", "Tono", ""},
     {"Echo", "Echo time", "Reverb", "Size"},
     {"Root", "Tune", "MIDI out", "Lights"},
 };
@@ -189,7 +189,9 @@ static const char *knob_name(int k)
 static void knob_text(int k, char *b)
 {
     int v = knob_get(k);
-    if (k < P_NPARAMS) {
+    if (k == P_DRIFT || k == P_EVOLVE) {          /* ESTELA 0.2.6: ya no son tiempos: un número */
+        itoa_u((uint32_t)v, b);
+    } else if (k < P_NPARAMS) {
         en_param_text(k, v, b);
     } else if (k == K_LEDS) {                    /* On: the keys, and the unlit buttons glow; Keys: no glow */
         const char *n = v == 2 ? "Keys" : v ? "On" : "Off";

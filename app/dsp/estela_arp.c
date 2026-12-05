@@ -23,6 +23,7 @@ volatile uint8_t en_bass_note, en_bass_hits;    /* 0.2.2: para la pantalla */
 
 static void bajo_nota(int n)
 {
+    n += 12 * par[P_BASSOCT];                   /* 0.2.6: Octava (LFO) */
     bass.target = (float)n;
     if (bass.amp < 1e-4f)
         bass.note = bass.target;
@@ -41,7 +42,7 @@ static void bajo_acorde(const esc_evento_acorde *e)   /* un acorde nuevo de la c
     int pc = (e->bajo + song->tonica_pc) % 12, k, nota = 36, mejor = 99;
     if (e->pedal && e->bajo == bajo_pedal)
         return;                                 /* pedal: la misma nota sigue */
-    for (k = 36; k <= 50; k++)
+    for (k = 36; k <= 50; k++)                  /* (0.2.6: la octava del mando, en bajo_nota) */
         if (k % 12 == pc && (k > bajo_prev ? k - bajo_prev : bajo_prev - k) < mejor) {
             mejor = k > bajo_prev ? k - bajo_prev : bajo_prev - k;
             nota = k;
@@ -123,6 +124,8 @@ static void ar_song_tick(int t)
         n = esc_nota_arreglo(song, k, t, &vel, &dur, &slide);
         if (!n)
             continue;
+        if (!k && n + 12 * par[P_BOCT] >= 24 && n + 12 * par[P_BOCT] <= 100)
+            n += 12 * par[P_BOCT];              /* 0.2.6: Octava del arpegio (ARP) */
         {
             const int ligada = a->slide && a->sonando;    /* la anterior pedía slide: se liga, sin volver a atacar */
             ar_off(a);
@@ -177,7 +180,7 @@ EN_RAM static void arp_kernel(uint32_t n, int k, float g)
     uint32_t j;
     float ph = a->ph, s1 = a->s1, s2 = a->s2, inc = 0.0f, idt = 1.0f, f = 0.0f, a0 = 0.0f, da = 0.0f, pl = 0.0f,
           pr = 0.0f;
-    const float q = a->q, se = a->send_e, sr = a->send_r;
+    const float q = a->q, se = a->send_e * (k ? 1.0f : arp_eco), sr = a->send_r;
     for (j = 0; j < n; j++) {
         float x, hp;
         if (!(j & 31u)) {
@@ -237,7 +240,7 @@ static void render_arps(uint32_t n)
             a->fenv *= a->fdec;
             ar_inc[k][sb] = mtof(a->pitch) * (1.0f / EN_SR);
             ar_idt[k][sb] = 1.0f / ar_inc[k][sb];
-            fc = a->base * bri_k * fm_exp2f(a->depth * a->fenv + 0.3f * motion * mod[2].v);   /* 0.2.5: Brillo */
+            fc = a->base * bri_k * (k ? 1.0f : arp_fk) * fm_exp2f(a->depth * a->fenv + 0.3f * motion * mod[2].v);   /* 0.2.5: Brillo */
             ar_f[k][sb] = 2.0f * fm_sin_pi(FM_PI * fm_minf(fc * (1.0f / EN_SR), 0.12f));
             a->pan_ph += 0.05f * (float)len / EN_SR;   /* el arpegio pasea por el estéreo (~20 s la vuelta) */
             if (a->pan_ph >= 1.0f)
@@ -254,6 +257,6 @@ static void render_arps(uint32_t n)
                 break;
             }
         }
-        EN_FAR(arp_kernel)(n, k, (k ? 0.22f : 0.24f) * dens_g);   /* bajo la melodía; 0.2.1.1 y 0.2.2.1: más alto, se perdía con ella */
+        EN_FAR(arp_kernel)(n, k, (k ? 0.22f * seq_lv : 0.24f * arp_lv) * dens_g);   /* 0.2.6: niveles de ARP y SEQ */   /* bajo la melodía; 0.2.1.1 y 0.2.2.1: más alto, se perdía con ella */
     }
 }
