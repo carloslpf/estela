@@ -14,6 +14,8 @@
  *   SECUENCIA la secuencia grave, la misma voz más oscura, en el centro. MIDI canal 8.
  *   CONTRA    0.2.10: en algunas canciones, un segundo arpegio una octava más bajo que toca en los huecos del primero
  *             (síncopa); la misma voz, algo más oscura, al otro lado del estéreo. MIDI canal 9.
+ *   ALTO      0.2.12: en algunas de esas, un tercero una octava por encima del arpegio, en la parte media y
+ *             medio-final; algo más brillante y más bajo de nivel. MIDI canal 11 (el 10 es la percusión).
  *
  * Las notas, sus acentos y sus slides salen de esc_nota_arreglo (el generador): aquí solo se tocan. Como las otras
  * voces de ESTELA: control cada 32 muestras en la flash, bucle de muestras (arp_kernel) en la RAM. El guardián: en
@@ -55,7 +57,7 @@ static void bajo_acorde(const esc_evento_acorde *e)   /* un acorde nuevo de la c
 }
 
 /* ----------------------------------------------------------- arpegio y secuencia --- */
-#define AR_N 3                                  /* 0 arpegio, 1 secuencia, 2 contra (0.2.10) */
+#define AR_N 4                                  /* 0 arpegio, 1 secuencia, 2 contra (0.2.10), 3 alto (0.2.12) */
 typedef struct {
     uint8_t estilo, midi_ch, midi_note, sonando, slide;
     int32_t t, gate;                            /* muestras desde la nota; cuándo se suelta */
@@ -95,7 +97,7 @@ static void ar_song_load(void)
         ar_t *a = &ar[k];
         const esc_patron *pt = k == 1 ? &song->arr.seq : &song->arr.arp[0];   /* (el contra: el estilo del arpegio) */
         a->estilo = pt->estilo;
-        a->midi_ch = (uint8_t)(6 + k);
+        a->midi_ch = (uint8_t)(k == 3 ? 10 : 6 + k);   /* (canal 9 de 0-15 es la percusión) */
         switch (a->estilo) {
         case ARP_ACIDO:                         /* resonante, con slide */
             a->base = k ? 180.0f : 320.0f, a->depth = 4.2f, a->q = 0.18f, a->fdec = 0.985f;
@@ -118,6 +120,8 @@ static void ar_song_load(void)
             a->send_e *= 0.4f, a->send_r *= 0.5f;   /* la secuencia grave: más seca */
         if (k == 2)                                 /* 0.2.10: el contra, algo más oscuro y algo más seco */
             a->base *= 0.7f, a->send_e *= 0.7f;
+        if (k == 3)                                 /* 0.2.12: el alto, algo más brillante, con más eco */
+            a->base *= 1.3f, a->send_e *= 1.2f;
         a->pan_w = k == 1 ? 0.0f : 0.7f;           /* 0.2.2.1: más abierto (antes 0,45), para separarse de la melodía */
     }
     {   /* 0.2.11: cómo se colocan los arpegios en esta canción (de la semilla, sin tocar el azar de nadie) */
@@ -292,12 +296,14 @@ static void render_arps(uint32_t n)
             ar_f[k][sb] = 2.0f * fm_sin_pi(FM_PI * fm_minf(fc * (1.0f / EN_SR), 0.12f));
             if (k == 1)                         /* la secuencia, en el centro */
                 pn = 0.0f;
-            else if (ar_pan_modo == PAN_BARRIDO) {   /* pasean (~20 s la vuelta); el contra, en espejo */
-                float ph = pan0 + 0.05f * (float)(sb * 32u) / EN_SR + (k == 2 ? 0.5f : 0.0f);
+            else if (ar_pan_modo == PAN_BARRIDO) {   /* pasean (~20 s la vuelta); el contra, en espejo; el alto, */
+                float ph = pan0 + 0.05f * (float)(sb * 32u) / EN_SR + (k == 2 ? 0.5f : k == 3 ? 0.25f : 0.0f);   /* a un cuarto */
                 if (ph >= 1.0f)
                     ph -= 1.0f;
                 pn = a->pan_w * sine(ph);
-            } else if (ar_pan_modo == PAN_FIJO)
+            } else if (k == 3)                  /* 0.2.12: quietos o con retardo, el alto arriba en el centro */
+                pn = 0.0f;
+            else if (ar_pan_modo == PAN_FIJO)
                 pn = k == 0 ? 0.6f * ar_lado : -0.6f * ar_lado;
             else
                 pn = k == 0 ? ar_lado : -0.4f * ar_lado;   /* con retardo: el original del todo a su lado */
@@ -312,6 +318,6 @@ static void render_arps(uint32_t n)
                 break;
             }
         }
-        EN_FAR(arp_kernel)(n, k, (k == 1 ? 0.22f * seq_lv : k == 2 ? 0.20f * arp_lv : 0.24f * arp_lv) * dens_g);   /* 0.2.6: niveles de ARP y SEQ */   /* bajo la melodía; 0.2.1.1 y 0.2.2.1: más alto, se perdía con ella */
+        EN_FAR(arp_kernel)(n, k, (k == 1 ? 0.22f * seq_lv : k == 2 ? 0.20f * arp_lv : k == 3 ? 0.16f * arp_lv : 0.24f * arp_lv) * dens_g);   /* 0.2.6: niveles de ARP y SEQ */   /* bajo la melodía; 0.2.1.1 y 0.2.2.1: más alto, se perdía con ella */
     }
 }

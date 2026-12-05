@@ -277,6 +277,29 @@ int esc_nota_arreglo(const esc_cancion *c, int voz, int t, int *vel, int *dur, i
     const esc_evento_acorde *e;
     int s, i, compas, n, eco = 0, k, oct, tono;
     static const int ALT[3] = {0, 2, 3};
+    if (voz == 3) {                                     /* 0.2.12: el arpegio alto */
+        int tipo;
+        if (!c->arr.alto_en || !esc_capa_activa(c, CAPA_ARP, t)) return 0;
+        s = seccion_de(c, t);
+        tipo = c->sec[s].tipo;
+        if (tipo == SEC_INICIO || tipo == SEC_FINAL || 5 * s < 2 * c->nsec) return 0;
+        ps = &c->arr.alto.p[((t % 16) + 16) % 16];
+        if (!ps->on) return 0;
+        *dur = ps->largo;
+        if (t + *dur > c->total) *dur = c->total - t;
+        if (*dur < 1) return 0;
+        e = esc_acorde_en(c, t);
+        if (e->ini + e->dur < t + *dur) *dur = e->ini + e->dur - t;
+        if (*dur < 1) *dur = 1;
+        *slide = 0;
+        n = nota_paso(c, &c->arr.alto, e, 0, ps->tono, 1, t, *dur);
+        for (k = 0; k < 3 && n < 0; k++)
+            if (ALT[k] != ps->tono) n = nota_paso(c, &c->arr.alto, e, 0, ALT[k], 1, t, *dur);
+        if (n < 0) return 0;
+        *vel = 70;
+        if (mel_en(c, t)) *vel -= 6;                    /* arriba, cerca de la melodía: un poco más bajo con ella */
+        return n;
+    }
     if (voz == 2) {                                     /* 0.2.10: el contra-arpegio */
         if (c->arr.contra_en == CONTRA_NO || !esc_capa_activa(c, CAPA_ARP, t)) return 0;
         s = seccion_de(c, t);
@@ -452,6 +475,12 @@ static void gen_contra(esc_cancion *c)
             z[i] = 0;
     }
     a->contra_en = CONTRA_NO;
+    a->alto_en = 0;                              /* 0.2.12 */
+    {
+        unsigned char *z = (unsigned char *)&a->alto;
+        for (i = 0; i < (int)sizeof a->alto; i++)
+            z[i] = 0;
+    }
     if (p1->estilo == ARP_NO || p1->estilo == ARP_ECO)
         return;
     if (est_frand(&r) >= (etereo ? 0.35f : 0.5f))
@@ -476,6 +505,35 @@ static void gen_contra(esc_cancion *c)
     for (i = 0; i < 16 && !a->contra.p[i].on; i++) {}
     if (i < 16)
         a->contra.p[i].acento = 1;
+    /* 0.2.12 (idea de Carlos): el arpegio alto, una octava por encima del primero, en algunas de estas canciones: pocas
+     * notas (2 a 4 por compás, euclidianas, donde menos pisan a los otros dos), más 3ª y 5ª que raíz, alguna larga.
+     * Las tiradas van después de las del contra: el contra de cada canción no cambia */
+    {
+        static const float WA[4] = {0.15f, 0.40f, 0.30f, 0.15f};
+        int ka = 2 + est_irand(&r, 3);
+        a->alto_en = (uint8_t)(est_frand(&r) < 0.6f);
+        mejor = 0, mejor_c = 100000;
+        for (rot = 0; rot < 16; rot++) {
+            int coste = 0;
+            for (i = 0; i < 16; i++)
+                if (euclides(ka, 16, rot, i))
+                    coste += 2 * (p1->p[i].on != 0) + 3 * (a->contra.p[i].on != 0) + (i % 4 == 0) * 2;
+            coste = coste * 16 + est_irand(&r, 16);
+            if (coste < mejor_c)
+                mejor_c = coste, mejor = rot;
+        }
+        a->alto.estilo = p1->estilo;
+        a->alto.base = p1->base;
+        for (i = 0; i < 16; i++) {
+            int on = euclides(ka, 16, mejor, i);
+            paso(&a->alto.p[i], on, on ? est_pick(&r, WA, 4) : 0, 1, 0, 1);
+        }
+        for (i = 0; i < 16; i++)
+            if (a->alto.p[i].on && !a->alto.p[(i + 1) % 16].on && est_frand(&r) < 0.4f)
+                a->alto.p[i].largo = 2;
+        if (!a->alto_en)
+            a->alto.estilo = ARP_NO;
+    }
 }
 
 void esc_arreglar(esc_cancion *c)

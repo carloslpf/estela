@@ -1326,6 +1326,7 @@ static void notes_off(void)
     for (i = 0; i < 9; i++)                     /* ESTELA: 5 y 6 la melodía, 7 y 8 arpegio y secuencia, 9 el contra */
         en_midi_out(0xB0 | (uint32_t)i, 123, 0);
     en_midi_out(0xB9, 123, 0);
+    en_midi_out(0xBA, 123, 0);                  /* 0.2.12: el arpegio alto, canal 11 */
 }
 
 static void quiet(void)

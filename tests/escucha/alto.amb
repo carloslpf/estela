@@ -1,0 +1,14 @@
+# ESTELA 0.2.12: la cancion 5 (471603A2, Pulso, fijo con contra) cuando entra el arpegio alto (hacia 1:34): 60 s
+wait 300
+tap EDIT
+wait 1500
+tap EDIT
+wait 1500
+tap EDIT
+wait 1500
+tap EDIT
+wait 1500
+wait 88000
+wav alto.wav
+wait 60000
+wavstop

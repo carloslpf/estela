@@ -106,3 +106,6 @@ Compilar (la toolchain y el SDK de JieLi están en la copia de `compilacion/`, f
   semilla), `ar_lado`, un solo paseo `ar_pan` (el contra en espejo), copia retrasada en `arp_kernel` (`ar_hbuf`, 1024
   muestras, 12-24 ms). `host.c` `expect seed_hi`. `tests/escucha/estereo.amb`.
 - **0.2.11.1**: PAN_FIJO solo con CONTRA_SIEMPRE; si no, barrido o retardo (bit 13 del hash).
+- **0.2.12**: medida de Carlos con la 0.2.11.1: CPU ~40, pico 47. El arpegio alto: `alto_en` y `alto` en
+  `esc_arreglo` (tiradas al final del flujo 10), `esc_nota_arreglo` voz 3 (secciones desde el 40 %, sin inicio ni
+  final); `estela_arp.c` AR_N 4 (k 3, canal 11); `amb.c` `notes_off` canal 11. `melodia/src` al día.

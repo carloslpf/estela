@@ -1,0 +1,18 @@
+# lo mismo, solo los tres arpegios y la melodia (pad, bajo, secuencia y percusion a 0)
+wait 300
+par 0 0
+par 2 0
+par 3 0
+par 7 0
+tap EDIT
+wait 1500
+tap EDIT
+wait 1500
+tap EDIT
+wait 1500
+tap EDIT
+wait 1500
+wait 88000
+wav alto_solo.wav
+wait 60000
+wavstop

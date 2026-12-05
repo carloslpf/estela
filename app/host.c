@@ -18,7 +18,7 @@ int app_expect(const char *what, int *got)
     else if (!strcmp(what, "view"))
         g = ui.view;
     else if (!strcmp(what, "contra"))            /* ESTELA 0.2.10: el contra-arpegio de la canción (CONTRA_*), y el estilo del arpegio x10 */
-        g = est_buf[est_cur].arr.contra_en + 10 * est_buf[est_cur].arr.arp[0].estilo;
+        g = est_buf[est_cur].arr.contra_en + 10 * est_buf[est_cur].arr.arp[0].estilo + 100 * est_buf[est_cur].arr.alto_en;
     else if (!strcmp(what, "nfav"))              /* ESTELA 0.2.8: favoritos en el Registro */
         g = proj.nfav;
     else if (!strcmp(what, "piece"))
