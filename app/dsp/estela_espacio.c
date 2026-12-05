@@ -21,17 +21,17 @@
  * resto de voces con el espacio, y el eco con la placa; cada segundo publica el % del tiempo de audio de cada una
  * (en_prof, para la página Setup). Sin reloj (el test de amb, el simulador sin él): nada. */
 static uint32_t (*prof_clock)(void);
-volatile uint8_t en_prof[3];
-static uint32_t prof_acc[3], prof_n;
+volatile uint8_t en_prof[4];
+static uint32_t prof_acc[4], prof_n;
 void en_set_clock(uint32_t (*fn)(void)) { prof_clock = fn; }
-static void prof_add(uint32_t a, uint32_t b, uint32_t c, uint32_t n)
+static void prof_add(uint32_t a, uint32_t b, uint32_t m, uint32_t c, uint32_t n)
 {
     int i;
-    prof_acc[0] += a, prof_acc[1] += b, prof_acc[2] += c;
+    prof_acc[0] += a, prof_acc[1] += b, prof_acc[2] += m, prof_acc[3] += c;
     prof_n += n;
     if (prof_n < (uint32_t)EN_SR)
         return;
-    for (i = 0; i < 3; i++) {                   /* ticks / (muestras * 24e6/44100) * 100 */
+    for (i = 0; i < 4; i++) {                   /* ticks / (muestras * 24e6/44100) * 100 */
         float p = (float)prof_acc[i] * 100.0f / ((float)prof_n * (24000000.0f / EN_SR));
         en_prof[i] = (uint8_t)fm_minf(p + 0.5f, 255.0f);
         prof_acc[i] = 0;
@@ -66,6 +66,7 @@ static float wind_c, wind_ct, wind_gust, wind_gt, wind_pan, wind_pt;
 static uint32_t wind_left;
 /* una ola: sube durante up muestras, baja durante dn; si el evento sigue, otra */
 static uint32_t wave_t, wave_up, wave_dn, wave_left;
+static float wave_side = 1.0f;                  /* 0.1.3: cada ola cruza el estéreo, una hacia cada lado */
 static float wave_peak;
 /* un barrido: dir +1 subida, -1 caída; t de 0 a 1 en len muestras */
 static int swp_dir;
@@ -77,7 +78,7 @@ static float swp_peak;
 enum { CZ_NO, CZ_LASER, CZ_GORJEO, CZ_METEOR, CZ_SONDA };
 static struct {
     uint8_t tipo;
-    float ph, mph, inc, inc_end, sweep, amp, dec, att, lvl, pan;
+    float ph, mph, inc, inc_end, sweep, amp, dec, att, lvl, pan, pan0, pan1;   /* 0.1.3: el paneo se mueve */
     float lfo, lfo_inc, lfo_dep, ratio, idx, idec;
     uint32_t t, len, next, gap;                 /* muestras: desde que empezó, cuánto dura, al próximo golpe */
     float base, top;                            /* sonda: de base a top (una octava) */
@@ -97,6 +98,7 @@ static void sp_wave_next(void)
     wave_up = (uint32_t)(sp_range(3.0f, 6.0f) * EN_SR);
     wave_dn = (uint32_t)(sp_range(4.0f, 8.0f) * EN_SR);
     wave_peak = sp_range(0.7f, 1.0f);
+    wave_side = -wave_side;
 }
 
 static void sp_fx_start(const esc_fx *f)
@@ -130,7 +132,9 @@ static void sp_fx_start(const esc_fx *f)
             break;
         cz.t = 0;
         cz.lvl = lvl;
-        cz.pan = sp_range(-0.6f, 0.6f);
+        cz.pan0 = sp_frand() < 0.5f ? -0.9f : 0.9f;      /* 0.1.3: de un lado al otro (el láser cruza) */
+        cz.pan1 = -cz.pan0 * sp_range(0.6f, 1.0f);
+        cz.pan = cz.pan0;
         cz.ph = cz.mph = cz.lfo = 0.0f;
         cz.att = 0.0f;
         cz.amp = 0.0f;
@@ -249,14 +253,14 @@ static void sp_control(uint32_t n)              /* una vez por trozo: los paseos
     if (wind_left <= n) {
         wind_ct = sp_range(0.0f, 1.0f);
         wind_gt = sp_range(0.4f, 1.0f);
-        wind_pt = sp_range(-0.5f, 0.5f);
+        wind_pt = sp_range(-0.85f, 0.85f);      /* 0.1.3: más ancho (antes ±0,5) */
         wind_left = (uint32_t)(sp_range(8.0f, 30.0f) * EN_SR);
     } else {
         wind_left -= n;
     }
     wind_c += (wind_ct - wind_c) * fm_minf(kn / (6.0f * EN_SR), 1.0f);
     wind_gust += (wind_gt - wind_gust) * fm_minf(kn / (3.0f * EN_SR), 1.0f);
-    wind_pan += (wind_pt - wind_pan) * fm_minf(kn / (8.0f * EN_SR), 1.0f);
+    wind_pan += (wind_pt - wind_pan) * fm_minf(kn / (5.0f * EN_SR), 1.0f);
     wind.f = svf_f(300.0f * fm_exp2f(2.3f * wind_c));          /* 300 Hz .. 1,5 kHz */
     wind.q = 0.22f;                                             /* resonante: Q ~ 4,5 */
     /* la bruma: sube en 4 s al tocar, baja en 5 al parar */
@@ -272,12 +276,13 @@ static void sp_control(uint32_t n)              /* una vez por trozo: los paseos
 
 /* 0.1.2b: el bucle de muestras del ruido corre desde la RAM; lo que cambia cada 32 muestras (las olas, los barridos)
  * se calcula antes, en la flash, en tablas. Mismas cuentas, mismo orden. */
+static float sb_wl[STR_SB], sb_wr[STR_SB];
 static float sb_wgt[STR_SB], sb_wf[STR_SB], sb_sgt[STR_SB], sb_sf[STR_SB], sb_srate[STR_SB];
 
 EN_RAM static void sp_kernel(uint32_t n, float bg, float kb, float wl, float wr, int on_w, int on_v, int on_s)
 {
     uint32_t j;
-    float wave_gt = 0.0f, swp_gt = 0.0f, srate = 0.0f;
+    float wave_gt = 0.0f, swp_gt = 0.0f, srate = 0.0f, vl = 0.0f, vr = 0.0f;
     for (j = 0; j < n; j++) {
         float wa, wb, a, b, x = 0.0f, y = 0.0f, bp, na, nb;
         sp_nz[0] = sp_nz[0] * 1664525u + 1013904223u;
@@ -302,12 +307,14 @@ EN_RAM static void sp_kernel(uint32_t n, float bg, float kb, float wl, float wr,
             if (!(j & 31u)) {
                 wave_gt = sb_wgt[j >> 5];
                 wave.f = sb_wf[j >> 5];
+                vl = sb_wl[j >> 5];
+                vr = sb_wr[j >> 5];
             }
             wave.g += (wave_gt - wave.g) * 0.005f;
             lp = svf_step(&wave, b + 0.5f * a, &bp);
             y = lp * wave.g * 0.22f;            /* en la cresta, ~-8 dB bajo el pad */
-            na += y * 0.9f;
-            nb += y;
+            na += y * vl;
+            nb += y * vr;
         }
         if (on_s) {                             /* subida o caída: volumen y filtro juntos */
             float lp;
@@ -348,6 +355,11 @@ static void render_space(uint32_t n)
             e = 0.0f;
         e = e * e * (3.0f - 2.0f * e) * wave_peak;              /* suave arriba y abajo */
         sb_wgt[sb] = e * wave.tgt;
+        {                                       /* 0.1.3: la ola cruza mientras sube y baja */
+            float x = (float)wave_t / (float)(wave_up + wave_dn), pn = wave_side * 0.75f * (2.0f * fm_minf(x, 1.0f) - 1.0f);
+            sb_wl[sb] = 1.3f * fm_cosf((pn + 1.0f) * (FM_PI / 4.0f));
+            sb_wr[sb] = 1.3f * fm_sinf((pn + 1.0f) * (FM_PI / 4.0f));
+        }
         sb_wf[sb] = svf_f(150.0f * fm_exp2f(4.0f * e));         /* 150 Hz .. 2,4 kHz */
         wave.q = 1.2f;
         wave_t += 32u;
@@ -388,10 +400,18 @@ static void render_space(uint32_t n)
     if (cz.tipo == CZ_NO)
         return;
     {
-        const float gl = fm_cosf((cz.pan + 1.0f) * (FM_PI / 4.0f)), gr = fm_sinf((cz.pan + 1.0f) * (FM_PI / 4.0f)),
-                    g = cz.lvl * 0.4f;                  /* picos ~8 dB bajo los del pad, y el eco */
+        float gl = 0.0f, gr = 0.0f;
+        const float g = cz.lvl * 0.4f;          /* picos ~8 dB bajo los del pad, y el eco */
         for (j = 0; j < n; j++) {
             float x;
+            if (!(j & 31u)) {                   /* 0.1.3: el estéreo se mueve (Carlos: "que jueguen con el estéreo") */
+                if (cz.tipo == CZ_LASER)        /* cruza de un lado al otro mientras cae */
+                    cz.pan = cz.pan0 + (cz.pan1 - cz.pan0) * fm_minf((float)cz.t / (float)cz.len, 1.0f);
+                else if (cz.tipo == CZ_SONDA)   /* la baliza se aleja de un lado al otro, despacio */
+                    cz.pan = cz.pan0 + (cz.pan1 - cz.pan0) * fm_minf((float)cz.t / (float)cz.len, 1.0f);
+                gl = fm_cosf((cz.pan + 1.0f) * (FM_PI / 4.0f));
+                gr = fm_sinf((cz.pan + 1.0f) * (FM_PI / 4.0f));
+            }
             if (cz.t >= cz.len && cz.amp < 1e-4f) {
                 cz.tipo = CZ_NO;
                 break;
@@ -414,6 +434,7 @@ static void render_space(uint32_t n)
                     cz.amp = 1.0f;
                     cz.dec = fm_expf(-5.0f / (d * EN_SR));
                     cz.next = cz.t + (uint32_t)((d + sp_range(0.05f, 0.3f)) * EN_SR);
+                    cz.pan = sp_range(-0.9f, 0.9f);   /* 0.1.3: cada ráfaga, en otro sitio */
                 }
                 cz.lfo += cz.lfo_inc;
                 if (cz.lfo >= 1.0f)
@@ -437,6 +458,7 @@ static void render_space(uint32_t n)
                     cz.dec = fm_expf(-5.0f / (d * EN_SR));
                     cz.idec = fm_expf(-8.0f / (d * EN_SR));
                     cz.next = cz.t + cz.gap;
+                    cz.pan = sp_range(-1.0f, 1.0f);   /* 0.1.3: cada meteorito cae en otro sitio */
                     cz.gap = (uint32_t)((float)cz.gap * sp_range(1.1f, 1.5f));   /* cada vez más espaciados */
                 }
                 {

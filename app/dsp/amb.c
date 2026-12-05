@@ -336,6 +336,10 @@ static void sp_song_tick(int t);                /* ESTELA 0.1.2: el espacio (est
 static void sp_song_load(void);
 static void sp_stop(void);
 static void sp_quiet(void);
+static void vz_song_tick(int t);                /* ESTELA 0.1.3: la melodía (estela_voz.c) */
+static void vz_song_load(void);
+static void vz_stop(void);
+static void vz_quiet(void);
 static void str_chord(const int *pcs, int nt, int glide);
 
 static uint32_t rnd(void)                       /* Marsaglia's xorshift (Xorshift RNGs, 2003): shifts 13, 17, 5 */
@@ -1288,7 +1292,7 @@ static void regrow(void)                        /* a new piece: fresh loops, hom
 static void notes_off(void)
 {
     int i;
-    for (i = 0; i < 4; i++)
+    for (i = 0; i < 6; i++)                     /* ESTELA: 5 y 6, la melodía */
         en_midi_out(0xB0 | (uint32_t)i, 123, 0);
     en_midi_out(0xB9, 123, 0);
 }
@@ -1305,6 +1309,7 @@ static void quiet(void)
     bass.amp = 0.0f;
     str_quiet();                                /* ESTELA */
     sp_quiet();
+    vz_quiet();
     notes_off();
 }
 
@@ -1404,6 +1409,7 @@ static void play_stop(void)
     pad_gate = 0.0f;
     str_all_off(3.0f);                          /* ESTELA */
     sp_stop();
+    vz_stop();
     if (!en_ext)
         midi(0xFC, 0, 0);
     notes_off();
@@ -1476,6 +1482,7 @@ static float padl[BLK], padr[BLK];
 static float plp[4];
 #include "estela_cuerdas.c"                     /* ESTELA: la canción, las cuerdas y el guardián */
 #include "estela_espacio.c"                     /* ESTELA 0.1.2: bruma, viento, olas, barridos y cósmicos */
+#include "estela_voz.c"                         /* ESTELA 0.1.3: la melodía */
 
 static void pad_bus(uint32_t n)
 {
@@ -1760,18 +1767,20 @@ static void render_chunk(int32_t *out, uint32_t n, float gain)
     const float rg = rev_send * rev_in_gain * (1.0f - 0.25f * arcm), eg = echo_send;
     for (j = 0; j < n; j++)
         mixl[j] = mixr[j] = rsend[j] = esend[j] = 0.0f;
-    uint32_t t0 = prof_clock ? prof_clock() : 0u, t1, t2, t3;   /* ESTELA: cuánto se lleva cada parte */
+    uint32_t t0 = prof_clock ? prof_clock() : 0u, t1, t2, t3, t4;   /* ESTELA: cuánto se lleva cada parte */
     render_pad(n);
     t1 = prof_clock ? prof_clock() : 0u;
     render_bass(n);
     render_bells(n);
     render_drums(n);
     render_space(n);                            /* ESTELA */
+    t4 = prof_clock ? prof_clock() : 0u;
+    render_voices(n);                           /* ESTELA 0.1.3 */
     t2 = prof_clock ? prof_clock() : 0u;
     EN_FAR(out_kernel)(out, n, gain, rg, eg);    /* ESTELA 0.1.2: el eco, la placa y la salida, desde la RAM */
     if (prof_clock) {
         t3 = prof_clock();
-        prof_add(t1 - t0, t2 - t1, t3 - t2, n);
+        prof_add(t1 - t0, t4 - t1, t2 - t4, t3 - t2, n);
     }
 }
 

@@ -1,0 +1,375 @@
+/* SPDX-License-Identifier: MPL-2.0
+ * Copyright (C) 2026 los autores de ESTELA */
+/* ESTELA 0.1.3 (DISENO.md §7.7, §7.14): la melodía de la canción, en dos voces monofónicas, incluido en amb.c.
+ *
+ *   VOZ 0     la melodía (esc_cancion.mel): un color por canción, sorteado con la semilla (theremin 0,4, lead
+ *             analógico 0,3, flauta sintética 0,3). Glide (portamento) según el color; un salto de 4ª o más llega
+ *             desde 2 semitonos del lado de la nota anterior (150-300 ms); entrada desde abajo; apoyatura,
+ *             mordente y trino como los toca el exportador MIDI del PC; vibrato retrasado en las notas largas
+ *             (entra al 40 % y se hace más hondo en el último tercio); humanización de 0-12 ms y de ±10 % de fuerza;
+ *             más fuerte en el estribillo. Mucho envío al eco y a la placa.
+ *   VOZ 1     la imitación (esc_cancion.imi) o la contramelodía (esc_cancion.cm) de los estribillos: más suave,
+ *             del otro lado del estéreo; la imitación se funde antes de su corte.
+ *
+ * Igual que las cuerdas: lo que llama a funciones (afinación, filtros, envolventes) se calcula en la flash cada 32
+ * muestras, en tablas; el bucle de muestras (voz_kernel) corre en la RAM. Azar propio (sembrado con la semilla).
+ * MIDI: la melodía por el canal 5, la segunda voz por el 6. El guardián: en el paso 3 la segunda voz calla; la
+ * melodía no se toca nunca. */
+
+enum { VC_THEREMIN, VC_LEAD, VC_FLAUTA };
+#define VZ_N 2
+typedef struct {
+    uint8_t sonando;                            /* hay nota (hasta len) */
+    uint8_t midi_ch, midi_note;
+    int32_t t, len;                             /* muestras desde el comienzo de la nota (negativo: humanización) */
+    float pitch, target, porta;                 /* MIDI; porta: coeficiente por trozo de 32 */
+    float bend, bend_step;                      /* semitonos que faltan; cuánto se recorre por trozo */
+    float env, env_tgt, env_up, env_dn;         /* envolvente, por trozo de 32 */
+    float gain;                                 /* fuerza de la nota (velocidad) */
+    float vib_ph, vib_max;                      /* vibrato: fase; hondura máxima (semitonos) */
+    uint8_t vib_on;
+    /* trino: alterna tr_n / tr_p cada tr_per muestras hasta tr_end; mordente y apoyatura, dos cambios */
+    int32_t tr_end, tr_per;
+    float tr_n, tr_p;
+    int32_t ch_at[2];
+    float ch_pitch[2], ch_gain[2];
+    float breath;                               /* flauta: soplo de ruido al empezar */
+    float ph, s1, s2, lp;                       /* oscilador y filtro */
+    float pan_l, pan_r;
+    uint8_t color;
+} voz_t;
+static voz_t vz[VZ_N];
+static uint32_t vz_x = 0x6A09E667u;             /* el azar de la interpretación */
+static uint32_t vz_nz = 0xBB67AE85u;
+static int song_m, song_i;                      /* próxima nota de la melodía y de la segunda voz */
+static float vz_inc[VZ_N][STR_SB], vz_idt[VZ_N][STR_SB], vz_amp[VZ_N][STR_SB + 1], vz_f[VZ_N][STR_SB],
+    vz_br[VZ_N][STR_SB + 1];
+
+static uint32_t vz_rnd(void)
+{
+    vz_x ^= vz_x << 13;
+    vz_x ^= vz_x >> 17;
+    vz_x ^= vz_x << 5;
+    return vz_x;
+}
+static float vz_frand(void) { return (float)(vz_rnd() >> 8) * (1.0f / 16777216.0f); }
+static float k32(float secs) { return 1.0f - fm_expf(-32.0f / (fm_maxf(secs, 0.001f) * EN_SR)); }
+
+static void vz_song_load(void)
+{
+    float r;
+    if (!song)
+        return;
+    vz_x = song->semilla ^ 0x3C6EF372u;
+    if (!vz_x)
+        vz_x = 0x6A09E667u;
+    r = vz_frand();
+    vz[0].color = r < 0.4f ? VC_THEREMIN : r < 0.7f ? VC_LEAD : VC_FLAUTA;
+    vz[1].color = VC_THEREMIN;
+    vz[0].midi_ch = 4;
+    vz[1].midi_ch = 5;
+    vz[0].pan_l = fm_cosf(0.42f * FM_PI / 2.0f), vz[0].pan_r = fm_sinf(0.42f * FM_PI / 2.0f);   /* un poco a la izq. */
+    vz[1].pan_l = fm_cosf(0.72f * FM_PI / 2.0f), vz[1].pan_r = fm_sinf(0.72f * FM_PI / 2.0f);   /* a la derecha */
+    song_m = song_i = 0;
+}
+
+static void vz_midi_off(voz_t *v)
+{
+    if (v->midi_note) {
+        midi(0x80u | v->midi_ch, v->midi_note, 0);
+        v->midi_note = 0;
+    }
+}
+
+/* una nota: P la nota MIDI; dur en semicorcheas; vel 1-127; bend0 semitonos de partida (glide o entrada desde
+ * abajo) y bend_s en segundos */
+static void vz_note(voz_t *v, int P, int dur, int vel, float bend0, float bend_s)
+{
+    const float S = step_len;
+    const int legato = v->env > 0.3f;          /* la anterior aún suena (o se está apagando): ligado */
+    int32_t delay = (int32_t)(vz_frand() * 0.012f * EN_SR);
+    vz_midi_off(v);
+    if (en_playing) {
+        midi(0x90u | v->midi_ch, (uint32_t)P, (uint32_t)vel);
+        v->midi_note = (uint8_t)P;
+    }
+    v->sonando = 1;
+    v->t = -delay;
+    v->len = (int32_t)((float)dur * S) - (int32_t)(0.01f * EN_SR);
+    v->target = (float)P;
+    v->gain = fm_minf((float)vel * (1.0f / 100.0f), 1.27f);
+    v->gain *= v->gain;
+    v->tr_end = 0;
+    v->ch_at[0] = v->ch_at[1] = -1;
+    switch (v->color) {                         /* portamento y ataque de cada color */
+    case VC_THEREMIN:
+        v->porta = k32(0.08f + 0.04f * vz_frand());
+        v->env_up = k32(0.08f);
+        v->env_dn = k32(0.25f);
+        v->vib_max = 0.25f;
+        break;
+    case VC_LEAD:
+        v->porta = legato ? k32(0.03f + 0.03f * vz_frand()) : 1.0f;
+        v->env_up = k32(0.03f);
+        v->env_dn = k32(0.15f);
+        v->vib_max = 0.15f;
+        break;
+    default:
+        v->porta = legato ? k32(0.03f) : 1.0f;
+        v->env_up = k32(0.05f);
+        v->env_dn = k32(0.12f);
+        v->vib_max = 0.10f;
+        v->breath = legato ? 0.3f : 1.0f;
+        break;
+    }
+    if (!legato || v->env < 0.05f)
+        v->pitch = v->target;                   /* desde el silencio: sin glide */
+    v->bend = bend0;
+    v->bend_step = bend0 != 0.0f ? -bend0 * 32.0f / (fm_maxf(bend_s, 0.01f) * EN_SR) : 0.0f;
+    v->vib_on = dur >= 8;
+    v->env_tgt = 0.0f;                          /* sube cuando t llega a 0 */
+}
+
+static void vz_ornament(voz_t *v, const esc_nota *nt, int P)
+{
+    const float S = step_len;
+    int32_t d = -v->t;                          /* la humanización */
+    if (nt->orn & ORN_APOY) {                   /* la vecina (arriba o abajo) una semicorchea, luego la nota */
+        int N = song->tonica + esc_semi_grado(song, nt->ini, nt->g + ((nt->orn & ORN_APOY_ABAJO) ? -1 : 1));
+        v->target = v->pitch = (float)N;
+        v->ch_at[0] = d + (int32_t)S, v->ch_pitch[0] = (float)P, v->ch_gain[0] = v->gain * 0.86f;
+        v->gain *= 1.08f;
+    } else if (nt->orn & ORN_MORD) {            /* nota, la de arriba, nota: fusas */
+        int N = song->tonica + esc_semi_grado(song, nt->ini, nt->g + 1);
+        v->ch_at[0] = d + (int32_t)(S * 0.5f), v->ch_pitch[0] = (float)N, v->ch_gain[0] = v->gain * 0.85f;
+        v->ch_at[1] = d + (int32_t)S, v->ch_pitch[1] = (float)P, v->ch_gain[1] = v->gain;
+    } else if (nt->orn & ORN_TRINO) {           /* desde la de arriba, fusas, la mitad de la nota */
+        int N = song->tonica + esc_semi_grado(song, nt->ini, nt->g + 1);
+        int32_t per = (int32_t)(S * 0.5f), pasos = (int32_t)((float)v->len * 0.5f / (float)per);
+        if (pasos < 4)
+            pasos = 4;
+        if (pasos & 1)
+            pasos++;
+        v->tr_per = per;
+        v->tr_end = d + pasos * per;
+        v->tr_n = (float)N;
+        v->tr_p = (float)P;
+        v->vib_on = 0;
+    }
+}
+
+/* glide: salto de 4ª o más entre dos notas seguidas (como el exportador, §7.14.7) */
+static int vz_hay_glide(int i)
+{
+    const esc_nota *a = &song->mel[i], *b;
+    if (i == 0 || (a->orn & ORN_ESCALA))
+        return 0;
+    b = &song->mel[i - 1];
+    if (b->ini + b->dur + 2 < a->ini)
+        return 0;
+    return a->semi - b->semi >= 5 || b->semi - a->semi >= 5;
+}
+
+/* cada semicorchea, desde song_tick */
+static void vz_song_tick(int t)
+{
+    while (song_m < song->nmel && song->mel[song_m].ini < t)
+        song_m++;                               /* (después de un salto) */
+    while (song_m < song->nmel && song->mel[song_m].ini == t) {
+        const esc_nota *nt = &song->mel[song_m];
+        int i = song_m++, j, fin = nt->ini + nt->dur, s, sec = SEC_ESTROFA, vel, P = song->tonica + nt->semi;
+        float b0 = 0.0f, bs = 0.0f;
+        if (nt->liga)
+            continue;                           /* la continuación de la anterior: ya va dentro */
+        for (j = i + 1; j < song->nmel && song->mel[j].liga; j++)
+            fin = song->mel[j].ini + song->mel[j].dur;
+        for (s = 0; s < song->nsec; s++)
+            if (song->sec[s].ini <= nt->ini)
+                sec = song->sec[s].tipo;
+        vel = (int)((sec == SEC_ESTRIBILLO ? 92.0f : 80.0f) * (0.9f + 0.2f * vz_frand()));
+        if (nt->orn & ORN_ESCALA)
+            vel -= 12;
+        if (!(nt->orn & (ORN_ESCALA | ORN_APOY | ORN_MORD | ORN_TRINO))) {
+            if (vz_hay_glide(i)) {
+                b0 = song->mel[i - 1].semi < nt->semi ? -2.0f : 2.0f;
+                bs = 0.15f + 0.15f * vz_frand();
+            } else if (nt->orn & ORN_SCOOP) {
+                b0 = vz_frand() < 0.5f ? -1.0f : -2.0f;
+                bs = 0.06f + 0.06f * vz_frand();
+            }
+        }
+        vz_note(&vz[0], P, fin - nt->ini, vel, b0, bs);
+        vz_ornament(&vz[0], nt, P);
+    }
+    if (en_shed >= 3u)
+        return;                                 /* el guardián: la segunda voz no empieza notas */
+    {
+        const esc_nota *arr = song->contra ? song->cm : song->imi;
+        const int na = song->contra ? song->ncm : song->nimi;
+        while (song_i < na && arr[song_i].ini < t)
+            song_i++;
+        while (song_i < na && arr[song_i].ini == t) {
+            const esc_nota *nt = &arr[song_i++];
+            int vel = song->contra ? ((nt->orn & ORN_RETARDO) ? 62 : 54) : (int)(56.0f * (0.9f + 0.2f * vz_frand()));
+            if (!song->contra && (nt->orn & ORN_FADE)) {   /* la imitación se funde hacia su corte */
+                int k = song_i - 1, f0 = k, f1;
+                while (f0 > 0 && (arr[f0 - 1].orn & ORN_FADE))
+                    f0--;
+                for (f1 = k; f1 + 1 < na && (arr[f1 + 1].orn & ORN_FADE); f1++)
+                    ;
+                {
+                    float a = (float)(nt->ini - arr[f0].ini), b = (float)(arr[f1].ini + arr[f1].dur - arr[f0].ini);
+                    vel = (int)((float)vel * (1.0f - a / fm_maxf(b, 1.0f)));
+                }
+                if (vel < 4)
+                    continue;
+            }
+            vz_note(&vz[1], song->tonica + nt->semi, nt->dur, vel, 0.0f, 0.0f);
+        }
+    }
+}
+
+static void vz_stop(void)
+{
+    int k;
+    for (k = 0; k < VZ_N; k++) {
+        vz[k].sonando = 0;
+        vz[k].env_tgt = 0.0f;
+        vz_midi_off(&vz[k]);
+    }
+}
+
+static void vz_quiet(void)
+{
+    int k;
+    for (k = 0; k < VZ_N; k++) {
+        vz[k].sonando = 0;
+        vz[k].env = vz[k].env_tgt = 0.0f;
+        vz[k].midi_note = 0;
+    }
+}
+
+/* ---------------------------------------------------------------- el render --- */
+EN_INL float vz_blep(float t, float dt, float idt)
+{
+    float y = 2.0f * t - 1.0f;
+    if (t < dt) {
+        float x = t * idt;
+        y -= x + x - x * x - 1.0f;
+    } else if (t > 1.0f - dt) {
+        float x = (t - 1.0f) * idt;
+        y -= x * x + x + x + 1.0f;
+    }
+    return y;
+}
+
+EN_RAM static void voz_kernel(uint32_t n, int k, float g)
+{
+    voz_t *v = &vz[k];
+    uint32_t j;
+    float ph = v->ph, s1 = v->s1, s2 = v->s2, lp = v->lp, inc = 0.0f, idt = 1.0f, f = 0.0f, a0 = 0.0f, da = 0.0f,
+          b0 = 0.0f, db = 0.0f;
+    const uint8_t color = v->color;
+    for (j = 0; j < n; j++) {
+        float x, hp;
+        if (!(j & 31u)) {
+            uint32_t sb = j >> 5;
+            inc = vz_inc[k][sb], idt = vz_idt[k][sb], f = vz_f[k][sb];
+            a0 = vz_amp[k][sb], da = (vz_amp[k][sb + 1] - a0) * (1.0f / 32.0f);
+            b0 = vz_br[k][sb], db = (vz_br[k][sb + 1] - b0) * (1.0f / 32.0f);
+        }
+        if (color == VC_THEREMIN) {             /* seno y un poco de triángulo */
+            float tri = ph < 0.5f ? 4.0f * ph - 1.0f : 3.0f - 4.0f * ph;
+            x = 0.85f * sine(ph) + 0.15f * tri;
+        } else if (color == VC_LEAD) {          /* sierra, por un paso bajo que se abre con la envolvente */
+            x = 0.7f * vz_blep(ph, inc, idt);
+        } else {                                /* flauta: triángulo y un soplo de ruido al empezar */
+            float tri = ph < 0.5f ? 4.0f * ph - 1.0f : 3.0f - 4.0f * ph;
+            vz_nz = vz_nz * 1664525u + 1013904223u;
+            x = 0.8f * tri + b0 * 0.35f * (float)(int32_t)vz_nz * (1.0f / 2147483648.0f);
+        }
+        ph += inc;
+        if (ph >= 1.0f)
+            ph -= 1.0f;
+        s2 += f * s1;                           /* SVF: el paso bajo */
+        hp = x - s2 - 1.1f * s1;
+        s1 += f * hp;
+        lp = s2;
+        x = lp * a0 * g;
+        a0 += da;
+        b0 += db;
+        mixl[j] += x * v->pan_l;
+        mixr[j] += x * v->pan_r;
+        rsend[j] += x * 0.45f;
+        esend[j] += x * 0.55f;
+    }
+    v->ph = ph;
+    v->s1 = en_flush(s1);
+    v->s2 = en_flush(s2);
+    v->lp = lp;
+}
+
+static void render_voices(uint32_t n)
+{
+    uint32_t sb, nsb = (n + 31u) >> 5;
+    int k;
+    for (k = 0; k < VZ_N; k++) {
+        voz_t *v = &vz[k];
+        if (!v->sonando && v->env < 1e-4f) {
+            v->env = 0.0f;
+            continue;
+        }
+        for (sb = 0; sb <= nsb; sb++) {
+            float p, fr;
+            vz_amp[k][sb] = v->env * v->gain;
+            vz_br[k][sb] = v->breath;
+            if (sb == nsb)
+                break;
+            if (v->sonando) {
+                int c;
+                if (v->t >= 0 && v->env_tgt == 0.0f && v->t < v->len)
+                    v->env_tgt = 1.0f;          /* la nota entra (tras la humanización) */
+                for (c = 0; c < 2; c++)         /* mordente y apoyatura: los cambios de nota */
+                    if (v->ch_at[c] >= 0 && v->t >= v->ch_at[c]) {
+                        v->target = v->pitch = v->ch_pitch[c];
+                        v->gain = v->ch_gain[c];
+                        v->ch_at[c] = -1;
+                    }
+                if (v->tr_end > 0) {            /* el trino */
+                    if (v->t < v->tr_end)
+                        v->target = v->pitch = (v->t / v->tr_per) & 1 ? v->tr_p : v->tr_n;
+                    else
+                        v->target = v->pitch = v->tr_p, v->tr_end = 0;
+                }
+                if (v->t >= v->len) {           /* acaba */
+                    v->sonando = 0;
+                    v->env_tgt = 0.0f;
+                    vz_midi_off(v);
+                }
+                v->t += 32;
+            }
+            v->env += (v->env_tgt - v->env) * (v->env_tgt > v->env ? v->env_up : v->env_dn);
+            v->pitch += (v->target - v->pitch) * v->porta;
+            if (v->bend != 0.0f) {
+                v->bend += v->bend_step;
+                if ((v->bend_step > 0.0f && v->bend > 0.0f) || (v->bend_step < 0.0f && v->bend < 0.0f))
+                    v->bend = 0.0f;
+            }
+            v->breath *= 0.93f;                 /* el soplo: ~40 ms */
+            p = v->pitch + v->bend;
+            if (v->vib_on && v->len > 0) {      /* vibrato retrasado: desde el 40 %, más hondo en el último tercio */
+                float x = (float)v->t / (float)v->len, d;
+                d = x < 0.4f ? 0.0f : x < 0.667f ? (x - 0.4f) * (0.53f / 0.267f) : 0.53f + (x - 0.667f) * (0.47f / 0.333f);
+                v->vib_ph += 5.2f * 32.0f / EN_SR;
+                if (v->vib_ph >= 1.0f)
+                    v->vib_ph -= 1.0f;
+                p += fm_minf(d, 1.0f) * v->vib_max * sine(v->vib_ph);
+            }
+            vz_inc[k][sb] = mtof(p) * (1.0f / EN_SR);
+            vz_idt[k][sb] = 1.0f / vz_inc[k][sb];
+            fr = v->color == VC_LEAD ? 700.0f + 2600.0f * v->env : v->color == VC_FLAUTA ? 3200.0f : 4500.0f;
+            vz_f[k][sb] = 2.0f * fm_sin_pi(FM_PI * fm_minf(fr * (1.0f / EN_SR), 0.15f));
+        }
+        EN_FAR(voz_kernel)(n, k, k ? 0.3f : 0.48f);   /* la melodía, ~1 dB sobre el pad (medido en el simulador) */
+    }
+}

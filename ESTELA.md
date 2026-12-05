@@ -34,3 +34,9 @@ Compilar (la toolchain y el SDK de JieLi están en la copia de `compilacion/`, f
   CUE 25, ESP 10, ECO 15. `app/dsp/estela_ram.h`: EN_RAM/EN_FAR y copias always_inline de fastmath (exp2, tanh,
   flush). En RAM: `sp_kernel` (ruido), `out_kernel` (eco de cinta, Echoplex, placa y salida de AMB-1, sus funciones
   marcadas EN_INL). `render_bass` no calcula a nivel 0.
+- **0.1.3**: la melodía. `app/dsp/estela_voz.c`: voz 0 (esc_cancion.mel; color por canción: theremin, lead,
+  flauta; glide en saltos de 4ª, scoop, apoyatura, mordente, trino, vibrato retrasado, humanización; MIDI canal 5) y
+  voz 1 (imitación o contramelodía; canal 6), con `voz_kernel` en RAM y control cada 32 en tablas; azar propio.
+  `estela_espacio.c`: paneo que se mueve (láser y sonda cruzan, meteoritos y gorjeo por golpe, olas que cruzan,
+  viento ±0,85). Medidor con 4 partes (MEL). `notes_off` también en los canales 5 y 6. Carlos sobre la 0.1.2: "los
+  efectos se escuchan, me gustaría que los efectos jugaran con el estéreo".
