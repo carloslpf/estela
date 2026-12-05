@@ -74,6 +74,50 @@ static int pad_hs = 0, pad_hs_d = 700;          /* 0 sin retardo; +1 el pad a la
 static int ens_w;
 static float ens_lfo[2];
 
+/* ESTELA 0.2.26 (Carlos; ESTUDIO_cuerdas_phaser.md): el carácter de las cuerdas, uno por canción (de la semilla, sin
+ * tocar el azar): la velocidad del phaser (de una vuelta cada ~30 s a un remolino de ~2 s), su color (la
+ * realimentación, como el conmutador Color de aquel phaser de 4 etapas: de suave a hueco), su recorrido (grave,
+ * normal o alto), al compás (una vuelta cada 2, 4 u 8 compases) o libre, en estéreo (cada capa a un lado, con su
+ * phaser) o en el centro, cuerdas de cinta (un temblor lento e irregular de afinación) y cuánto ensemble. La mayoría,
+ * cerca de como sonaba; unas pocas, en los extremos. Y dentro de la canción el phaser cambia con la sección: más
+ * despacio en las estrofas, más rápido y con más color en el estribillo, casi quieto en el puente. */
+enum { CC_VEL_NORMAL, CC_VEL_LENTA, CC_VEL_RAPIDA, CC_VEL_REMOLINO };
+static struct {
+    uint32_t sem;
+    uint8_t vel, recorrido, compas, estereo, cinta, ens;   /* recorrido 0 normal, 1 grave, 2 alto; compas 0 libre, o 2/4/8 */
+    float rate, color, f_lo, oct, ens_k;
+} cc = {1u, 0, 0, 0, 0, 0, 2, 1.0f, 0.45f, 250.0f, 3.32f, 1.0f};
+static float cc_sec_v = 1.0f, cc_sec_c = 0.0f, cc_col = 0.45f, cc_wow[2], cc_wow_v;
+volatile uint8_t en_cc_vel, en_cc_rec, en_cc_compas, en_cc_estereo, en_cc_cinta, en_cc_ens;   /* para la pantalla */
+
+static void cc_elegir(uint32_t sem)
+{
+    static const float VEL[4] = {1.0f, 0.3f, 1.9f, 4.2f}, COL[3] = {0.25f, 0.45f, 0.68f}, ENS[4] = {0.0f, 0.6f, 1.0f, 1.35f};
+    uint32_t h = sem * 0x2C1B3C6Du + 0x297A2D39u, u;
+    h ^= h >> 16;
+    h *= 0x7FEB352Du;
+    h ^= h >> 15;
+    u = h % 100u;                               /* velocidad: 50 % la de siempre, 25 lenta, 17 rápida, 8 remolino */
+    cc.vel = (uint8_t)(u < 50u ? CC_VEL_NORMAL : u < 75u ? CC_VEL_LENTA : u < 92u ? CC_VEL_RAPIDA : CC_VEL_REMOLINO);
+    u = (h >> 7) % 100u;                        /* color: 25 suave, 50 medio, 25 hueco */
+    cc.color = COL[u < 25u ? 0 : u < 75u ? 1 : 2];
+    u = (h >> 12) % 100u;                       /* recorrido: 60 normal, 20 grave, 20 alto */
+    cc.recorrido = (uint8_t)(u < 60u ? 0 : u < 80u ? 1 : 2);
+    cc.f_lo = cc.recorrido == 1 ? 150.0f : cc.recorrido == 2 ? 600.0f : 250.0f;
+    cc.oct = cc.recorrido == 1 ? 3.0f : cc.recorrido == 2 ? 3.06f : 3.32f;
+    u = (h >> 17) % 100u;                       /* al compás: 30 % (una vuelta cada 2, 4 u 8 compases) */
+    cc.compas = (uint8_t)(u < 30u ? (u < 10u ? 2 : u < 20u ? 4 : 8) : 0);
+    cc.estereo = (uint8_t)((h >> 22) % 100u < 30u);
+    cc.cinta = (uint8_t)((h >> 25) % 100u < 22u);
+    u = (h >> 28) % 16u;                        /* ensemble: 1 de 16 seco, 3 poco, 9 como siempre, 3 ancho */
+    cc.ens = (uint8_t)(u < 1u ? 0 : u < 4u ? 1 : u < 13u ? 2 : 3);
+    cc.ens_k = ENS[cc.ens] * (cc.cinta ? 0.6f : 1.0f);   /* (la cinta, con menos coro) */
+    cc.rate = VEL[cc.vel];
+    cc.sem = sem;
+    en_cc_vel = cc.vel, en_cc_rec = cc.recorrido, en_cc_compas = cc.compas, en_cc_estereo = cc.estereo;
+    en_cc_cinta = cc.cinta, en_cc_ens = cc.ens;
+}
+
 static float env_k(float secs) { return 1.0f - fm_expf(-4.0f / (fm_maxf(secs, 0.05f) * EN_SR)); }
 static float str_att(void) { return 0.5f * fm_exp2f(swell * 0.04f); }    /* Swell 0..100: 0,5 .. 8 s */
 static float str_rel(void) { return 2.0f * fm_exp2f(swell * 0.0291f); }  /* 2 .. 15 s */
@@ -178,13 +222,17 @@ static void str_control(void)                   /* cada 32 muestras: afinación 
     lay_det[1] = (0.04f + 0.03f * motion * mod[1].v);
 }
 
-static void phaser_coef(int b)                  /* el LFO de cada capa: 0,11 y 0,07 Hz, de 250 Hz a 2,5 kHz */
-{
-    float f, t;
-    ph_lfo[b] += (b ? 0.07f : 0.11f) * 32.0f / EN_SR;
+static void phaser_coef(int b)                  /* el LFO de cada capa: 0,11 y 0,07 Hz, de 250 Hz a 2,5 kHz (0.2.26: */
+{                                               /* según el carácter de la canción y la sección) */
+    float f, t, r;
+    if (cc.compas && song && song->bpm)         /* al compás: una vuelta cada 2, 4 u 8 compases (la capa B, la mitad) */
+        r = (float)song->bpm / (240.0f * (float)cc.compas) * (b ? 0.5f : 1.0f);
+    else
+        r = (b ? 0.07f : 0.11f) * cc.rate;
+    ph_lfo[b] += r * cc_sec_v * 32.0f / EN_SR;
     if (ph_lfo[b] >= 1.0f)
         ph_lfo[b] -= 1.0f;
-    f = 250.0f * fm_exp2f(3.32f * (0.5f + 0.5f * sine(ph_lfo[b] + (b ? 0.5f : 0.0f))));
+    f = cc.f_lo * fm_exp2f(cc.oct * (0.5f + 0.5f * sine(ph_lfo[b] + (b ? 0.5f : 0.0f))));
     t = fm_tanf(FM_PI * f * (1.0f / EN_SR));
     ph_a[b] = (t - 1.0f) / (t + 1.0f);
 }
@@ -199,7 +247,7 @@ static float sb_pa[2][STR_SB], sb_ed[STR_SB][3];
 
 static inline __attribute__((always_inline)) float phaser(int b, float a, float x)
 {
-    float y = x + 0.45f * ph_fb[b];
+    float y = x + cc_col * ph_fb[b];          /* 0.2.26: el color (antes siempre 0,45) */
     int k;
     for (k = 0; k < 4; k++) {
         float o = a * y + ph_s[b][k];
@@ -228,6 +276,7 @@ EN_RAM static void str_kernel(uint32_t n, float g, int two)
     uint32_t j;
     int v, b;
     const int hs = pad_hs, hsd = pad_hs_d;
+    const float est = cc.estereo ? 0.3f * gB : 0.0f;   /* 0.2.26 (sin la capa B, el guardián: al centro) */
     for (j = 0; j < n; j++)
         strA[j] = strB[j] = 0.0f;
     for (v = 0; v < NSTR; v++) {
@@ -263,10 +312,9 @@ EN_RAM static void str_kernel(uint32_t n, float g, int two)
     for (j = 0; j < n; j++) {
         float m, md, t[3], l, r, pa0 = sb_pa[0][j >> 5], pa1 = sb_pa[1][j >> 5];
         const float *ed = sb_ed[j >> 5];
-        m = phaser(0, pa0, strA[j]);
-        if (two)
-            m += gB * phaser(1, pa1, strB[j]);
-        m *= 0.5f;                              /* ~ el nivel de AMB-1 con todas sus capas */
+        float qa = phaser(0, pa0, strA[j]), qb = two ? gB * phaser(1, pa1, strB[j]) : 0.0f, dif;
+        m = 0.5f * (qa + qb);                   /* ~ el nivel de AMB-1 con todas sus capas */
+        dif = est * (qa - qb);                  /* 0.2.26: en estéreo, cada capa hacia su lado */
         ens[ens_w] = m;
         md = hs ? ens[(ens_w - hsd) & (ENS_N - 1)] : m;   /* 0.2.17: el pad, retrasado */
         for (b = 0; b < 3; b++) {
@@ -284,7 +332,7 @@ EN_RAM static void str_kernel(uint32_t n, float g, int two)
             ens_w = 0;
         {                                       /* 0.2.9: con ancho, menos centro, más coro y cada lado resta el otro */
             const float c0 = 0.8f - 0.3f * ens_g - 0.15f * ens_w2, c1 = ens_g * (0.45f + 0.15f * ens_w2), c2 = 0.25f * ens_w2;
-            const float ml = hs < 0 ? md : m, mr = hs > 0 ? md : m;   /* 0.2.17: la copia al otro lado */
+            const float ml = (hs < 0 ? md : m) + dif, mr = (hs > 0 ? md : m) - dif;   /* 0.2.17: la copia al otro lado */
             l = ml * c0 + c1 * (t[0] + 0.6f * t[1]) - c2 * t[2];
             r = mr * c0 + c1 * (t[2] + 0.6f * t[1]) - c2 * t[0];
         }
@@ -306,6 +354,27 @@ static void render_strings(uint32_t n, float g)
         pad_hs = h % 10u < 4u ? ((h >> 8 & 1u) ? 1 : -1) : 0;
         pad_hs_d = (int)((0.012f + 0.008f * (float)(h >> 12 & 15u) * (1.0f / 15.0f)) * EN_SR);   /* 12-20 ms */
     }
+    if (song && song->semilla != cc.sem)        /* 0.2.26: el carácter de las cuerdas de esta canción */
+        cc_elegir(song->semilla);
+    {                                           /* 0.2.26: el phaser con la sección (se desliza en ~2 s) */
+        static const float SV[SEC_N] = {0.7f, 0.8f, 1.4f, 0.4f, 0.7f}, SC[SEC_N] = {0.0f, -0.08f, 0.12f, -0.05f, 0.0f};
+        const int sec = song && en_song_sec < SEC_N ? en_song_sec : SEC_ESTROFA;
+        const float k = fm_minf((float)n / (2.0f * EN_SR), 1.0f);
+        cc_sec_v += ((song ? SV[sec] : 1.0f) - cc_sec_v) * k;
+        cc_sec_c += ((song ? SC[sec] : 0.0f) - cc_sec_c) * k;
+        cc_col = fm_clampf(cc.color + cc_sec_c, 0.1f, 0.75f);
+    }
+    if (cc.cinta) {                             /* 0.2.26: la cinta: dos LFO lentos sin relación, ±8 cents */
+        cc_wow[0] += 0.53f * (float)n / EN_SR;
+        cc_wow[1] += 0.17f * (float)n / EN_SR;
+        if (cc_wow[0] >= 1.0f)
+            cc_wow[0] -= 1.0f;
+        if (cc_wow[1] >= 1.0f)
+            cc_wow[1] -= 1.0f;
+        cc_wow_v = 0.05f * sine(cc_wow[0]) + 0.035f * sine(cc_wow[1] + 0.3f);
+    } else {
+        cc_wow_v = 0.0f;
+    }
     const int two = gB > 1e-3f;
     const float rel_short = env_k(0.3f);
     int tails = 0;
@@ -319,8 +388,8 @@ static void render_strings(uint32_t n, float g)
             float f;
             s->note += (s->target - s->note) * 0.04f;          /* glide de un retardo: ~20 ms por paso */
             f = mtof(s->note) * (1.0f / EN_SR);
-            s->inc[0] = f * fm_exp2f(lay_det[0] * (1.0f / 12.0f));
-            s->inc[1] = f * fm_exp2f(lay_det[1] * (1.0f / 12.0f));
+            s->inc[0] = f * fm_exp2f((lay_det[0] + cc_wow_v) * (1.0f / 12.0f));   /* 0.2.26: + la cinta */
+            s->inc[1] = f * fm_exp2f((lay_det[1] + cc_wow_v) * (1.0f / 12.0f));
             sb_inc[v][sb][0] = s->inc[0];
             sb_inc[v][sb][1] = s->inc[1];
             sb_idt[v][sb][0] = 1.0f / s->inc[0];   /* 0.1.2: el PolyBLEP sin dividir en cada muestra */
@@ -328,7 +397,7 @@ static void render_strings(uint32_t n, float g)
         }
     }
     gB += ((en_shed >= 2u ? 0.0f : 1.0f) - gB) * fm_minf((float)n / (0.5f * EN_SR), 1.0f);
-    ens_g += ((en_shed >= 3u ? 0.0f : ens_amt) - ens_g) * fm_minf((float)n / (0.5f * EN_SR), 1.0f);
+    ens_g += ((en_shed >= 3u ? 0.0f : ens_amt * cc.ens_k) - ens_g) * fm_minf((float)n / (0.5f * EN_SR), 1.0f);   /* 0.2.26: x el carácter */
     ens_w2 += ((en_shed >= 3u ? 0.0f : ens_ancho) - ens_w2) * fm_minf((float)n / (0.5f * EN_SR), 1.0f);
     for (sb = 0; sb < nsb; sb++) {              /* los phasers y el ensemble, cada 32 */
         for (b = 0; b < 2; b++) {

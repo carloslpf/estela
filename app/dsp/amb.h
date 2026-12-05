@@ -112,6 +112,7 @@ struct esc_cancion_s;
 void en_song(const struct esc_cancion_s *c);
 extern volatile uint8_t en_song_done;           /* 1: acabó; el hilo principal entrega la siguiente */
 extern volatile uint8_t en_song_sec;            /* sección que suena (SEC_*) */
+extern volatile uint8_t en_cc_vel, en_cc_rec, en_cc_compas, en_cc_estereo, en_cc_cinta, en_cc_ens;   /* ESTELA 0.2.26: el carácter de las cuerdas */
 extern volatile int16_t en_song_pos, en_song_len;   /* semicorcheas */
 /* el guardián de CPU (como SAMSARA): el hilo principal da la carga cada cuadro; un bloque pasado de tiempo avisa
  * solo; el motor quita pasos (1 colas cortas, 2 sin segunda capa, 3 tres notas y sin ensemble) */

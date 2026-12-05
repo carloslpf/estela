@@ -1023,7 +1023,7 @@ static void draw_header(void)
     } else {                                     /* ESTELA 0.2.2: VIAJE en su cápsula, la tonalidad; a la derecha la
                                                   * semilla, lo no guardado y la batería (el tempo va en la carta) */
         int32_t x = 232, w;
-        char ton[24];
+        char ton[40];
         if (batt() >= 0) {
             x -= BATT_W;
             draw_batt(x, batt());
@@ -1078,11 +1078,26 @@ static void draw_header(void)
             cv_text(11, 6, &FONT_B, tg, K_BG);
             w += 12;
         }
-        if (ui.view == V_PAD) {
-            const char *a = est_buf[est_cur].estilo == EST_PULSO ? "Pulso" : "Etereo";
-            int q = 0;
+        if (ui.view == V_PAD) {                 /* 0.2.26: el estilo y el rasgo principal de las cuerdas (no cabe más) */
+            const char *a = est_buf[est_cur].estilo == EST_PULSO ? "Pulso" : "Etereo", *r[6];
+            int q = 0, nr = 0, i;
+            if (en_cc_vel == 3) r[nr++] = "remolino";
+            else if (en_cc_vel == 2) r[nr++] = "rapida";
+            else if (en_cc_vel == 1) r[nr++] = "lenta";
+            if (en_cc_cinta) r[nr++] = "cinta";
+            if (en_cc_estereo) r[nr++] = "estereo";
+            if (en_cc_compas) r[nr++] = "al compas";
+            if (en_cc_ens == 0) r[nr++] = "seca";
             while (a[q])
                 ton[q] = a[q], q++;
+            for (i = 0; i < nr && i < 1; i++) {
+                const char *b = r[i];
+                ton[q++] = i ? ' ' : ',';
+                if (!i)
+                    ton[q++] = ' ';
+                while (*b)
+                    ton[q++] = *b++;
+            }
             ton[q] = 0;
         } else if (ui.view == V_BELLS) {
             const char *a = ARP_CORTO[arp_patron(&est_buf[est_cur])->estilo % ARP_N];

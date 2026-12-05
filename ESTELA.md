@@ -169,3 +169,6 @@ Compilar (la toolchain y el SDK de JieLi están en la copia de `compilacion/`, f
 - **0.2.25**: `estela_cancion.c` tras "nada después del final": la última nota de la melodía a ~4 s (mín. 1 compás) y
   `total` = fin de la melodía (redondeado a compás) + ~6 s en compases (mín. 1; el último bloque, al menos 1 compás);
   `compases` del último bloque al día. Sin azar. Copiado a melodia/src.
+- **0.2.26**: `estela_cuerdas.c` `cc` + `cc_elegir(semilla)` (hash propio), `phaser_coef` con `cc.rate/f_lo/oct/compas` y
+  `cc_sec_v`; realimentación `cc_col` (antes 0,45) con `cc_sec_c` por sección; `str_kernel` estéreo (`dif`, x gB);
+  wow de cinta en `inc`; `ens_amt * cc.ens_k`. `en_cc_*` para la cabecera de Mezcla (`ui.c`, ton[40]).

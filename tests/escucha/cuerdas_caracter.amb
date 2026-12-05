@@ -1,0 +1,43 @@
+# ESTELA 0.2.26: el caracter de las cuerdas, solo el pad (los demas niveles a 0), 25 s de las canciones 1 (lenta al
+# compas de 2, hueco, grave), 2 (cinta, suave, alto), 8 (lenta, estereo) y 10 (rapida al compas de 4, estereo, alto)
+wait 300
+par 1 0
+par 2 0
+par 3 0
+par 7 0
+par 28 0
+par 29 0
+par 30 0
+par 31 0
+wait 4000
+wav c1.wav
+wait 25000
+wavstop
+tap EDIT
+wait 6000
+wav c2.wav
+wait 25000
+wavstop
+tap EDIT
+wait 3000
+tap EDIT
+wait 3000
+tap EDIT
+wait 3000
+tap EDIT
+wait 3000
+tap EDIT
+wait 3000
+tap EDIT
+wait 3000
+wait 3000
+wav c8.wav
+wait 25000
+wavstop
+tap EDIT
+wait 3000
+tap EDIT
+wait 6000
+wav c10.wav
+wait 25000
+wavstop
