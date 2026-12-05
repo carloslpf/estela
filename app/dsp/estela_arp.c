@@ -251,6 +251,6 @@ static void render_arps(uint32_t n)
                 break;
             }
         }
-        EN_FAR(arp_kernel)(n, k, k ? 0.22f : 0.14f);   /* bajo la melodía (medido en el simulador) */
+        EN_FAR(arp_kernel)(n, k, k ? 0.22f : 0.18f);   /* bajo la melodía; 0.2.1.1: +2 dB, se perdía con ella */
     }
 }

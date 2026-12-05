@@ -57,3 +57,6 @@ Compilar (la toolchain y el SDK de JieLi están en la copia de `compilacion/`, f
   Etéreo; tras Pulso, Etéreo). Trozos cortos (el render se parte en los pulsos de reloj): voz, arpegio y percusión
   avanzan su control solo `len` muestras en el último trozo (antes 32). `notes_off` también en los canales 7 y 8.
   La escucha: EDIT a las 2:00 y tres minutos de la canción 2 (Pulso).
+- **0.2.1.1**: medida de Carlos con la 0.2.1: CPU 37 (CUE 11, ESP 5, MEL 5, ECO 14). El arpegio se perdía bajo la
+  melodía: en `esc_nota_arreglo` la velocidad baja −6 con melodía (antes −14; también en `melodia/src`), y la
+  ganancia del arpegio pasa de 0,14 a 0,18.
