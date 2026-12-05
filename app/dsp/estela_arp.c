@@ -213,17 +213,21 @@ static void render_arps(uint32_t n)
             continue;
         }
         for (sb = 0; sb <= nsb; sb++) {
-            float fc, pn;
+            float fc, pn, e_ant, p_ant, f_ant;
+            /* 0.2.1: el último trozo puede ser corto (el render se parte en los pulsos de reloj); ahí todo avanza solo
+             * lo que dura: antes, un trozo de 2 muestras subía de golpe un tercio del ataque (un chasquido) */
+            const int32_t len = (sb + 1u == nsb && (n & 31u)) ? (int32_t)(n & 31u) : 32;
             ar_amp[k][sb] = a->env * a->gain;
             if (sb == nsb)
                 break;
+            e_ant = a->env, p_ant = a->pitch, f_ant = a->fenv;
             if (a->sonando) {
                 if (a->t >= a->gate) {          /* se suelta */
                     a->sonando = 0;
                     a->env_tgt = 0.0f;
                     ar_off(a);
                 }
-                a->t += 32;
+                a->t += len;
             }
             a->env += (a->env_tgt - a->env) * (a->env_tgt > a->env ? up : dn);
             a->pitch += (a->target - a->pitch) * a->porta;
@@ -232,12 +236,20 @@ static void render_arps(uint32_t n)
             ar_idt[k][sb] = 1.0f / ar_inc[k][sb];
             fc = a->base * fm_exp2f(a->depth * a->fenv + 0.3f * motion * mod[2].v);
             ar_f[k][sb] = 2.0f * fm_sin_pi(FM_PI * fm_minf(fc * (1.0f / EN_SR), 0.12f));
-            a->pan_ph += 0.05f * 32.0f / EN_SR; /* el arpegio pasea por el estéreo (~20 s la vuelta) */
+            a->pan_ph += 0.05f * (float)len / EN_SR;   /* el arpegio pasea por el estéreo (~20 s la vuelta) */
             if (a->pan_ph >= 1.0f)
                 a->pan_ph -= 1.0f;
             pn = a->pan_w * sine(a->pan_ph);
             ar_pl[k][sb] = fm_cosf((pn + 1.0f) * (FM_PI / 4.0f));
             ar_pr[k][sb] = fm_sinf((pn + 1.0f) * (FM_PI / 4.0f));
+            if (len < 32) {                     /* el bucle llega a su parte de la rampa, y ahí se queda */
+                const float fr = (float)len * (1.0f / 32.0f);
+                ar_amp[k][nsb] = a->env * a->gain;
+                a->env = e_ant + (a->env - e_ant) * fr;
+                a->pitch = p_ant + (a->pitch - p_ant) * fr;
+                a->fenv = f_ant + (a->fenv - f_ant) * fr;
+                break;
+            }
         }
         EN_FAR(arp_kernel)(n, k, k ? 0.22f : 0.14f);   /* bajo la melodía (medido en el simulador) */
     }

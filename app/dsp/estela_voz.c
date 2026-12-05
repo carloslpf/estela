@@ -320,11 +320,15 @@ static void render_voices(uint32_t n)
             continue;
         }
         for (sb = 0; sb <= nsb; sb++) {
-            float p, fr;
+            float p, fr, e_ant, b_ant, p_ant;
+            /* 0.2.1: el último trozo puede ser corto (el render se parte en los pulsos de reloj); ahí todo avanza solo
+             * lo que dura (antes avanzaba un trozo entero: ataques a saltos en trozos de pocas muestras) */
+            const int32_t len = (sb + 1u == nsb && (n & 31u)) ? (int32_t)(n & 31u) : 32;
             vz_amp[k][sb] = v->env * v->gain;
             vz_br[k][sb] = v->breath;
             if (sb == nsb)
                 break;
+            e_ant = v->env, b_ant = v->breath, p_ant = v->pitch;
             if (v->sonando) {
                 int c;
                 if (v->t >= 0 && v->env_tgt == 0.0f && v->t < v->len)
@@ -346,7 +350,7 @@ static void render_voices(uint32_t n)
                     v->env_tgt = 0.0f;
                     vz_midi_off(v);
                 }
-                v->t += 32;
+                v->t += len;
             }
             v->env += (v->env_tgt - v->env) * (v->env_tgt > v->env ? v->env_up : v->env_dn);
             v->pitch += (v->target - v->pitch) * v->porta;
@@ -360,7 +364,7 @@ static void render_voices(uint32_t n)
             if (v->vib_on && v->len > 0) {      /* vibrato retrasado: desde el 40 %, más hondo en el último tercio */
                 float x = (float)v->t / (float)v->len, d;
                 d = x < 0.4f ? 0.0f : x < 0.667f ? (x - 0.4f) * (0.53f / 0.267f) : 0.53f + (x - 0.667f) * (0.47f / 0.333f);
-                v->vib_ph += 5.2f * 32.0f / EN_SR;
+                v->vib_ph += 5.2f * (float)len / EN_SR;
                 if (v->vib_ph >= 1.0f)
                     v->vib_ph -= 1.0f;
                 p += fm_minf(d, 1.0f) * v->vib_max * sine(v->vib_ph);
@@ -369,6 +373,16 @@ static void render_voices(uint32_t n)
             vz_idt[k][sb] = 1.0f / vz_inc[k][sb];
             fr = v->color == VC_LEAD ? 700.0f + 2600.0f * v->env : v->color == VC_FLAUTA ? 3200.0f : 4500.0f;
             vz_f[k][sb] = 2.0f * fm_sin_pi(FM_PI * fm_minf(fr * (1.0f / EN_SR), 0.15f));
+            if (len < 32) {                     /* el bucle llega a su parte de la rampa, y ahí se queda */
+                const float f = (float)len * (1.0f / 32.0f);
+                vz_amp[k][nsb] = v->env * v->gain;
+                vz_br[k][nsb] = v->breath;
+                v->env = e_ant + (v->env - e_ant) * f;
+                v->breath = b_ant + (v->breath - b_ant) * f;
+                if (v->pitch != v->target)      /* (un trino o un mordente saltan: eso no se suaviza) */
+                    v->pitch = p_ant + (v->pitch - p_ant) * f;
+                break;
+            }
         }
         EN_FAR(voz_kernel)(n, k, k ? 0.3f : 0.48f);   /* la melodía, ~1 dB sobre el pad (medido en el simulador) */
     }

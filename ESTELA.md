@@ -51,3 +51,9 @@ Compilar (la toolchain y el SDK de JieLi están en la copia de `compilacion/`, f
   canción); arpegio y secuencia grave (esc_nota_arreglo; sierra + SVF resonante con envolvente de filtro, acento,
   slide; estilos ácido, puerta, rodante, eco; `arp_kernel` en RAM; MIDI 7 y 8). El pad sigue CAPA_PAD
   (`song_pad`). `tests/scenarios/first.amb`: el nivel del pad se mira a los 36 s.
+- **0.2.1**: medida de Carlos con la 0.2.0: CPU 39 (CUE 14, ESP 5, MEL 4, ECO 14). `app/dsp/estela_perc.c`: los
+  golpes de `esc_golpes` (bombo, claves, maracas, conga, güiro; una voz por instrumento; `pc_tono` y `pc_ruido` en
+  RAM; MIDI canal 10; su propio xorshift). `estela_glue.c`: Etéreo o Pulso (flujo 8 de la semilla, P 0,6 tras
+  Etéreo; tras Pulso, Etéreo). Trozos cortos (el render se parte en los pulsos de reloj): voz, arpegio y percusión
+  avanzan su control solo `len` muestras en el último trozo (antes 32). `notes_off` también en los canales 7 y 8.
+  La escucha: EDIT a las 2:00 y tres minutos de la canción 2 (Pulso).

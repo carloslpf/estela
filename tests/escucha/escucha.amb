@@ -1,14 +1,15 @@
 # ESTELA: unos minutos para escuchar antes de flashear (simulador de fm1-base). Desde el encendido, sin tocar nada
-# salvo EDIT a los 3:30 (pasa a la canción siguiente). El simulador es determinista: mismo guion, mismo WAV.
+# salvo EDIT (pasa a la canción siguiente). El simulador es determinista: mismo guion, mismo WAV.
 # 0.1.0: AMB-1 tal cual. 0.1.1: pieza "Nebulosa", canción 4806B9BC (Mi dórico, Etéreo) y luego la siguiente.
+# 0.2.1: la siguiente ya es Pulso (con percusión): EDIT a los 2:00 y tres minutos de ella.
 wav escucha.wav
 wait 200
 expect playing 1
 shot inicio.png
-wait 210000
+wait 120000
 shot cancion1.png
 tap EDIT
-wait 90000
+wait 180000
 shot cancion2.png
 wavstop
 expect peak_db_max -0.5

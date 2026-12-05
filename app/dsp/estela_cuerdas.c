@@ -391,6 +391,7 @@ static void song_load(void)
     sp_song_load();
     vz_song_load();
     ar_song_load();
+    pc_song_load();
 }
 
 static void song_tick(void)                     /* cada semicorchea */
@@ -425,6 +426,7 @@ static void song_tick(void)                     /* cada semicorchea */
     sp_song_tick(song_t);                       /* 0.1.2: los efectos de la canción */
     vz_song_tick(song_t);                       /* 0.1.3: la melodía */
     ar_song_tick(song_t);                       /* 0.2.0: arpegio y secuencia grave */
+    pc_song_tick(song_t);                       /* 0.2.1: la percusión */
     song_t++;
     en_song_pos = (int16_t)song_t;
 }

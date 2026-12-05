@@ -6,7 +6,10 @@
  * Dos canciones en memoria: la que suena y la siguiente, ya generada. Generar lleva tiempo (en el PC, de 1 a 25 ms;
  * en el FM-1 [no verificado], quizá diez o veinte veces más): se hace aquí, nunca en el audio, y la canción que
  * suena no se toca hasta que el render ha cogido la nueva. La semilla de la primera es fija en 0.1.1 (la de la
- * canción 1 de las de prueba v5, para poder compararlas); cada siguiente sale de la anterior (flujo 7). Etéreo. */
+ * canción 1 de las de prueba v5, para poder compararlas); cada siguiente sale de la anterior (flujo 7).
+ *
+ * 0.2.1: Etéreo o Pulso (§8.1): la primera es Etéreo; tras una Etéreo, la siguiente es Pulso con P 0,6 (flujo 8 de
+ * su semilla); tras una Pulso, siempre Etéreo (nunca dos Pulso seguidas). */
 #include "estela_cancion.h"
 
 #define EST_SEMILLA0 0x4806B9BCu
@@ -14,6 +17,7 @@ static esc_cancion est_buf[2];
 static int est_cur;                             /* el búfer que suena */
 static uint8_t est_lista, est_esperando;        /* la siguiente está generada; el render aún no cogió la última */
 static uint32_t est_semilla, est_semilla_sig;   /* la que suena y la siguiente */
+static uint8_t est_estilo, est_estilo_sig;      /* EST_ETEREO o EST_PULSO */
 
 static uint32_t est_siguiente(uint32_t s)
 {
@@ -22,10 +26,20 @@ static uint32_t est_siguiente(uint32_t s)
     return est_rnd(&r);
 }
 
+static uint8_t est_estilo_de(uint32_t s, uint8_t anterior)
+{
+    est_rng r;
+    if (anterior == EST_PULSO)
+        return EST_ETEREO;
+    est_rng_init(&r, s, 8u);
+    return est_frand(&r) < 0.6f ? EST_PULSO : EST_ETEREO;
+}
+
 static void est_preparar(void)                  /* la siguiente, en el otro búfer */
 {
     est_semilla_sig = est_siguiente(est_semilla);
-    esc_generar(est_semilla_sig, EST_ETEREO, EST_INV_A, &est_buf[est_cur ^ 1]);
+    est_estilo_sig = est_estilo_de(est_semilla_sig, est_estilo);
+    esc_generar(est_semilla_sig, est_estilo_sig, EST_INV_A, &est_buf[est_cur ^ 1]);
     est_lista = 1;
 }
 
@@ -49,6 +63,7 @@ static void estela_init(void)                   /* tras cargar el proyecto */
     en_set_clock(plat_ticks24);                 /* 0.1.2: el medidor por partes (Setup) */
     est_cur = 0;
     est_semilla = EST_SEMILLA0;
+    est_estilo = EST_ETEREO;
     esc_generar(est_semilla, EST_ETEREO, EST_INV_A, &est_buf[0]);
     en_song(&est_buf[0]);
     est_escala();
@@ -77,6 +92,7 @@ static void estela_frame(void)                  /* cada cuadro del hilo principa
     if (en_song_done && est_lista) {
         est_cur ^= 1;
         est_semilla = est_semilla_sig;
+        est_estilo = est_estilo_sig;
         est_lista = 0;
         est_esperando = 1;
         en_song(&est_buf[est_cur]);

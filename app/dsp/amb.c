@@ -345,6 +345,9 @@ static void ar_song_load(void);
 static void ar_stop(void);
 static void ar_quiet(void);
 static void bajo_acorde(const esc_evento_acorde *e);
+static void pc_song_tick(int t);                /* ESTELA 0.2.1: la percusión (estela_perc.c) */
+static void pc_song_load(void);
+static void pc_quiet(void);
 static void str_chord(const int *pcs, int nt, int glide);
 
 static uint32_t rnd(void)                       /* Marsaglia's xorshift (Xorshift RNGs, 2003): shifts 13, 17, 5 */
@@ -1299,7 +1302,7 @@ static void regrow(void)                        /* a new piece: fresh loops, hom
 static void notes_off(void)
 {
     int i;
-    for (i = 0; i < 6; i++)                     /* ESTELA: 5 y 6, la melodía */
+    for (i = 0; i < 8; i++)                     /* ESTELA: 5 y 6 la melodía, 7 y 8 arpegio y secuencia */
         en_midi_out(0xB0 | (uint32_t)i, 123, 0);
     en_midi_out(0xB9, 123, 0);
 }
@@ -1318,6 +1321,7 @@ static void quiet(void)
     sp_quiet();
     vz_quiet();
     ar_quiet();
+    pc_quiet();
     notes_off();
 }
 
@@ -1493,6 +1497,7 @@ static float plp[4];
 #include "estela_espacio.c"                     /* ESTELA 0.1.2: bruma, viento, olas, barridos y cósmicos */
 #include "estela_voz.c"                         /* ESTELA 0.1.3: la melodía */
 #include "estela_arp.c"                         /* ESTELA 0.2.0: bajo, arpegio y secuencia grave */
+#include "estela_perc.c"                        /* ESTELA 0.2.1: la percusión */
 
 static void pad_bus(uint32_t n)
 {
@@ -1787,6 +1792,7 @@ static void render_chunk(int32_t *out, uint32_t n, float gain)
     t4 = prof_clock ? prof_clock() : 0u;
     render_voices(n);                           /* ESTELA 0.1.3 */
     render_arps(n);                             /* ESTELA 0.2.0 */
+    render_perc(n);                             /* ESTELA 0.2.1 */
     t2 = prof_clock ? prof_clock() : 0u;
     EN_FAR(out_kernel)(out, n, gain, rg, eg);    /* ESTELA 0.1.2: el eco, la placa y la salida, desde la RAM */
     if (prof_clock) {
