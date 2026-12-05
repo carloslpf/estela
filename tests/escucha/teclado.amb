@@ -1,5 +1,5 @@
-# ESTELA 0.2.21: tocar encima. Cancion 1 (Re dorico), 40 s con una frase lenta en el teclado; luego 15 s
-# la voz del teclado sola (los demas niveles a 0), con una tecla negra fuera de la escala (Fa# toca Fa)
+# ESTELA 0.2.21: tocar encima. Cancion 1 (Mi dorico), 40 s con una frase lenta en el teclado; luego 15 s
+# la voz del teclado sola (los demas niveles a 0)
 wait 4000
 wav teclado.wav
 wait 6000
