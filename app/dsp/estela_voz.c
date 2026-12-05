@@ -386,7 +386,7 @@ static void render_voices(uint32_t n)
                 break;
             }
         }
-        EN_FAR(voz_kernel)(n, k, k ? 0.3f : 0.48f);
+        EN_FAR(voz_kernel)(n, k, (k ? 0.3f : 0.48f) * mel_lv);   /* 0.2.14: Melodía (Mezcla), las dos voces */
         if (!k)
             en_mel_pitch = v->pitch + v->bend, en_mel_env = v->env;   /* la melodía, ~1 dB sobre el pad (medido en el simulador) */
     }

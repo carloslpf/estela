@@ -15,9 +15,9 @@
 #include "fastmath.h"
 
 /* the pages, one a layer (a button each); SELECT steps through them in this order */
-enum { V_GARDEN, V_PAD, V_BELLS, V_BASS, V_PULSE, V_SPACE, V_SETUP, V_REG, NVIEWS };   /* 0.2.8: el Registro */
-static const char *const VIEW_NAME[NVIEWS] = {"Viaje", "Capas", "Arpegio", "Bajo", "Ritmo", "Atmosfera", "Setup", "Registro"};   /* ESTELA */
-static const uint8_t VIEW_BTN[NVIEWS] = {B_HOME, B_ENV, B_ARP, B_LFO, B_SEQ, B_FX, B_GLO, NB};   /* Registro: PRESETS */
+enum { V_GARDEN, V_PAD, V_BELLS, V_BASS, V_PULSE, V_SPACE, V_SETUP, V_MIX, V_REG, NVIEWS };   /* 0.2.8: el Registro; 0.2.14: la Mezcla */
+static const char *const VIEW_NAME[NVIEWS] = {"Viaje", "Capas", "Arpegio", "Bajo", "Ritmo", "Atmosfera", "Setup", "Mezcla", "Registro"};   /* ESTELA */
+static const uint8_t VIEW_BTN[NVIEWS] = {B_HOME, B_ENV, B_ARP, B_LFO, B_SEQ, B_FX, B_GLO, NB, NB};   /* Mezcla: con SELECT; Registro: PRESETS */
 /* the four knobs of each page: a parameter, or one of these; and what the knob is called there */
 enum { K_LEDS = 100, K_CPU, K_NONE };
 static const uint8_t VIEW_KNOB[NVIEWS][4] = {
@@ -28,6 +28,7 @@ static const uint8_t VIEW_KNOB[NVIEWS][4] = {
     {P_PULSE, P_HITS, P_HATS, K_NONE},          /* SEQ: la secuencia grave y la percusión */
     {P_ECHO, P_ETIME, P_REVERB, P_SIZE},
     {P_ROOT, P_TUNE, P_MIDI, K_LEDS},
+    {P_MEL, P_ARPM, P_ARPG, P_ARPA},            /* 0.2.14: la Mezcla: melodía y cada arpegio (ARP Nivel, los tres) */
     {K_NONE, K_NONE, K_NONE, K_NONE},           /* 0.2.8: el Registro no tiene mandos */
 };
 static const char *const KNOB_LABEL[NVIEWS][4] = {
@@ -38,6 +39,7 @@ static const char *const KNOB_LABEL[NVIEWS][4] = {
     {"Secuencia", "Percusion", "Tono", ""},
     {"Echo", "Echo time", "Reverb", "Size"},
     {"Root", "Tune", "MIDI out", "Lights"},
+    {"Melodia", "Arp medio", "Arp grave", "Arp alto"},
     {"", "", "", ""},
 };
 
@@ -858,7 +860,7 @@ static void draw_header(void)
         }
         {                                         /* 0.2.3: el nombre de la página y su detalle */
             const char *tg = ui.view == V_PAD ? "CAPAS" : ui.view == V_BELLS ? "ARPEGIO" : ui.view == V_SPACE ? "ATMOSFERA" :
-                             ui.view == V_REG ? "REGISTRO" : "VIAJE";
+                             ui.view == V_REG ? "REGISTRO" : ui.view == V_MIX ? "MEZCLA" : "VIAJE";
             w = text_w(&FONT_B, tg) + 14;
             cv_round(4, 4, w, 20, 6, en_playing ? K_ACC : K_DIM);
             cv_text(11, 6, &FONT_B, tg, K_BG);

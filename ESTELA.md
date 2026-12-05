@@ -122,3 +122,7 @@ Compilar (la toolchain y el SDK de JieLi están en la copia de `compilacion/`, f
   paso larga), arpegio, contra y alto tocan la nota de la melodía en su registro; la secuencia sigue callando.
 - **0.2.13.3**: `ALT` {0,1,2,3} (antes sin la 3ª). `nota_de_escala` sustituye a `nota_de_melodia`: la nota de la
   escala local más cercana que no choque ni doble la melodía.
+- **0.2.14**: la Mezcla. `amb.h` P_MEL, P_ARPM, P_ARPG, P_ARPA (28-31; def 70, también en las 8 recetas); `amb.c`
+  `mel_lv`, `arpm_lv`, `arpg_lv`, `arpa_lv` (lv70); `estela_voz.c` y `estela_arp.c` los multiplican. `ui.c` V_MIX
+  antes de V_REG (sin botón). `app.h` PROJ_FORMAT 5; `project.c` `from_v4` (con el Registro). `host.c` `storev4`;
+  `tests/scenarios/migrate4.amb`; `registro.amb` espera view 8. `tests/escucha/mezcla.amb`.

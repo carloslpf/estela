@@ -114,17 +114,62 @@ static void from_v3(const project_v3_t *o)
         proj.par[p] = p < V3_NPARAMS ? o->par[p] : r.par[p];
 }
 
+/* ESTELA 0.2.14: formato 4 (hasta la 0.2.13.3): 28 mandos por pieza, sin los de la Mezcla. Se conserva todo (también
+ * el Registro); los mandos nuevos, de la receta de cada pieza */
+#define V4_NPARAMS (P_HATS + 1)
+typedef struct {
+    int16_t par[V4_NPARAMS];
+    uint16_t pool;
+} slot_v4_t;
+typedef struct {
+    uint32_t magic, format;
+    int16_t par[V4_NPARAMS];
+    uint16_t pool;
+    uint8_t leds, piece, rsv0[2];
+    slot_v4_t slot[NPIECES];
+    uint8_t rsv[16];
+    uint8_t nfav, rsv1[3];
+    fav_t fav[NFAV];
+} project_v4_t;
+
+static void from_v4(const project_v4_t *o)
+{
+    slot_t r;
+    int i, p;
+    memset(&proj, 0, sizeof proj);
+    proj.magic = PROJ_MAGIC;
+    proj.format = PROJ_FORMAT;
+    proj.pool = o->pool;
+    proj.leds = o->leds;
+    proj.piece = o->piece < NPIECES ? o->piece : 0;
+    for (i = 0; i < NPIECES; i++) {
+        recipe(i, &r);
+        for (p = 0; p < P_NPARAMS; p++)
+            proj.slot[i].par[p] = p < V4_NPARAMS ? o->slot[i].par[p] : r.par[p];
+        proj.slot[i].pool = o->slot[i].pool;
+    }
+    recipe(proj.piece, &r);
+    for (p = 0; p < P_NPARAMS; p++)
+        proj.par[p] = p < V4_NPARAMS ? o->par[p] : r.par[p];
+    proj.nfav = o->nfav <= NFAV ? o->nfav : 0;
+    for (i = 0; i < NFAV; i++)
+        proj.fav[i] = o->fav[i];
+}
+
 int project_load(void)
 {
     static union {
         project_t now;
         project_v3_t v3;
+        project_v4_t v4;
     } buf;
     int n;
     memset(&buf, 0, sizeof buf);
     n = plat_store_load(OBJ_PROJ, &buf, sizeof buf);
     if (n >= 8 && buf.now.magic == PROJ_MAGIC && buf.now.format == 3u)
         from_v3(&buf.v3);
+    else if (n >= 8 && buf.now.magic == PROJ_MAGIC && buf.now.format == 4u)
+        from_v4(&buf.v4);                       /* ESTELA 0.2.14 */
     else
         proj = buf.now;
     if (n >= 8 && project_valid())

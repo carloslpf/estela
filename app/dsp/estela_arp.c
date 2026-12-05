@@ -328,6 +328,6 @@ static void render_arps(uint32_t n)
                 break;
             }
         }
-        EN_FAR(arp_kernel)(n, k, (k == 1 ? 0.22f * seq_lv : k == 2 ? 0.30f * ARP_BAJA * arp_lv : k == 3 ? 0.34f * ARP_BAJA * arp_lv : 0.24f * ARP_BAJA * arp_lv) * dens_g);   /* 0.2.6: niveles de ARP y SEQ */   /* bajo la melodía; 0.2.1.1 y 0.2.2.1: más alto, se perdía con ella */
+        EN_FAR(arp_kernel)(n, k, (k == 1 ? 0.22f * seq_lv : k == 2 ? 0.30f * ARP_BAJA * arp_lv * arpg_lv : k == 3 ? 0.34f * ARP_BAJA * arp_lv * arpa_lv : 0.24f * ARP_BAJA * arp_lv * arpm_lv) * dens_g);   /* 0.2.14: y la Mezcla */   /* 0.2.6: niveles de ARP y SEQ */   /* bajo la melodía; 0.2.1.1 y 0.2.2.1: más alto, se perdía con ella */
     }
 }

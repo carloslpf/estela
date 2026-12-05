@@ -14,7 +14,7 @@ wait 200
 expect nfav 1
 turn PRESET 1
 wait 100
-expect view 7
+expect view 8
 shot registro1.png
 turn PRESET -1
 tap SEL

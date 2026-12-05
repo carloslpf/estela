@@ -35,12 +35,13 @@ static const en_param_t PARAMS[P_NPARAMS] = {
     {"Mode", 0, EN_NMODES - 1, 1}, {"Bell oct", -2, 2, 0}, {"Pad tone", 0, 2, 2},   /* ESTELA: 2 cuerdas */
     {"Bass oct", -1, 1, 0},   {"Glide", 0, 100, 20},    {"Fifth", 0, 100, 35},
     {"Swing", 0, 100, 0},     {"Hats", 0, 100, 50},
+    {"Melody", 0, 100, 70},   {"Arp mid", 0, 100, 70},  {"Arp low", 0, 100, 70},  {"Arp high", 0, 100, 70},   /* ESTELA 0.2.14 */
 };
 const en_param_t *en_param_info(int i) { return (i >= 0 && i < P_NPARAMS) ? &PARAMS[i] : &PARAMS[0]; }
 
 /* the pieces: eight recipes for the whole garden (the FM-1's PRESETS, the web app's cards). Tune and
  * MIDI out are taken from here by neither: they belong to the player, not the piece */
-/*                     Pad Bel Bas Pul  Den Evo Dri Hit  Ech ET Rev Siz  Bri Swe Ton Mot  Tun MI Tem Rt Md Oc  PT  BO Gli Fif  Swi Hat
+/*                     Pad Bel Bas Pul  Den Evo Dri Hit  Ech ET Rev Siz  Bri Swe Ton Mot  Tun MI Tem Rt Md Oc  PT  BO Gli Fif  Swi Hat  Mel AM AG AA
  * (PT: the pad's colour, 0 Rhodes, 1 Voices; BO: the bass's octave) */
 static const struct {
     const char *name;
@@ -48,14 +49,14 @@ static const struct {
 } PIECES[EN_NPIECES] = {
     /* ESTELA 0.1.1: el pad de cuerdas solo; la canción decide tonalidad, tempo y acordes. 0.2.6: Bel, Bas, Pul, Evo,
      * Dri, Hit, Ton, Oc, BO y Hat son ahora los mandos de ESTELA (ver arriba, apply): sus valores de fábrica, neutros */
-    {"Nebulosa",     {70, 70, 50, 70, 40, 50, 50, 70, 55, 3, 70, 85, 40, 55, 50, 50, 0, 1, 70, 4, 1, 0, 2, 0, 20, 35, 0, 50}},
-    {"Orbita",       {65, 70, 50, 70, 35, 50, 50, 70, 45, 2, 65, 80, 55, 40, 50, 40, 0, 1, 70, 4, 1, 0, 2, 0, 30, 25, 0, 50}},
-    {"Aurora",       {75, 70, 50, 70, 30, 50, 50, 70, 40, 4, 80, 90, 65, 70, 50, 60, 0, 1, 70, 4, 1, 0, 2, 0, 45, 30, 0, 50}},
-    {"Eclipse",      {70, 70, 50, 70, 55, 50, 50, 70, 50, 3, 75, 90, 20, 65, 50, 35, 0, 1, 70, 4, 1, 0, 2, 0, 15, 40, 15, 50}},
-    {"Cometa",       {65, 70, 50, 70, 45, 50, 50, 70, 70, 1, 55, 75, 50, 35, 50, 70, 0, 1, 70, 4, 1, 0, 2, 0, 10, 45, 30, 50}},
-    {"Vacio",        {60, 70, 50, 70, 30, 50, 50, 70, 35, 5, 85, 95, 25, 85, 50, 30, 0, 1, 70, 4, 1, 0, 2, 0, 40, 20, 0, 50}},
-    {"Marea",        {70, 70, 50, 70, 60, 50, 50, 70, 60, 3, 65, 85, 45, 60, 50, 90, 0, 1, 70, 4, 1, 0, 2, 0, 10, 30, 10, 50}},
-    {"Deriva",       {70, 70, 50, 70, 45, 50, 50, 70, 85, 4, 60, 85, 35, 50, 50, 95, 0, 1, 70, 4, 1, 0, 2, 0, 25, 55, 10, 50}},
+    {"Nebulosa",     {70, 70, 50, 70, 40, 50, 50, 70, 55, 3, 70, 85, 40, 55, 50, 50, 0, 1, 70, 4, 1, 0, 2, 0, 20, 35, 0, 50, 70, 70, 70, 70}},
+    {"Orbita",       {65, 70, 50, 70, 35, 50, 50, 70, 45, 2, 65, 80, 55, 40, 50, 40, 0, 1, 70, 4, 1, 0, 2, 0, 30, 25, 0, 50, 70, 70, 70, 70}},
+    {"Aurora",       {75, 70, 50, 70, 30, 50, 50, 70, 40, 4, 80, 90, 65, 70, 50, 60, 0, 1, 70, 4, 1, 0, 2, 0, 45, 30, 0, 50, 70, 70, 70, 70}},
+    {"Eclipse",      {70, 70, 50, 70, 55, 50, 50, 70, 50, 3, 75, 90, 20, 65, 50, 35, 0, 1, 70, 4, 1, 0, 2, 0, 15, 40, 15, 50, 70, 70, 70, 70}},
+    {"Cometa",       {65, 70, 50, 70, 45, 50, 50, 70, 70, 1, 55, 75, 50, 35, 50, 70, 0, 1, 70, 4, 1, 0, 2, 0, 10, 45, 30, 50, 70, 70, 70, 70}},
+    {"Vacio",        {60, 70, 50, 70, 30, 50, 50, 70, 35, 5, 85, 95, 25, 85, 50, 30, 0, 1, 70, 4, 1, 0, 2, 0, 40, 20, 0, 50, 70, 70, 70, 70}},
+    {"Marea",        {70, 70, 50, 70, 60, 50, 50, 70, 60, 3, 65, 85, 45, 60, 50, 90, 0, 1, 70, 4, 1, 0, 2, 0, 10, 30, 10, 50, 70, 70, 70, 70}},
+    {"Deriva",       {70, 70, 50, 70, 45, 50, 50, 70, 85, 4, 60, 85, 35, 50, 50, 95, 0, 1, 70, 4, 1, 0, 2, 0, 25, 55, 10, 50, 70, 70, 70, 70}},
 };
 
 const char *en_piece_name(int i) { return PIECES[(unsigned)i < EN_NPIECES ? i : 0].name; }
@@ -436,7 +437,8 @@ static float bri_k = 1.0f, dens_g = 1.0f;
  * (P_HITS, 70), tono de la percusión (P_HATS, 50); LFO: nivel del bajo (P_BASS, 50) y su octava (P_BASSOCT); ENV:
  * ensemble (P_DRIFT; 0.2.9: 50 = como estaba, 0 seco, 100 más profundo y más ancho) */
 static float arp_lv = 1.0f, arp_fk = 1.0f, arp_eco = 1.0f, seq_lv = 1.0f, perc_lv = 1.0f, perc_tk = 1.0f,
-             bajo_lv = 1.0f, ens_amt = 1.0f, ens_ancho = 0.0f;
+             bajo_lv = 1.0f, ens_amt = 1.0f, ens_ancho = 0.0f,
+             mel_lv = 1.0f, arpm_lv = 1.0f, arpg_lv = 1.0f, arpa_lv = 1.0f;   /* 0.2.14: la Mezcla */
 static float lv70(int v) { return (float)(v * v) * (1.0f / 4900.0f); }
 static const float PAD_PAN[EN_NPAD] = {-0.55f, -0.18f, 0.18f, 0.55f};
 static const float BREATH[EN_NPAD] = {1.0f, 1.21f, 1.43f, 1.67f};    /* unequal cycles, as 2/1's 12..20 s loops */
@@ -1222,6 +1224,10 @@ static void apply(int p, int v)
     case P_BASS: bass_vol = (float)(v * v) * 0.0001f, bajo_lv = (float)(v * v) * (1.0f / 2500.0f); break;
     case P_PULSE: pulse_vol = (float)(v * v) * 0.0001f, seq_lv = lv70(v); break;
     case P_HITS: drums_pattern(), perc_lv = lv70(v); break;
+    case P_MEL: mel_lv = lv70(v); break;   /* ESTELA 0.2.14: la Mezcla (70 = como hasta ahora) */
+    case P_ARPM: arpm_lv = lv70(v); break;
+    case P_ARPG: arpg_lv = lv70(v); break;
+    case P_ARPA: arpa_lv = lv70(v); break;
     case P_BASSOCT:
         if (nsteps)
             bass_to(bass.midi_note % 12);

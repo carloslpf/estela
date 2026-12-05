@@ -10,7 +10,7 @@
 
 #define APP_NAME "ESTELA"
 #ifndef APP_VERSION                      /* ESTELA: la versión va aquí (el build de desarrollo no la pone) */
-#define APP_VERSION "0.2.13.3"
+#define APP_VERSION "0.2.14"
 #endif
 #define APP_SPLASH_RGB RGB(96, 222, 255) /* ESTELA: el cian de acento de DISENO.md §11.1.2 */
 #define APP_SPLASH                       /* ESTELA 0.2.7: la pantalla de Arranque (ui.c app_splash) */
@@ -28,8 +28,9 @@ enum { OBJ_PROJ, OBJ_PANEL, OBJ_NOBJ };
  * magia, para no leer ni pisar lo que guardó otro firmware; la calibración del panel (de la plataforma) se comparte */
 #define APP_STORE_MAP {0xD2000u, 0xDC000u}
 #define PROJ_MAGIC 0x33545345u           /* "EST3" (0.2.6: los mandos cambian de sentido; lo guardado antes no se carga) */
-#define PROJ_FORMAT 4u                   /* 4: the bass's and the pulse's own settings (3 is carried over;
-                                          * older formats give the recipes) */
+#define PROJ_FORMAT 5u                   /* 4: the bass's and the pulse's own settings (3 is carried over;
+                                          * older formats give the recipes). ESTELA 0.2.14: 5, la Mezcla (4 se
+                                          * conserva: los mandos nuevos, de la receta; los favoritos, intactos) */
 #define NPIECES EN_NPIECES
 
 typedef struct {

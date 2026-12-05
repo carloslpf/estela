@@ -1,0 +1,29 @@
+# ESTELA 0.2.14: la Mezcla en la cancion 5 (471603A2), desde que entra el alto: 20 s como sale (todo a 70), 20 s con la
+# melodia a 100 y los tres arpegios a 50, 20 s con la melodia a 70 y solo el arpegio alto a 100 (los otros a 40)
+wait 300
+tap EDIT
+wait 1500
+tap EDIT
+wait 1500
+tap EDIT
+wait 1500
+tap EDIT
+wait 1500
+wait 88000
+wav m1.wav
+wait 20000
+wavstop
+par 28 100
+par 29 50
+par 30 50
+par 31 50
+wav m2.wav
+wait 20000
+wavstop
+par 28 70
+par 29 40
+par 30 40
+par 31 100
+wav m3.wav
+wait 20000
+wavstop
