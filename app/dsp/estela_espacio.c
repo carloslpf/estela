@@ -71,7 +71,8 @@ static float wave_peak;
 /* un barrido: dir +1 subida, -1 caída; t de 0 a 1 en len muestras */
 static int swp_dir;
 static uint32_t swp_t, swp_len;
-static float swp_peak;
+static float swp_peak, swp_pan0, swp_pan1;     /* 0.1.3.2: el barrido cruza el estéreo */
+#define SWP_COLA 2.5f                           /* 0.1.3.2: segundos de cola después del barrido (antes ~0,1) */
 
 
 /* -------------------------------------------------------------- cósmico --- */
@@ -123,7 +124,9 @@ static void sp_fx_start(const esc_fx *f)
             break;
         swp_dir = f->tipo == FX_SUBIDA ? 1 : -1;
         swp_t = 0;
-        swp_len = (uint32_t)(fm_maxf(secs, 1.0f) * EN_SR);
+        swp_len = (uint32_t)(fm_maxf(secs * (swp_dir < 0 ? 1.5f : 1.0f), 1.0f) * EN_SR);   /* 0.1.3.2: caída más larga */
+        swp_pan0 = sp_frand() < 0.5f ? -0.9f : 0.9f;
+        swp_pan1 = -swp_pan0;
         swp_peak = lvl;
         break;
     default: {                                  /* un cósmico: como mucho uno a la vez (el generador ya los separa) */
@@ -276,13 +279,13 @@ static void sp_control(uint32_t n)              /* una vez por trozo: los paseos
 
 /* 0.1.2b: el bucle de muestras del ruido corre desde la RAM; lo que cambia cada 32 muestras (las olas, los barridos)
  * se calcula antes, en la flash, en tablas. Mismas cuentas, mismo orden. */
-static float sb_wl[STR_SB], sb_wr[STR_SB];
+static float sb_wl[STR_SB], sb_wr[STR_SB], sb_sl[STR_SB], sb_sr[STR_SB];
 static float sb_wgt[STR_SB], sb_wf[STR_SB], sb_sgt[STR_SB], sb_sf[STR_SB], sb_srate[STR_SB];
 
 EN_RAM static void sp_kernel(uint32_t n, float bg, float kb, float wl, float wr, int on_w, int on_v, int on_s)
 {
     uint32_t j;
-    float wave_gt = 0.0f, swp_gt = 0.0f, srate = 0.0f, vl = 0.0f, vr = 0.0f;
+    float wave_gt = 0.0f, swp_gt = 0.0f, srate = 0.0f, vl = 0.0f, vr = 0.0f, sl = 0.0f, sr = 0.0f;
     for (j = 0; j < n; j++) {
         float wa, wb, a, b, x = 0.0f, y = 0.0f, bp, na, nb;
         sp_nz[0] = sp_nz[0] * 1664525u + 1013904223u;
@@ -322,12 +325,14 @@ EN_RAM static void sp_kernel(uint32_t n, float bg, float kb, float wl, float wr,
                 swp_gt = sb_sgt[j >> 5];
                 swp.f = sb_sf[j >> 5];
                 srate = sb_srate[j >> 5];
+                sl = sb_sl[j >> 5];
+                sr = sb_sr[j >> 5];
             }
             swp.g += (swp_gt - swp.g) * srate;
             lp = svf_step(&swp, 0.5f * (a + b), &bp);
-            x = lp * swp.g * 0.3f;              /* arriba del todo, ~-6 dB bajo los picos */
-            na += x;
-            nb += x;
+            x = lp * swp.g * 0.42f;             /* 0.1.3.2: +3 dB; arriba del todo, ~-3 dB bajo los picos */
+            na += x * sl;
+            nb += x * sr;
         }
         mixl[j] += na;                          /* el ruido: seco y un poco a la placa y al eco */
         mixr[j] += nb;
@@ -374,22 +379,32 @@ static void render_space(uint32_t n)
     }
     for (sb = 0; on_s && sb < nsb; sb++) {     /* los barridos, cada 32 */
         float t = swp_dir ? fm_minf((float)swp_t / (float)swp_len, 1.0f) : 0.0f, e;
-        if (swp_dir > 0) {
-            e = t * t;
+        if (swp_dir > 0) {                      /* 0.1.3.2: curvas más llenas (antes t² y (1-t)²: sonaban cortas) */
+            e = t * (0.4f + 0.6f * t);
             sb_sgt[sb] = e * swp_peak;
         } else if (swp_dir < 0) {
-            e = (1.0f - t) * (1.0f - t);
+            e = 1.0f - t * (0.6f + 0.4f * t);
             sb_sgt[sb] = e * swp_peak;
         } else {
-            sb_sgt[sb] = 0.0f;                  /* acabó: se va en ~0,1 s */
+            sb_sgt[sb] = 0.0f;                  /* acabó: la cola se apaga en SWP_COLA segundos */
             e = 0.0f;
         }
-        sb_sf[sb] = swp_dir ? svf_f(200.0f * fm_exp2f(5.0f * e)) : (sb ? sb_sf[sb - 1] : swp.f);   /* 200 Hz .. 6 kHz */
+        if (swp_dir)
+            sb_sf[sb] = svf_f(200.0f * fm_exp2f(5.0f * e));      /* 200 Hz .. 6 kHz */
+        else                                    /* en la cola, el filtro se va cerrando */
+            sb_sf[sb] = fm_maxf((sb ? sb_sf[sb - 1] : swp.f) * 0.9995f, svf_f(300.0f));
+        {                                       /* 0.1.3.2: de un lado al otro, durante el barrido y su cola */
+            float pr = fm_minf((float)swp_t / ((float)swp_len + SWP_COLA * EN_SR), 1.0f), pn;
+            pr = pr * pr * (3.0f - 2.0f * pr);
+            pn = swp_pan0 + (swp_pan1 - swp_pan0) * pr;
+            sb_sl[sb] = 1.4f * fm_cosf((pn + 1.0f) * (FM_PI / 4.0f));
+            sb_sr[sb] = 1.4f * fm_sinf((pn + 1.0f) * (FM_PI / 4.0f));
+        }
         swp.q = 0.8f;
         swp_t += 32u;
         if (swp_dir && swp_t >= swp_len)
             swp_dir = 0;
-        sb_srate[sb] = swp_dir ? 0.005f : 0.0005f;
+        sb_srate[sb] = swp_dir ? 0.005f : 1.0f / (0.5f * SWP_COLA * EN_SR);
     }
     EN_FAR(sp_kernel)(n, bg, kb, wl, wr, on_w, on_v, on_s);
     wind.s1 = fm_flush(wind.s1), wind.s2 = fm_flush(wind.s2);

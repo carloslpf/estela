@@ -44,3 +44,5 @@ Compilar (la toolchain y el SDK de JieLi están en la copia de `compilacion/`, f
   el pad de AMB-1 no suenan ni mandan MIDI, sea cual sea su nivel o P_PADTONE. PROJ_MAGIC "EST2": lo guardado
   antes (posiblemente una pieza de AMB-1 guardada por la 0.1.0) no se carga. Prueba: `par N V` y `amb_voices` en
   el simulador (`tests/scenarios/estela.amb`).
+- **0.1.3.2**: medida de Carlos con la 0.1.3.1: CPU 34 (CUE 14, ESP 3, MEL 2, ECO 14). Barridos de ruido (subida,
+  caída): cola de 2,5 s (SWP_COLA) con el filtro cerrándose, curvas más llenas, caída ×1,5, paneo que cruza, +3 dB.
