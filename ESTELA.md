@@ -95,3 +95,6 @@ Compilar (la toolchain y el SDK de JieLi están en la copia de `compilacion/`, f
 - **0.2.8.1**: Carlos con la 0.2.8: de cinco favoritos, dos guardados. La tarjeta de ayuda de SAVE salía a 0,9 s y
   el favorito a 1,5 s: soltar entre medias no guardaba. `ui.c`: FAV_HOLD 1 s y SAVE sin tarjeta.
   `tests/scenarios/favoritos.amb`.
+- **0.2.9**: Carlos con la 0.2.8.1: favoritos bien. Ensemble: P_DRIFT 0..50 la mezcla (`ens_amt`), 50..100 el
+  ancho y la profundidad (`ens_ancho` → `ens_w2` en `estela_cuerdas.c`); nivel compensado; PIECES a 50.
+  `tests/escucha/ensemble.amb`.

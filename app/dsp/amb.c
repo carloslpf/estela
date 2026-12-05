@@ -48,14 +48,14 @@ static const struct {
 } PIECES[EN_NPIECES] = {
     /* ESTELA 0.1.1: el pad de cuerdas solo; la canción decide tonalidad, tempo y acordes. 0.2.6: Bel, Bas, Pul, Evo,
      * Dri, Hit, Ton, Oc, BO y Hat son ahora los mandos de ESTELA (ver arriba, apply): sus valores de fábrica, neutros */
-    {"Nebulosa",     {70, 70, 50, 70, 40, 50, 100, 70, 55, 3, 70, 85, 40, 55, 50, 50, 0, 1, 70, 4, 1, 0, 2, 0, 20, 35, 0, 50}},
-    {"Orbita",       {65, 70, 50, 70, 35, 50, 100, 70, 45, 2, 65, 80, 55, 40, 50, 40, 0, 1, 70, 4, 1, 0, 2, 0, 30, 25, 0, 50}},
-    {"Aurora",       {75, 70, 50, 70, 30, 50, 100, 70, 40, 4, 80, 90, 65, 70, 50, 60, 0, 1, 70, 4, 1, 0, 2, 0, 45, 30, 0, 50}},
-    {"Eclipse",      {70, 70, 50, 70, 55, 50, 100, 70, 50, 3, 75, 90, 20, 65, 50, 35, 0, 1, 70, 4, 1, 0, 2, 0, 15, 40, 15, 50}},
-    {"Cometa",       {65, 70, 50, 70, 45, 50, 100, 70, 70, 1, 55, 75, 50, 35, 50, 70, 0, 1, 70, 4, 1, 0, 2, 0, 10, 45, 30, 50}},
-    {"Vacio",        {60, 70, 50, 70, 30, 50, 100, 70, 35, 5, 85, 95, 25, 85, 50, 30, 0, 1, 70, 4, 1, 0, 2, 0, 40, 20, 0, 50}},
-    {"Marea",        {70, 70, 50, 70, 60, 50, 100, 70, 60, 3, 65, 85, 45, 60, 50, 90, 0, 1, 70, 4, 1, 0, 2, 0, 10, 30, 10, 50}},
-    {"Deriva",       {70, 70, 50, 70, 45, 50, 100, 70, 85, 4, 60, 85, 35, 50, 50, 95, 0, 1, 70, 4, 1, 0, 2, 0, 25, 55, 10, 50}},
+    {"Nebulosa",     {70, 70, 50, 70, 40, 50, 50, 70, 55, 3, 70, 85, 40, 55, 50, 50, 0, 1, 70, 4, 1, 0, 2, 0, 20, 35, 0, 50}},
+    {"Orbita",       {65, 70, 50, 70, 35, 50, 50, 70, 45, 2, 65, 80, 55, 40, 50, 40, 0, 1, 70, 4, 1, 0, 2, 0, 30, 25, 0, 50}},
+    {"Aurora",       {75, 70, 50, 70, 30, 50, 50, 70, 40, 4, 80, 90, 65, 70, 50, 60, 0, 1, 70, 4, 1, 0, 2, 0, 45, 30, 0, 50}},
+    {"Eclipse",      {70, 70, 50, 70, 55, 50, 50, 70, 50, 3, 75, 90, 20, 65, 50, 35, 0, 1, 70, 4, 1, 0, 2, 0, 15, 40, 15, 50}},
+    {"Cometa",       {65, 70, 50, 70, 45, 50, 50, 70, 70, 1, 55, 75, 50, 35, 50, 70, 0, 1, 70, 4, 1, 0, 2, 0, 10, 45, 30, 50}},
+    {"Vacio",        {60, 70, 50, 70, 30, 50, 50, 70, 35, 5, 85, 95, 25, 85, 50, 30, 0, 1, 70, 4, 1, 0, 2, 0, 40, 20, 0, 50}},
+    {"Marea",        {70, 70, 50, 70, 60, 50, 50, 70, 60, 3, 65, 85, 45, 60, 50, 90, 0, 1, 70, 4, 1, 0, 2, 0, 10, 30, 10, 50}},
+    {"Deriva",       {70, 70, 50, 70, 45, 50, 50, 70, 85, 4, 60, 85, 35, 50, 50, 95, 0, 1, 70, 4, 1, 0, 2, 0, 25, 55, 10, 50}},
 };
 
 const char *en_piece_name(int i) { return PIECES[(unsigned)i < EN_NPIECES ? i : 0].name; }
@@ -434,9 +434,9 @@ static float bri_k = 1.0f, dens_g = 1.0f;
  * de las piezas dejan el sonido como estaba): ARP nivel (P_BELLS, 70 = x1), filtro (P_BTONE, 50 = x1), octava
  * (P_BOCT) y eco (P_EVOLVE, 50 = x1) del arpegio; SEQ: nivel de la secuencia (P_PULSE, 70) y de la percusión
  * (P_HITS, 70), tono de la percusión (P_HATS, 50); LFO: nivel del bajo (P_BASS, 50) y su octava (P_BASSOCT); ENV:
- * ensemble (P_DRIFT, 100 = como estaba) */
+ * ensemble (P_DRIFT; 0.2.9: 50 = como estaba, 0 seco, 100 más profundo y más ancho) */
 static float arp_lv = 1.0f, arp_fk = 1.0f, arp_eco = 1.0f, seq_lv = 1.0f, perc_lv = 1.0f, perc_tk = 1.0f,
-             bajo_lv = 1.0f, ens_amt = 1.0f;
+             bajo_lv = 1.0f, ens_amt = 1.0f, ens_ancho = 0.0f;
 static float lv70(int v) { return (float)(v * v) * (1.0f / 4900.0f); }
 static const float PAD_PAN[EN_NPAD] = {-0.55f, -0.18f, 0.18f, 0.55f};
 static const float BREATH[EN_NPAD] = {1.0f, 1.21f, 1.43f, 1.67f};    /* unequal cycles, as 2/1's 12..20 s loops */
@@ -1234,7 +1234,8 @@ static void apply(int p, int v)
         perc_tk = fm_exp2f((float)(v - 50) * (1.0f / 60.0f));   /* ESTELA 0.2.6 */
         break;
     case P_DRIFT:
-        ens_amt = (float)v * 0.01f;              /* ESTELA 0.2.6: el ensemble */
+        ens_amt = fm_minf((float)v * 0.02f, 1.0f);   /* ESTELA 0.2.6: el ensemble; 0.2.9: hasta 50 la mezcla, */
+        ens_ancho = fm_maxf((float)(v - 50) * 0.02f, 0.0f);   /* de 50 a 100 la profundidad y el ancho */
         if (drift_total > 0.0f) {                /* keep the progress, at the new pace */
             float frac = drift_left / drift_total;
             drift_total = drift_secs(v) * EN_SR;

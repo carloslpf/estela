@@ -1,0 +1,10 @@
+# ESTELA 0.2.9: el Ensemble en tres tramos de 15 s: 0 (seco, en mono), 50 (de fabrica), 100 (ancho)
+par 6 0
+wait 5000
+wav ensemble.wav
+wait 15000
+par 6 50
+wait 15000
+par 6 100
+wait 15000
+wavstop

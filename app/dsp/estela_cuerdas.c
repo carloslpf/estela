@@ -62,7 +62,7 @@ static str_t sv[NSTR];
 static int8_t slot_v[EN_NPAD] = {-1, -1, -1, -1};
 static float strA[BLK], strB[BLK];
 static float lay_det[2];                        /* desafinación de cada capa, en semitonos */
-static float gB = 1.0f, ens_g = 1.0f;           /* la segunda capa y el ensemble (el guardián los funde) */
+static float gB = 1.0f, ens_g = 1.0f, ens_w2 = 0.0f;   /* 0.2.9: ens_w2, el ancho */           /* la segunda capa y el ensemble (el guardián los funde) */
 static float ph_lfo[2], ph_a[2], ph_s[2][4], ph_fb[2];
 #define ENS_N 1024
 static float ens[ENS_N];
@@ -275,8 +275,11 @@ EN_RAM static void str_kernel(uint32_t n, float g, int two)
         }
         if (++ens_w >= ENS_N)
             ens_w = 0;
-        l = m * (1.0f - 0.5f * ens_g) + ens_g * 0.45f * (t[0] + 0.6f * t[1]);
-        r = m * (1.0f - 0.5f * ens_g) + ens_g * 0.45f * (t[2] + 0.6f * t[1]);
+        {                                       /* 0.2.9: con ancho, menos centro, más coro y cada lado resta el otro */
+            const float c0 = 0.8f - 0.3f * ens_g - 0.15f * ens_w2, c1 = ens_g * (0.45f + 0.15f * ens_w2), c2 = 0.25f * ens_w2;
+            l = m * c0 + c1 * (t[0] + 0.6f * t[1]) - c2 * t[2];
+            r = m * c0 + c1 * (t[2] + 0.6f * t[1]) - c2 * t[0];
+        }
         padl[j] += l * g;
         padr[j] += r * g;
     }
@@ -309,6 +312,7 @@ static void render_strings(uint32_t n, float g)
     }
     gB += ((en_shed >= 2u ? 0.0f : 1.0f) - gB) * fm_minf((float)n / (0.5f * EN_SR), 1.0f);
     ens_g += ((en_shed >= 3u ? 0.0f : ens_amt) - ens_g) * fm_minf((float)n / (0.5f * EN_SR), 1.0f);
+    ens_w2 += ((en_shed >= 3u ? 0.0f : ens_ancho) - ens_w2) * fm_minf((float)n / (0.5f * EN_SR), 1.0f);
     for (sb = 0; sb < nsb; sb++) {              /* los phasers y el ensemble, cada 32 */
         for (b = 0; b < 2; b++) {
             phaser_coef(b);
@@ -321,7 +325,8 @@ static void render_strings(uint32_t n, float g)
                 ens_lfo[b] -= 1.0f;
         for (b = 0; b < 3; b++)
             sb_ed[sb][b] = (6.0f + 3.0f * (float)b) * 0.001f * EN_SR +
-                           (1.5f * sine(ens_lfo[0] + 0.3333f * (float)b) + 0.2f * sine(ens_lfo[1] + 0.3333f * (float)b)) *
+                           (1.0f + 0.6f * ens_w2) *   /* 0.2.9: hasta 1,6 veces la profundidad (unos 16 cents) */
+                               (1.5f * sine(ens_lfo[0] + 0.3333f * (float)b) + 0.2f * sine(ens_lfo[1] + 0.3333f * (float)b)) *
                                0.001f * EN_SR;
     }
     EN_FAR(str_kernel)(n, g, two);
