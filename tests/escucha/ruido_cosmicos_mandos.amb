@@ -1,0 +1,43 @@
+# ESTELA 0.3.2: los mandos nuevos de RUIDO y COSMICOS. Sobre la cancion 1 (pad bajo, sin melodia, arpegios, bajo ni
+# percusion). El ruido del inicio: 6 s como sonaba, 6 s Filtro 0 (oscuro), 6 s Filtro 100 (brillante), 6 s Reverb
+# 100, 6 s Eco 100. Luego el gorjeo con Altura -1, 0 y +1 (6 s cada uno) y el latigo con Eco 50 y con Eco 100.
+wait 300
+par 1 0
+par 2 0
+par 3 0
+par 7 0
+par 28 0
+par 29 0
+par 30 0
+par 31 0
+par 0 35
+wait 4000
+wav a.wav
+wait 6000
+par 47 0
+wait 6000
+par 47 100
+wait 6000
+par 47 50
+par 49 100
+wait 6000
+par 49 50
+par 48 100
+wait 6000
+par 48 50
+par 52 -1
+fxprobar 2
+wait 6000
+par 52 0
+fxprobar 2
+wait 6000
+par 52 1
+fxprobar 2
+wait 6000
+par 52 0
+fxprobar 5
+wait 8000
+par 51 100
+fxprobar 5
+wait 8000
+wavstop

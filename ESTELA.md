@@ -214,3 +214,8 @@ Compilar (la toolchain y el SDK de JieLi están en la copia de `compilacion/`, f
   `cos_lv` (lv70). `estela_espacio.c`: el ruido (bruma, viento, olas, barridos, estruendo) por `rg = dens_g *
   rui_lv`; los cósmicos por `cos_lv`. Mezcla: MIX_N 9 (RUIDO y COSMICOS antes de PERCUSION; TECLADO, 8). Tests
   `migrate9.amb`, `mandos030.amb` ampliado.
+- **0.3.2**: P_RUIF, P_RUIECO, P_RUIREV, P_COSF, P_COSECO, P_COSALT (formato 11; FAV_NPAR 48 -> 56, `fav_v48_t` para
+  los formatos 7 a 10 en `NUEVO`; `NUEVO(10)`, host `storev10`). `amb.c`: `rui_tilt`, `rui_eco`, `rui_rev`,
+  `cos_tilt`, `cos_eco`, `cos_alt` (`tilt_de`, `envio_de`). `estela_espacio.c`: `sp_kernel` con inclinación (un polo
+  a 600 Hz, `rf_lp`) y envíos del ruido; los cósmicos con un polo a 1,5 kHz (`cf_lp`), envío al eco y la altura en
+  `sp_fx_start` y en el látigo, la lluvia (tope 9,5 kHz) y la onda. Tests `migrate10.amb`, `mandos030.amb`.

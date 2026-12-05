@@ -1,0 +1,16 @@
+# ESTELA 0.3.2: un proyecto de la 0.3.1 (formato 10, favoritos de 48 mandos) se carga con sus mandos, su Registro (el
+# nombre y los mandos del favorito) y su Variedad; el filtro, eco y reverb del ruido y de los cosmicos empiezan en
+# 50 y la altura en 0, como sonaba
+wait 300
+storev10 44
+reboot
+wait 300
+expect par0 44
+expect nfav 1
+expect fav0_nombre 16961
+expect fav0_mandos 1
+expect par45 70
+expect par47 50
+expect par50 50
+expect par52 0
+expect variedad 2

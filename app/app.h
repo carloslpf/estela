@@ -10,7 +10,7 @@
 
 #define APP_NAME "ESTELA"
 #ifndef APP_VERSION                      /* ESTELA: la versión va aquí (el build de desarrollo no la pone) */
-#define APP_VERSION "0.3.1"
+#define APP_VERSION "0.3.2"
 #endif
 #define APP_SPLASH_RGB RGB(96, 222, 255) /* ESTELA: el cian de acento de DISENO.md §11.1.2 */
 #define APP_SPLASH                       /* ESTELA 0.2.7: la pantalla de Arranque (ui.c app_splash) */
@@ -28,13 +28,14 @@ enum { OBJ_PROJ, OBJ_PANEL, OBJ_NOBJ };
  * magia, para no leer ni pisar lo que guardó otro firmware; la calibración del panel (de la plataforma) se comparte */
 #define APP_STORE_MAP {0xD2000u, 0xDC000u}
 #define PROJ_MAGIC 0x33545345u           /* "EST3" (0.2.6: los mandos cambian de sentido; lo guardado antes no se carga) */
-#define PROJ_FORMAT 10u                   /* 4: the bass's and the pulse's own settings (3 is carried over;
+#define PROJ_FORMAT 11u                   /* 4: the bass's and the pulse's own settings (3 is carried over;
                                           * older formats give the recipes). ESTELA 0.2.14: 5, la Mezcla; 0.2.15: 6, el canal
                                           * de cada capa; 0.2.16: 7, favoritos con mandos y nombre (4 y 5 se conservan: los mandos nuevos, de la receta; los
                                           * favoritos, intactos). 0.2.27: 8, el
                                           * sonido de la melodía (7 se conserva entero);
                                           * 0.2.30: 9, el teclado y los timbres (7 y 8 se conservan);
-                                          * 0.3.1: 10, el nivel del ruido y de los cósmicos (9 se conserva) */
+                                          * 0.3.1: 10, el nivel del ruido y de los cósmicos (9 se conserva);
+                                          * 0.3.2: 11, su filtro, eco, reverb y altura, y los favoritos con 56 mandos */
 #define NPIECES EN_NPIECES
 
 typedef struct {
@@ -49,7 +50,16 @@ typedef struct {                         /* hasta la 0.2.15.1 (formatos 4 a 6) *
     uint8_t estilo, tonica_pc, modo, rsv[3];
 } fav_v1_t;
 #define FAV_NOMBRE 10                    /* ESTELA 0.2.16: el nombre, hasta 10 letras (A-Z, 0-9, espacio, guion) */
-#define FAV_NPAR 48                      /* los mandos de cada favorito (sitio para crecer: hoy P_NPARAMS) */
+#define FAV_NPAR 56                      /* los mandos de cada favorito (sitio para crecer: hoy P_NPARAMS); 0.3.2: 48 -> 56 */
+typedef struct {                         /* 0.2.16 a 0.3.1 (formatos 7 a 10): 48 mandos */
+    uint32_t semilla;
+    uint16_t dur_s;
+    uint8_t estilo, tonica_pc, modo;
+    uint8_t mandos;
+    uint8_t rsv[2];
+    char nombre[FAV_NOMBRE + 2];
+    int8_t par[48];
+} fav_v48_t;
 typedef struct {
     uint32_t semilla;
     uint16_t dur_s;                      /* lo que dura la canción, en segundos */

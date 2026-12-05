@@ -61,6 +61,7 @@ enum {
     P_TKLV, P_TKSON, P_TKBRI, P_TKECO,                /* ESTELA 0.2.30: el teclado: nivel, sonido, brillo, eco */
     P_ARPTB, P_SEQTB,                                 /* ESTELA 0.2.30: el timbre de los arpegios y de la secuencia */
     P_RUI, P_COS,                                     /* ESTELA 0.3.1: el nivel del ruido y de los cósmicos */
+    P_RUIF, P_RUIECO, P_RUIREV, P_COSF, P_COSECO, P_COSALT,   /* ESTELA 0.3.2: su filtro, eco, reverb y altura */
     P_NPARAMS
 };
 typedef struct {

@@ -112,8 +112,8 @@ static const uint8_t MIX_KNOB[MIX_N][4] = {
     {P_BASS, P_BASSOCT, P_GLIDE, K_NONE},       /* bajo: nivel, octava, glide */
     {P_ARPTB, P_BTONE, P_BOCT, P_EVOLVE},       /* arpegios: timbre (0.2.30; el nivel, con PRESETS), filtro, octava, eco */
     {P_PULSE, P_SEQF, P_SEQECO, P_SEQTB},       /* secuencia: nivel, filtro, eco, timbre (0.2.30) */
-    {P_RUI, K_NONE, K_NONE, K_NONE},            /* 0.3.1: ruido: nivel */
-    {P_COS, K_NONE, K_NONE, K_NONE},            /* 0.3.1: cósmicos: nivel */
+    {P_RUI, P_RUIF, P_RUIECO, P_RUIREV},        /* 0.3.1: ruido: nivel; 0.3.2: filtro, eco, reverb */
+    {P_COS, P_COSF, P_COSECO, P_COSALT},        /* 0.3.1: cósmicos: nivel; 0.3.2: filtro, eco, altura */
     {P_HITS, P_HATS, K_NONE, K_NONE},           /* percusión: nivel, tono */
     {P_TKSON, P_TKBRI, P_TKECO, K_NONE},        /* 0.2.30: teclado: sonido, brillo, eco (el nivel, con PRESETS) */
 };
@@ -123,8 +123,8 @@ static const char *const MIX_LABEL[MIX_N][4] = {
     {"Nivel", "Octava", "Glide", ""},
     {"Timbre", "Filtro", "Octava", "Eco"},
     {"Nivel", "Filtro", "Eco", "Timbre"},
-    {"Nivel", "", "", ""},
-    {"Nivel", "", "", ""},
+    {"Nivel", "Filtro", "Eco", "Reverb"},
+    {"Nivel", "Filtro", "Eco", "Altura"},
     {"Nivel", "Tono", "", ""},
     {"Sonido", "Brillo", "Eco", ""},
 };

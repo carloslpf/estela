@@ -44,3 +44,16 @@ expect par45 50
 turn SELECT 1
 turn PRESET -70
 expect par46 0
+# 0.3.2: sus mandos: ruido filtro, eco, reverb; cosmicos filtro, eco, altura
+turn SELECT -1
+turn K2 10
+expect par47 60
+turn K3 -50
+expect par48 0
+turn K4 5
+expect par49 55
+turn SELECT 1
+turn K4 -3
+expect par52 -1
+turn K4 5
+expect par52 1

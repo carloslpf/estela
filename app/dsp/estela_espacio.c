@@ -66,6 +66,7 @@ static uint32_t sp_nz[2] = {0x9E3779B9u, 0x7F4A7C15u};   /* el ruido blanco, uno
 /* --------------------------------------------------------------- ruido --- */
 static float pk[2][3];                          /* Kellet: tres polos por lado */
 static float br_lp[2];                          /* la bruma: un polo */
+static float rf_lp[2], cf_lp;                   /* 0.3.2: el filtro del ruido (estéreo) y el de los cósmicos */
 static float br_g;                              /* su nivel: sube al tocar, baja al parar */
 typedef struct {
     float g, tgt, k;                            /* envolvente: un polo hacia tgt */
@@ -170,7 +171,7 @@ static void sp_fx_start(const esc_fx *f)
         swp_peak = lvl;
         break;
     default: {                                  /* un cósmico: como mucho uno a la vez (el generador ya los separa) */
-        float hz = note_hz((float)f->nota);
+        float hz = note_hz((float)f->nota) * cos_alt;   /* 0.3.2: la Altura (una octava abajo o arriba) */
         if (en_shed >= 2u || cz.tipo != CZ_NO)
             break;
         cz.t = 0;
@@ -197,10 +198,10 @@ static void sp_fx_start(const esc_fx *f)
         case CZ_ONDA:                           /* 0.2.29: una emisora lejana */
             cz.tipo = CZ_ONDA;
             cz.len = (uint32_t)(fm_clampf(secs * 2.0f, 3.0f, 6.0f) * EN_SR);
-            cz.base = fm_clampf(hz, 500.0f, 1500.0f);
+            cz.base = fm_clampf(hz, 500.0f * cos_alt, 1500.0f * cos_alt);
             cz.inc = hz2inc(cz.base);
             cz.inc_end = cz.inc;
-            cz.fc = cz.ftgt = sp_range(900.0f, 2200.0f);
+            cz.fc = cz.ftgt = sp_range(900.0f, 2200.0f) * cos_alt;
             cz.lfo_inc = hz2inc(sp_range(0.5f, 0.9f));
             cz.next = 0;
             break;
@@ -211,7 +212,7 @@ static void sp_fx_start(const esc_fx *f)
             float d = fm_clampf(secs * 2.0f, 2.0f, 4.5f);
             cz.tipo = CZ_LASER;
             cz.len = (uint32_t)(d * EN_SR);
-            cz.inc = hz2inc(fm_clampf(hz, 300.0f, 1800.0f));
+            cz.inc = hz2inc(fm_clampf(hz, 300.0f * cos_alt, 1800.0f * cos_alt));
             cz.sweep = fm_exp2f(-sp_range(0.5f, 1.0f) / (d * EN_SR));   /* por muestra */
             cz.ratio = 1.0f + sp_range(0.003f, 0.008f);                 /* el segundo, unos cents arriba: el batido */
             cz.lfo_inc = hz2inc(sp_range(4.0f, 7.0f));
@@ -421,7 +422,8 @@ static void sp_control(uint32_t n)              /* una vez por trozo: los paseos
 static float sb_wl[STR_SB], sb_wr[STR_SB], sb_sl[STR_SB], sb_sr[STR_SB];
 static float sb_wgt[STR_SB], sb_wf[STR_SB], sb_sgt[STR_SB], sb_sf[STR_SB], sb_srate[STR_SB];
 
-EN_RAM static void sp_kernel(uint32_t n, float bg, float kb, float wl, float wr, int on_w, int on_v, int on_s)
+EN_RAM static void sp_kernel(uint32_t n, float bg, float kb, float wl, float wr, int on_w, int on_v, int on_s, float rt,
+                              float kr, float rr, float re)
 {
     uint32_t j;
     float wave_gt = 0.0f, swp_gt = 0.0f, srate = 0.0f, vl = 0.0f, vr = 0.0f, sl = 0.0f, sr = 0.0f;
@@ -482,10 +484,14 @@ EN_RAM static void sp_kernel(uint32_t n, float bg, float kb, float wl, float wr,
             na += x * sl;
             nb += x * sr;
         }
+        rf_lp[0] += kr * (na - rf_lp[0]);       /* 0.3.2: el Filtro de RUIDO: inclina hacia los graves o los agudos */
+        rf_lp[1] += kr * (nb - rf_lp[1]);
+        na += rt * (na - rf_lp[0]);
+        nb += rt * (nb - rf_lp[1]);
         mixl[j] += na;                          /* el ruido: seco y un poco a la placa y al eco */
         mixr[j] += nb;
-        rsend[j] += (na + nb) * 0.25f;
-        esend[j] += (na + nb) * 0.08f;
+        rsend[j] += (na + nb) * rr;             /* 0.3.2: con sus mandos (0,25 y 0,08 = como sonaba) */
+        esend[j] += (na + nb) * re;
     }
 }
 
@@ -563,12 +569,13 @@ static void render_space(uint32_t n)
             swp_dir = 0;
         sb_srate[sb] = swp_dir ? (swp_asp ? 0.02f : 0.005f) : swp_asp ? 1.0f / (0.03f * EN_SR) : 1.0f / (0.5f * SWP_COLA * EN_SR);   /* (el aspirado se corta) */
     }
-    EN_FAR(sp_kernel)(n, bg, kb, wl, wr, on_w, on_v, on_s);
+    EN_FAR(sp_kernel)(n, bg, kb, wl, wr, on_w, on_v, on_s, rui_tilt, 1.0f - fm_expf(-FM_TWO_PI * 600.0f / EN_SR),
+                      0.25f * rui_rev, 0.08f * rui_eco);
     wind.s1 = fm_flush(wind.s1), wind.s2 = fm_flush(wind.s2);
     wave.s1 = fm_flush(wave.s1), wave.s2 = fm_flush(wave.s2);
     swp.s1 = fm_flush(swp.s1), swp.s2 = fm_flush(swp.s2);
     for (j = 0; j < 2; j++)
-        br_lp[j] = fm_flush(br_lp[j]);
+        br_lp[j] = fm_flush(br_lp[j]), rf_lp[j] = fm_flush(rf_lp[j]);
     if (boom.on) {                              /* 0.2.29: el estruendo: ruido grave y un subgrave que baja, mucha placa */
         const float g = 0.3f * boom.g * rg;
         for (j = 0; j < n; j++) {
@@ -583,7 +590,7 @@ static void render_space(uint32_t n)
             boom.g *= boom.dec;
             mixl[j] += x;
             mixr[j] += x;
-            rsend[j] += x * 1.1f;
+            rsend[j] += x * 1.1f * rui_rev;    /* 0.3.2 */
             boom.t++;
         }
         boom.k *= 0.995f;                       /* se oscurece */
@@ -595,6 +602,7 @@ static void render_space(uint32_t n)
         return;
     {
         float gl = 0.0f, gr = 0.0f;
+        const float ckf = 1.0f - fm_expf(-FM_TWO_PI * 1500.0f / EN_SR);
         const float g = cz.lvl * 0.4f * dens_g * cos_lv; /* 0.3.1: y su nivel de la Mezcla; picos ~8 dB bajo los del pad, y el eco; 0.2.5: Densidad */
         for (j = 0; j < n; j++) {
             float x;
@@ -613,8 +621,8 @@ static void render_space(uint32_t n)
             switch (cz.tipo) {
             case CZ_LATIGO:                     /* 0.2.29: el chasquido baja de ~3 kHz a ~250 Hz en ~0,1 s */
                 if (cz.t >= cz.next && cz.t < cz.len) {
-                    cz.inc = hz2inc(sp_range(2400.0f, 3600.0f));
-                    cz.inc_end = hz2inc(sp_range(200.0f, 320.0f));
+                    cz.inc = hz2inc(sp_range(2400.0f, 3600.0f) * cos_alt);
+                    cz.inc_end = hz2inc(sp_range(200.0f, 320.0f) * cos_alt);
                     cz.sweep = fm_expf(-1.0f / (sp_range(0.025f, 0.04f) * EN_SR));
                     cz.amp = sp_range(0.8f, 1.0f);
                     cz.dec = fm_expf(-5.0f / (sp_range(0.1f, 0.16f) * EN_SR));
@@ -634,7 +642,7 @@ static void render_space(uint32_t n)
                 float in = 0.0f;
                 cz.amp = 1.0f;
                 if (cz.t < cz.len && (sp_rnd() >> 16) < (uint32_t)(d * d * 140.0f)) {   /* hasta ~95 por segundo */
-                    cz.fc = svf_f(sp_range(3500.0f, 8500.0f));
+                    cz.fc = svf_f(fm_minf(sp_range(3500.0f, 8500.0f) * cos_alt, 9500.0f));   /* (el resonador, estable) */
                     cz.pan = sp_range(-1.0f, 1.0f);
                     gl = fm_cosf((cz.pan + 1.0f) * (FM_PI / 4.0f));
                     gr = fm_sinf((cz.pan + 1.0f) * (FM_PI / 4.0f));
@@ -651,7 +659,7 @@ static void render_space(uint32_t n)
                 float w, hp;
                 if (cz.t >= cz.next && cz.t < cz.len) {   /* buscando: el silbido y la emisora van a otro sitio */
                     cz.inc_end = hz2inc(cz.base * fm_exp2f(sp_range(-1.0f, 1.0f)));
-                    cz.ftgt = sp_range(700.0f, 2600.0f);
+                    cz.ftgt = sp_range(700.0f, 2600.0f) * cos_alt;
                     cz.next = cz.t + (uint32_t)(sp_range(0.3f, 0.9f) * EN_SR);
                 }
                 if (!(cz.t & 31u)) {
@@ -761,12 +769,15 @@ static void render_space(uint32_t n)
                 cz.ph -= (float)(int)cz.ph;
             cz.att += (1.0f - cz.att) * 0.01f;  /* ~2 ms: sin clic */
             x *= cz.amp * cz.att * g;
+            cf_lp += ckf * (x - cf_lp);         /* 0.3.2: el Filtro de COSMICOS */
+            x += cos_tilt * (x - cf_lp);
             mixl[j] += x * gl;
             mixr[j] += x * gr;
             rsend[j] += x * 0.7f;               /* como las campanas de AMB-1: mucho eco y placa */
-            esend[j] += x * (cz.tipo == CZ_LATIGO ? 1.8f : 0.85f);   /* 0.2.29: el látigo, todo al eco */
+            esend[j] += x * (cz.tipo == CZ_LATIGO ? 1.8f : 0.85f) * cos_eco;   /* 0.2.29: el látigo, todo al eco; 0.3.2: su Eco */
             cz.t++;
         }
         cz.s1 = fm_flush(cz.s1), cz.s2 = fm_flush(cz.s2);
+        cf_lp = fm_flush(cf_lp);
     }
 }
