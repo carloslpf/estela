@@ -1951,6 +1951,24 @@ void esc_generar(uint32_t semilla, int estilo, int inversion, esc_cancion *c)
     while (c->nmel > 0 && c->mel[c->nmel - 1].ini >= c->total) c->nmel--;
     if (c->nmel > 0 && c->mel[c->nmel - 1].ini + c->mel[c->nmel - 1].dur > c->total)
         c->mel[c->nmel - 1].dur = (uint8_t)(c->total - c->mel[c->nmel - 1].ini);
+    /* ESTELA 0.2.25 (Carlos: el salto entre canciones era largo, una nota en el aire sin que pasara nada): tras la
+     * última nota de la melodía, el final dura ~6 s (en compases enteros, al menos uno) y no lo que quedara del
+     * último bloque, que podían ser 12-48 s del acorde solo; y la última nota, como mucho ~4 s. Sin azar: lo de
+     * antes de aquí no cambia. */
+    if (c->nmel > 0 && c->nsec > 0) {
+        esc_seccion *ult = &c->sec[c->nsec - 1];
+        esc_nota *u = &c->mel[c->nmel - 1];     /* la última nota, como mucho ~4 s (o un compás): antes, hasta 15 s */
+        const int paso_ms = 15000 / (c->bpm ? c->bpm : 70), tope = (4000 + paso_ms - 1) / paso_ms;
+        if (u->dur > (tope > 16 ? tope : 16)) u->dur = (uint8_t)(tope > 16 ? tope : 16);
+        const int fm = c->mel[c->nmel - 1].ini + c->mel[c->nmel - 1].dur;
+        const int bar_ms = 240000 / (c->bpm ? c->bpm : 70), cola = (6000 + bar_ms - 1) / bar_ms;
+        int nuevo = ((fm + 15) / 16 + (cola < 1 ? 1 : cola)) * 16;
+        if (nuevo < ult->ini + 16) nuevo = ult->ini + 16;
+        if (nuevo < c->total) {
+            c->total = (int16_t)nuevo;
+            ult->compases = (uint8_t)((nuevo - ult->ini) / 16);
+        }
+    }
     poner_escalas(&r, c);
     if (c->imitacion) poner_imitacion(c);
     if (c->contra) poner_contra(&r, c);

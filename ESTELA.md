@@ -166,3 +166,6 @@ Compilar (la toolchain y el SDK de JieLi están en la copia de `compilacion/`, f
 - **0.2.23**: `estela_espacio.c` FX_LASER/CZ_LASER: el Haz (2 senos con batido `cz.ratio`, octava, temblor `cz.lfo`,
   envolvente seno², caída 0,5-1 oct en 2-4,5 s). `ui.c` CZ_NOMBRE "HAZ". `tests/escucha/haz.amb`.
 - **0.2.24**: `ui.c` cabecera: TAG[NVIEWS] (una etiqueta por página); VIEW_NAME "Arpegios".
+- **0.2.25**: `estela_cancion.c` tras "nada después del final": la última nota de la melodía a ~4 s (mín. 1 compás) y
+  `total` = fin de la melodía (redondeado a compás) + ~6 s en compases (mín. 1; el último bloque, al menos 1 compás);
+  `compases` del último bloque al día. Sin azar. Copiado a melodia/src.
