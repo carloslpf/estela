@@ -118,10 +118,10 @@ static void ar_song_load(void)
         }
         if (k == 1)
             a->send_e *= 0.4f, a->send_r *= 0.5f;   /* la secuencia grave: más seca */
-        if (k == 2)                                 /* 0.2.10: el contra, algo más oscuro y algo más seco */
-            a->base *= 0.7f, a->send_e *= 0.7f;
-        if (k == 3)                                 /* 0.2.12: el alto, algo más brillante, con más eco */
-            a->base *= 1.3f, a->send_e *= 1.2f;
+        if (k == 2)                                 /* 0.2.10: el contra, algo más seco (0.2.12.1: ya no más oscuro: */
+            a->send_e *= 0.7f;                      /* se perdía, 8 dB por debajo del arpegio) */
+        if (k == 3)                                 /* 0.2.12: el alto, más brillante (0.2.12.1: el filtro sigue a sus */
+            a->base *= 3.0f, a->send_e *= 1.2f;     /* notas, una octava arriba: antes las tapaba, 16 dB por debajo) */
         a->pan_w = k == 1 ? 0.0f : 0.7f;           /* 0.2.2.1: más abierto (antes 0,45), para separarse de la melodía */
     }
     {   /* 0.2.11: cómo se colocan los arpegios en esta canción (de la semilla, sin tocar el azar de nadie) */
@@ -304,7 +304,7 @@ static void render_arps(uint32_t n)
             } else if (k == 3)                  /* 0.2.12: quietos o con retardo, el alto arriba en el centro */
                 pn = 0.0f;
             else if (ar_pan_modo == PAN_FIJO)
-                pn = k == 0 ? 0.6f * ar_lado : -0.6f * ar_lado;
+                pn = k == 0 ? 0.8f * ar_lado : -0.8f * ar_lado;   /* 0.2.12.1: más separados (antes 0,6) */
             else
                 pn = k == 0 ? ar_lado : -0.4f * ar_lado;   /* con retardo: el original del todo a su lado */
             ar_pl[k][sb] = fm_cosf((pn + 1.0f) * (FM_PI / 4.0f));
@@ -318,6 +318,6 @@ static void render_arps(uint32_t n)
                 break;
             }
         }
-        EN_FAR(arp_kernel)(n, k, (k == 1 ? 0.22f * seq_lv : k == 2 ? 0.20f * arp_lv : k == 3 ? 0.16f * arp_lv : 0.24f * arp_lv) * dens_g);   /* 0.2.6: niveles de ARP y SEQ */   /* bajo la melodía; 0.2.1.1 y 0.2.2.1: más alto, se perdía con ella */
+        EN_FAR(arp_kernel)(n, k, (k == 1 ? 0.22f * seq_lv : k == 2 ? 0.30f * arp_lv : k == 3 ? 0.34f * arp_lv : 0.24f * arp_lv) * dens_g);   /* 0.2.6: niveles de ARP y SEQ */   /* bajo la melodía; 0.2.1.1 y 0.2.2.1: más alto, se perdía con ella */
     }
 }

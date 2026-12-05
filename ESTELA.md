@@ -109,3 +109,5 @@ Compilar (la toolchain y el SDK de JieLi están en la copia de `compilacion/`, f
 - **0.2.12**: medida de Carlos con la 0.2.11.1: CPU ~40, pico 47. El arpegio alto: `alto_en` y `alto` en
   `esc_arreglo` (tiradas al final del flujo 10), `esc_nota_arreglo` voz 3 (secciones desde el 40 %, sin inicio ni
   final); `estela_arp.c` AR_N 4 (k 3, canal 11); `amb.c` `notes_off` canal 11. `melodia/src` al día.
+- **0.2.12.1**: Carlos no oía el contra ni el alto (medido: −8 y −16 dB respecto al arpegio). Contra sin oscurecer y
+  ganancia 0,30; alto con base x3, ganancia 0,34 y velocidad 80; fijo a ±0,8.

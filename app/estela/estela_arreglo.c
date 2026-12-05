@@ -296,8 +296,8 @@ int esc_nota_arreglo(const esc_cancion *c, int voz, int t, int *vel, int *dur, i
         for (k = 0; k < 3 && n < 0; k++)
             if (ALT[k] != ps->tono) n = nota_paso(c, &c->arr.alto, e, 0, ALT[k], 1, t, *dur);
         if (n < 0) return 0;
-        *vel = 70;
-        if (mel_en(c, t)) *vel -= 6;                    /* arriba, cerca de la melodía: un poco más bajo con ella */
+        *vel = 80;                                      /* 0.2.12.1: más presente (antes 70, -6 con la melodía) */
+        if (mel_en(c, t)) *vel -= 3;                    /* arriba, cerca de la melodía: un poco más bajo con ella */
         return n;
     }
     if (voz == 2) {                                     /* 0.2.10: el contra-arpegio */
