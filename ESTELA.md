@@ -144,3 +144,6 @@ Compilar (la toolchain y el SDK de JieLi están en la copia de `compilacion/`, f
 - **0.2.17**: `estela_cuerdas.c` `pad_hs` (+1/-1/0), `pad_hs_d` (12-20 ms) de un hash de la semilla (0x9E3779B1, al
   cambiar de canción en `render_strings`); en `str_kernel` el centro `m` de un lado se cambia por `ens[ens_w - d]`.
   `tests/escucha/pad_retardo.amb`.
+- **0.2.18**: `ui.c` `help_lines` en castellano (HOME, LFO, SEQ, FX, GLO, EDIT, REC, OCT-/OCT+), say/warn y la
+  tabla de `speak_dump`; KNOB_LABEL de FX y GLO, Luces No/Si/Teclas. `amb.c` ETIME_NAME "1 comp"... y ONOFF No/Si
+  (`amb_test.c` espera "1 comp"). EDIT dice SIGUIENTE CANCION sin "al compás": con canción, C_NEXT la acaba ya.

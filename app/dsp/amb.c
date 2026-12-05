@@ -71,7 +71,7 @@ void en_piece(int i, int16_t *par, uint16_t *pool)
     *pool = EN_MODE_POOL[PIECES[i].v[P_MODE]];
 }
 
-static const char *const ETIME_NAME[6] = {"1/4.", "1/2", "1/2.", "1 bar", "2 bars", "4 bars"};
+static const char *const ETIME_NAME[6] = {"1/4.", "1/2", "1/2.", "1 comp", "2 comp", "4 comp"};
 static const float ETIME_BEATS[6] = {1.5f, 2.0f, 3.0f, 4.0f, 8.0f, 16.0f};
 
 static char *itoa_s(int v, char *b)
@@ -96,7 +96,7 @@ static float drift_secs(int v) { return 20.0f * fm_exp2f((float)v * 0.039069f); 
 
 void en_param_text(int i, int v, char *b)
 {
-    static const char *const ONOFF[2] = {"Off", "On"};
+    static const char *const ONOFF[2] = {"No", "Si"};
     const char *s = 0;
     if (i == P_ETIME)
         s = ETIME_NAME[(unsigned)v < 6u ? v : 0];

@@ -36,8 +36,8 @@ static const char *const KNOB_LABEL[NVIEWS][4] = {
     {"Nivel", "Filtro", "Octava", "Eco"},
     {"Nivel", "Octava", "Glide", ""},
     {"Secuencia", "Percusion", "Tono", ""},
-    {"Echo", "Echo time", "Reverb", "Size"},
-    {"Root", "Tune", "MIDI out", "Lights"},
+    {"Eco", "Tiempo eco", "Reverb", "Tamano"},
+    {"Tonica", "Afinar", "MIDI", "Luces"},
     {"", "", "", ""},
 };
 
@@ -224,7 +224,7 @@ static const char *knob_name(int k)
 {
     if (k < P_NPARAMS)
         return en_param_info(k)->name;
-    return k == K_LEDS ? "Lights" : k == K_CPU ? "CPU" : "";
+    return k == K_LEDS ? "Luces" : k == K_CPU ? "CPU" : "";
 }
 static void knob_text(int k, char *b)
 {
@@ -234,7 +234,7 @@ static void knob_text(int k, char *b)
     } else if (k < P_NPARAMS) {
         en_param_text(k, v, b);
     } else if (k == K_LEDS) {                    /* On: the keys, and the unlit buttons glow; Keys: no glow */
-        const char *n = v == 2 ? "Keys" : v ? "On" : "Off";
+        const char *n = v == 2 ? "Teclas" : v ? "Si" : "No";
         while ((*b++ = *n++))
             ;
     } else if (k == K_CPU) {
@@ -302,16 +302,16 @@ static void toggle_note(int pc)                 /* a key: its note in or out of 
     int rel = (pc - proj.par[P_ROOT] + 12) % 12;
     uint32_t p = proj.pool ^ (1u << rel);
     if (rel == 0) {
-        warn("THE ROOT STAYS", "(SETUP)");
+        warn("LA TONICA", "SE QUEDA");
         return;
     }
     if (pool_count(p) < 3) {
-        warn("3 NOTES", "AT LEAST");
+        warn("AL MENOS", "3 NOTAS");
         return;
     }
     proj.pool = (uint16_t)p;
     en_pool(p);
-    say(p >> rel & 1u ? "ADDED" : "REMOVED", EN_NOTE_NAME[pc]);
+    say(p >> rel & 1u ? "ANADIDA" : "QUITADA", EN_NOTE_NAME[pc]);
     mark_dirty();
 }
 
@@ -322,7 +322,7 @@ static void set_mode(int m)
     proj.pool = EN_MODE_POOL[m];
     en_set(P_MODE, m);
     en_pool(proj.pool);
-    say("MODE", EN_MODE_NAME[m]);
+    say("MODO", EN_MODE_NAME[m]);
     mark_dirty();
 }
 
@@ -332,7 +332,7 @@ static void set_piece(int i)                    /* the piece playing kept as it 
     project_apply();
     en_seed(plat_ms());
     en_regrow();
-    say_as("PIECE", piece_name(proj.piece), 0);
+    say_as("PIEZA", piece_name(proj.piece), 0);
     sp_piece();                                  /* a screen reader: the piece with its key and tempo */
     mark_dirty();
 }
@@ -372,7 +372,7 @@ static void reg_guardar(void)
                 ui.dirty = 0;
                 say("MANDOS GUARDADOS", proj.fav[i].nombre[0] ? proj.fav[i].nombre : t);
             } else
-                warn("NOT SAVED", "FLASH ERROR");
+                warn("NO GUARDADO", "ERROR DE MEMORIA");
             return;
         }
     if (proj.nfav >= NFAV) {
@@ -394,7 +394,7 @@ static void reg_guardar(void)
         ui.dirty = 0;
         say("FAVORITO", t);
     } else
-        warn("NOT SAVED", "FLASH ERROR");
+        warn("NO GUARDADO", "ERROR DE MEMORIA");
 }
 
 static void reg_borrar(void)
@@ -413,7 +413,7 @@ static void reg_borrar(void)
         ui.dirty = 0;
         say("BORRADO", t);
     } else
-        warn("NOT SAVED", "FLASH ERROR");
+        warn("NO GUARDADO", "ERROR DE MEMORIA");
 }
 
 /* ESTELA 0.2.16 (Carlos): el nombre de un favorito. En el Registro, EDIT sobre una fila empieza a escribir: SELECT mueve
@@ -455,7 +455,7 @@ static void nom_terminar(void)
         ui.dirty = 0;
         say("NOMBRE GUARDADO", n ? f->nombre : 0);
     } else
-        warn("NOT SAVED", "FLASH ERROR");
+        warn("NO GUARDADO", "ERROR DE MEMORIA");
 }
 static void nom_letra(int e)
 {
@@ -546,22 +546,22 @@ static void button(int b)
             break;
         }
         en_next();
-        say("NEXT CHORD", en_playing ? "ON THE BAR" : 0);
+        say("SIGUIENTE CANCION", 0);
         break;
     case B_PLAY:
         sp_tp.playing = !en_playing;
         sp_tp.play_t = plat_ms();
         if (en_playing) {
             en_play(0);
-            say("RESTING", 0);
+            say("EN PAUSA", 0);
         } else {
             en_seed(plat_ms());
             en_play(1);
-            say("GROWING", 0);
+            say("SONANDO", 0);
         }
         break;
     case B_REC:
-        say("FREEZE", en_frozen ? "OFF" : "ON");
+        say("CONGELAR", en_frozen ? "NO" : "SI");
         en_freeze(!en_frozen);                   /* the engine takes it at its next block */
         break;
     case B_OCTDN: case B_OCTUP:
@@ -569,7 +569,7 @@ static void button(int b)
         {
             char t[8];
             en_param_text(P_BOCT, proj.par[P_BOCT], t);
-            say("BELL OCTAVE", t);
+            say("OCTAVA DEL ARPEGIO", t);
         }
         break;
     case B_SEL:                                 /* ESTELA 0.2.8: en el Registro, viajar a la fila elegida */
@@ -1901,17 +1901,17 @@ static int help_lines(int b, const char *l[HELP_LINES])
     int n = 0;
 #define L(t) (l[n++] = (t))
     switch (b) {
-    case B_HOME: L("THE GARDEN"); L("TEMPO, EVOLVE, MOTION, DRIFT"); L("+ SELECT: TEMPO"); break;
+    case B_HOME: L("EL VIAJE"); L("BRILLO, DENSIDAD, DERIVA,"); L(" ESPACIO"); L("MANTENLO + SELECT: TEMPO"); break;
     case B_ENV: L("MEZCLA: SELECT ELIGE"); L("PRESETS: SU VOLUMEN"); L("MANDOS: LOS DE ESA CAPA"); break;
     case B_ARP: L("ARPEGIOS"); L("SELECT: GRAVE, MEDIO, ALTO"); L("PRESETS: SU VOLUMEN"); break;
-    case B_LFO: L("THE BASS"); L("LEVEL, OCTAVE, GLIDE, FIFTH"); break;
-    case B_SEQ: L("THE PULSE"); L("LEVEL, HITS, SWING, HATS"); break;
-    case B_FX: L("THE SPACE"); L("ECHO, ECHO TIME, REVERB,"); L("SIZE"); break;
-    case B_GLO: L("SETUP"); L("ROOT, TUNE, MIDI OUT, LIGHTS"); break;
-    case B_EDIT: L("THE NEXT CHORD,"); L("ON THE NEXT BAR"); break;
-    case B_REC: L("FREEZE: THE CHORD HOLDS"); L(" AND THE REVERB RINGS ON"); L("AGAIN: THAW"); break;
-    case B_OCTDN: L("THE BELLS AN OCTAVE DOWN"); L("WITH OCT+, 5 S: UPDATE MODE"); break;
-    case B_OCTUP: L("THE BELLS AN OCTAVE UP"); L("WITH OCT-, 5 S: UPDATE MODE"); break;
+    case B_LFO: L("EL BAJO"); L("NIVEL, OCTAVA, GLIDE"); break;
+    case B_SEQ: L("LA SECUENCIA"); L("SECUENCIA, PERCUSION, TONO"); break;
+    case B_FX: L("LA ATMOSFERA"); L("ECO, TIEMPO DE ECO,"); L(" REVERB, TAMANO"); break;
+    case B_GLO: L("AJUSTES"); L("TONICA, AFINACION,"); L(" SALIDA MIDI, LUCES"); break;
+    case B_EDIT: L("LA CANCION SIGUIENTE"); L("EN EL REGISTRO:"); L(" EL NOMBRE DEL FAVORITO"); break;
+    case B_REC: L("CONGELAR: LA CANCION"); L(" SE QUEDA EN SU ACORDE"); L("OTRA VEZ: SIGUE"); break;
+    case B_OCTDN: L("EL ARPEGIO UNA OCTAVA"); L(" MAS GRAVE"); L("CON OCT+, 5 S: ACTUALIZAR"); break;
+    case B_OCTUP: L("EL ARPEGIO UNA OCTAVA"); L(" MAS AGUDO"); L("CON OCT-, 5 S: ACTUALIZAR"); break;
     case B_SAVE: L("PULSA: EL REGISTRO"); L("MANTENLO: GUARDA LOS MANDOS"); L(" Y LA CANCION AL REGISTRO"); break;
     default: break;
     }
@@ -2391,7 +2391,7 @@ static void speak(void)
     }
     if (en_playing != sp_tp.playing && now - sp_tp.play_t > 150u) {   /* MIDI start / stop */
         sp_tp.playing = en_playing;
-        ann_say(en_playing ? "GROWING" : "RESTING", 0, 0);
+        ann_say(en_playing ? "SONANDO" : "EN PAUSA", 0, 0);
     }
     if (en_ext != sp.ext) {                           /* a MIDI clock arrived, or stopped */
         sp.ext = en_ext;
@@ -2447,10 +2447,10 @@ static void sp_print(const char *kind, const char *t) { printf("%s\t%s\n", kind,
 static void speak_dump(void)
 {
     static const char *const MSG[][2] = {{"UPDATE MODE IN", "3.."}, {"UPDATE MODE", "CANCELLED"},
-                                         {"NEXT CHORD", "ON THE BAR"}, {"NEXT CHORD", 0}, {"RESTING", 0},
-                                         {"GROWING", 0}, {"FREEZE", "ON"}, {"FREEZE", "OFF"}, {"SAVED", 0}};
-    static const char *const WARN[][2] = {{"THE ROOT STAYS", "(SETUP)"}, {"3 NOTES", "AT LEAST"},
-                                          {"NOT SAVED", "FLASH ERROR"}};
+                                         {"SIGUIENTE CANCION", 0}, {"EN PAUSA", 0},
+                                         {"SONANDO", 0}, {"CONGELAR", "SI"}, {"CONGELAR", "NO"}, {"SAVED", 0}};
+    static const char *const WARN[][2] = {{"LA TONICA", "SE QUEDA"}, {"AL MENOS", "3 NOTAS"},
+                                          {"NO GUARDADO", "ERROR DE MEMORIA"}};
     project_t keep = proj;
     uint8_t keep_view = ui.view, keep_help = ui.help, keep_dirty = ui.dirty, keep_play = sp_tp.playing;
     uint8_t keep_ext = en_ext, keep_frozen = en_frozen, keep_rest = en_pulse_rest;
@@ -2521,19 +2521,19 @@ static void speak_dump(void)
         sp_print("WARN", t);
     }
     for (x = 0; x < 12; x++) {
-        msg_text("ADDED", EN_NOTE_NAME[x], t);
+        msg_text("ANADIDA", EN_NOTE_NAME[x], t);
         sp_print("MSG", t);
-        msg_text("REMOVED", EN_NOTE_NAME[x], t);
+        msg_text("QUITADA", EN_NOTE_NAME[x], t);
         sp_print("MSG", t);
     }
     for (x = 0; x < EN_NMODES; x++) {
-        msg_text("MODE", EN_MODE_NAME[x], t);
+        msg_text("MODO", EN_MODE_NAME[x], t);
         sp_print("MSG", t);
     }
     for (x = -2; x <= 2; x++) {
         char o[8];
         en_param_text(P_BOCT, x, o);
-        msg_text("BELL OCTAVE", o, t);
+        msg_text("OCTAVA DEL ARPEGIO", o, t);
         sp_print("MSG", t);
     }
     for (x = 30; x <= 120; x += 45) {
