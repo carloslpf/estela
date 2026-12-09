@@ -88,7 +88,13 @@ static float swp_peak, swp_pan0, swp_pan1;     /* 0.1.3.2: el barrido cruza el e
 
 
 /* -------------------------------------------------------------- cósmico --- */
-enum { CZ_NO, CZ_LASER, CZ_GORJEO, CZ_METEOR, CZ_SONDA, CZ_LATIGO, CZ_LLUVIA, CZ_ONDA, CZ_N };
+/* 0.3.5 (Carlos: el látigo y el gorjeo sonaban a pájaro; fuera lo rápido): cósmicos lentos y expansivos, al estilo de
+ * los sintetizadores de los 70 (ESTUDIO_cosmicos_arpegios.md). Todos entran y salen despacio (envolvente trapezoidal:
+ * sube 2-4 s, se queda, cae 3-6 s) y duran 8-15 s: BURBUJAS (gotas graves de un resonador, que van subiendo), ANILLO
+ * (dos senos multiplicados; el segundo se desliza), NEBULOSA (ruido por un filtro muy resonante que barre despacio),
+ * DERIVA (tres osciladores casi juntos que se separan y se juntan), SONDA (la baliza, lenta y grave) y ONDA CORTA (la
+ * radio, buscando más despacio). Fuera: haz, gorjeo, meteoritos, látigo y lluvia. */
+enum { CZ_NO, CZ_BURBUJAS, CZ_ANILLO, CZ_NEBULOSA, CZ_SONDA, CZ_DERIVA, CZ_ONDA, CZ_N };
 static struct {
     uint8_t tipo;
     float s1, s2, fc, ftgt;                     /* 0.2.29: el resonador de la lluvia y el filtro de la onda corta */
@@ -96,10 +102,11 @@ static struct {
     float lfo, lfo_inc, lfo_dep, ratio, idx, idec;
     uint32_t t, len, next, gap;                 /* muestras: desde que empezó, cuánto dura, al próximo golpe */
     float base, top;                            /* sonda: de base a top (una octava) */
+    float sube, cae, ph3, lfo2, lfo2_inc;       /* 0.3.5: la envolvente (en muestras) y lo que deriva */
 } cz;
 
 /* 0.2.29: el paisaje de la canción */
-static uint8_t sp_pal[4] = {CZ_LASER, CZ_GORJEO, CZ_METEOR, CZ_SONDA};
+static uint8_t sp_pal[4] = {CZ_BURBUJAS, CZ_ANILLO, CZ_NEBULOSA, CZ_SONDA};
 static uint8_t sp_resp, sp_cinta, sp_asp, sp_boom;   /* respiración, siseo, aspirado, estruendo (en vez de...) */
 static uint8_t swp_asp;                         /* el barrido que suena es un aspirado */
 static float asp_i1, asp_i2, asp_p1, asp_p2;    /* sus dos tonos */
@@ -112,6 +119,7 @@ volatile uint8_t en_sp_var;                     /* para la pantalla: 1 siseo, 2 
 volatile uint8_t en_sp_pal[4], en_eco_tipo, en_rv_tipo;
 
 static float hz2inc(float hz) { return hz * (1.0f / EN_SR); }
+static float svf_f(float hz) { return 2.0f * fm_sin_pi(FM_PI * fm_minf(hz * (1.0f / EN_SR), 0.15f)); }
 static float note_hz(float n) { return 440.0f * fm_exp2f((n - 69.0f) * (1.0f / 12.0f)); }   /* sin Tune: van libres */
 
 static float lvl_of(int fuerza) { return fm_clampf((float)fuerza * 0.01f, 0.3f, 1.0f); }
@@ -183,61 +191,48 @@ static void sp_fx_start(const esc_fx *f)
         cz.att = 0.0f;
         cz.amp = 0.0f;
         cz.s1 = cz.s2 = 0.0f;
-        switch (sp_pal[(f->tipo - FX_LASER) & 3]) {   /* 0.2.29: el de la paleta de la canción */
-        case CZ_LATIGO:                         /* 0.2.29: 1-3 chasquidos que caen en el eco, que se realimenta */
-            cz.tipo = CZ_LATIGO;
-            cz.len = (uint32_t)(fm_clampf(secs * 1.5f, 1.0f, 3.0f) * EN_SR);
-            cz.next = 0;
-            cz.gap = (uint32_t)(sp_range(0.6f, 1.2f) * EN_SR);
+        cz.tipo = sp_pal[(f->tipo - FX_LASER) & 3];   /* 0.2.29: el de la paleta de la canción */
+        (void)secs;                             /* 0.3.5: duran lo suyo, no lo que dura el hueco */
+        cz.len = (uint32_t)(sp_range(8.0f, 15.0f) * EN_SR);
+        cz.sube = sp_range(2.0f, 4.0f) * EN_SR;
+        cz.cae = sp_range(3.0f, 6.0f) * EN_SR;
+        cz.next = 0;
+        cz.ph3 = cz.lfo2 = 0.0f;
+        cz.lfo_inc = hz2inc(sp_range(0.05f, 0.12f));
+        cz.lfo2_inc = hz2inc(sp_range(0.03f, 0.08f));
+        switch (cz.tipo) {
+        case CZ_BURBUJAS:                       /* gotas graves que suben poco a poco (una octava larga en todo) */
+            cz.base = fm_clampf(hz * 0.25f, 150.0f * cos_alt, 420.0f * cos_alt);
+            cz.top = cz.base * sp_range(1.6f, 2.2f);
+            cz.fc = svf_f(cz.base);
             break;
-        case CZ_LLUVIA:                         /* 0.2.29: chispas, unos segundos, que crecen y se van */
-            cz.tipo = CZ_LLUVIA;
-            cz.len = (uint32_t)(fm_clampf(secs * 2.0f, 3.0f, 7.0f) * EN_SR);
-            cz.next = 0;
+        case CZ_ANILLO:                         /* el segundo oscilador se desliza de una razón a otra, despacio */
+            cz.inc = hz2inc(fm_clampf(hz * 0.5f, 180.0f * cos_alt, 650.0f * cos_alt));
+            cz.ratio = sp_range(1.3f, 1.5f);
+            cz.top = sp_range(1.55f, 1.8f);
+            if (sp_frand() < 0.5f) {
+                const float r = cz.ratio;
+                cz.ratio = cz.top, cz.top = r;
+            }
             break;
-        case CZ_ONDA:                           /* 0.2.29: una emisora lejana */
-            cz.tipo = CZ_ONDA;
-            cz.len = (uint32_t)(fm_clampf(secs * 2.0f, 3.0f, 6.0f) * EN_SR);
+        case CZ_NEBULOSA:                       /* el filtro, de 200 Hz a 2 kHz y vuelta, una vez o una y media */
+            cz.base = 200.0f * cos_alt;
+            cz.lfo_inc = (sp_frand() < 0.5f ? 1.0f : 1.5f) / (float)cz.len;
+            break;
+        case CZ_DERIVA:                         /* tres osciladores: la nota, casi la nota y su quinta, graves */
+            cz.inc = hz2inc(fm_clampf(hz * 0.25f, 110.0f * cos_alt, 330.0f * cos_alt));
+            break;
+        case CZ_ONDA:                           /* 0.2.29: una emisora lejana (0.3.5: busca más despacio) */
             cz.base = fm_clampf(hz, 500.0f * cos_alt, 1500.0f * cos_alt);
             cz.inc = hz2inc(cz.base);
             cz.inc_end = cz.inc;
             cz.fc = cz.ftgt = sp_range(900.0f, 2200.0f) * cos_alt;
-            cz.lfo_inc = hz2inc(sp_range(0.5f, 0.9f));
-            cz.next = 0;
+            cz.lfo_inc = hz2inc(sp_range(0.2f, 0.4f));
             break;
-        case CZ_LASER: {                        /* 0.2.23 (Carlos: el láser no convencía): el Haz, un rayo lejano.
-                                                 * Dos senos casi iguales que baten despacio, con un brillo una
-                                                 * octava arriba y un temblor de 4-7 Hz; baja media octava o una en
-                                                 * 2-4,5 s, crece y se apaga (seno al cuadrado) y cruza el estéreo */
-            float d = fm_clampf(secs * 2.0f, 2.0f, 4.5f);
-            cz.tipo = CZ_LASER;
-            cz.len = (uint32_t)(d * EN_SR);
-            cz.inc = hz2inc(fm_clampf(hz, 300.0f * cos_alt, 1800.0f * cos_alt));
-            cz.sweep = fm_exp2f(-sp_range(0.5f, 1.0f) / (d * EN_SR));   /* por muestra */
-            cz.ratio = 1.0f + sp_range(0.003f, 0.008f);                 /* el segundo, unos cents arriba: el batido */
-            cz.lfo_inc = hz2inc(sp_range(4.0f, 7.0f));
-            cz.amp = 0.0f;
-            break;
-        }
-        case CZ_GORJEO:                         /* ráfagas de 50-400 ms con un LFO de tono de 10-30 Hz */
-            cz.tipo = CZ_GORJEO;
-            cz.len = (uint32_t)(fm_clampf(secs, 0.4f, 2.0f) * EN_SR);
-            cz.base = hz;
-            cz.next = 0;
-            break;
-        case CZ_METEOR:                         /* 5-20 pitidos, cada vez más espaciados */
-            cz.tipo = CZ_METEOR;
-            cz.len = (uint32_t)(fm_clampf(secs, 1.0f, 4.0f) * EN_SR);
-            cz.base = hz;
-            cz.next = 0;
-            cz.gap = (uint32_t)(0.06f * EN_SR);
-            break;
-        default:                                /* FX_SONDA: una baliza que sube una octava, despacio */
+        default:                                /* CZ_SONDA: una baliza lejana que sube una octava (0.3.5: lenta) */
             cz.tipo = CZ_SONDA;
-            cz.len = (uint32_t)(fm_clampf(secs, 2.0f, 8.0f) * EN_SR);
-            cz.base = hz * 0.5f;
-            cz.top = hz;
-            cz.next = 0;
+            cz.base = hz * 0.25f;
+            cz.top = hz * 0.5f;
             cz.ratio = 1.41f;
             break;
         }
@@ -273,7 +268,7 @@ static void sp_song_load(void)
     if (!sp_x)
         sp_x = 0x2545F491u;
     if (song) {                                 /* 0.2.29: el paisaje (de la semilla, con un hash: el azar no se toca) */
-        static const uint8_t W[2][CZ_N] = {{0, 10, 15, 15, 15, 10, 20, 15}, {0, 20, 10, 15, 5, 25, 10, 15}};
+        static const uint8_t W[2][CZ_N] = {{0, 20, 15, 20, 15, 20, 10}, {0, 15, 25, 15, 20, 10, 15}};   /* 0.3.5 */
         const uint8_t *w = W[song->estilo == EST_PULSO ? 1 : 0];
         uint32_t h = song->semilla * 0x7FEB352Du + 0x165667B1u, usado = 0, u;
         int i, n;
@@ -319,16 +314,18 @@ static void sp_song_load(void)
     }
 }
 
-/* 0.2.29: para escucharlos en el simulador (fxprobar N): 1-7 un cósmico (CZ_*), 8 olas, 9 respiración, 10 viento,
+/* 0.2.29: para escucharlos en el simulador (fxprobar N): 1-6 un cósmico (CZ_*; 0.3.5: los nuevos), 8 olas, 9 respiración, 10 viento,
  * 11 siseo, 12 subida, 13 aspirado, 14 caída, 15 estruendo. Con la fuerza 85 y unos 2 compases */
 void en_fx_probar(int k)
 {
     esc_fx f;
     f.ini = 0, f.dur = 32, f.nota = 84, f.fuerza = 85;
-    if (k >= 1 && k <= 7) {
+    if (k >= 1 && k <= 6) {
         sp_pal[0] = (uint8_t)k;
         cz.tipo = CZ_NO;
         f.tipo = FX_LASER;
+    } else if (k == 7) {
+        return;
     } else if (k <= 9) {
         sp_resp = (uint8_t)(k == 9), f.tipo = FX_OLAS, f.dur = 64;
     } else if (k <= 11) {
@@ -380,7 +377,6 @@ EN_INL float svf_step(nz_t *z, float x, float *bp)   /* Chamberlin: devuelve el 
     return z->s2;
 }
 
-static float svf_f(float hz) { return 2.0f * fm_sin_pi(FM_PI * fm_minf(hz * (1.0f / EN_SR), 0.15f)); }
 
 static void sp_control(uint32_t n)              /* una vez por trozo: los paseos y las envolventes lentas */
 {
@@ -601,58 +597,93 @@ static void render_space(uint32_t n)
     if (cz.tipo == CZ_NO)
         return;
     {
-        float gl = 0.0f, gr = 0.0f;
+        float gl = fm_cosf((cz.pan + 1.0f) * (FM_PI / 4.0f)), gr = fm_sinf((cz.pan + 1.0f) * (FM_PI / 4.0f));
         const float ckf = 1.0f - fm_expf(-FM_TWO_PI * 1500.0f / EN_SR);
         const float g = cz.lvl * 0.4f * dens_g * cos_lv; /* 0.3.1: y su nivel de la Mezcla; picos ~8 dB bajo los del pad, y el eco; 0.2.5: Densidad */
         for (j = 0; j < n; j++) {
             float x;
-            if (!(j & 31u)) {                   /* 0.1.3: el estéreo se mueve (Carlos: "que jueguen con el estéreo") */
-                if (cz.tipo == CZ_LASER)        /* cruza de un lado al otro mientras cae */
-                    cz.pan = cz.pan0 + (cz.pan1 - cz.pan0) * fm_minf((float)cz.t / (float)cz.len, 1.0f);
-                else if (cz.tipo == CZ_SONDA)   /* la baliza se aleja de un lado al otro, despacio */
-                    cz.pan = cz.pan0 + (cz.pan1 - cz.pan0) * fm_minf((float)cz.t / (float)cz.len, 1.0f);
-                gl = fm_cosf((cz.pan + 1.0f) * (FM_PI / 4.0f));
-                gr = fm_sinf((cz.pan + 1.0f) * (FM_PI / 4.0f));
-            }
             if (cz.t >= cz.len && cz.amp < 1e-4f) {
                 cz.tipo = CZ_NO;
                 break;
             }
-            switch (cz.tipo) {
-            case CZ_LATIGO:                     /* 0.2.29: el chasquido baja de ~3 kHz a ~250 Hz en ~0,1 s */
-                if (cz.t >= cz.next && cz.t < cz.len) {
-                    cz.inc = hz2inc(sp_range(2400.0f, 3600.0f) * cos_alt);
-                    cz.inc_end = hz2inc(sp_range(200.0f, 320.0f) * cos_alt);
-                    cz.sweep = fm_expf(-1.0f / (sp_range(0.025f, 0.04f) * EN_SR));
-                    cz.amp = sp_range(0.8f, 1.0f);
-                    cz.dec = fm_expf(-5.0f / (sp_range(0.1f, 0.16f) * EN_SR));
-                    cz.next = cz.t + cz.gap;
-                    cz.pan = sp_range(-0.8f, 0.8f);
-                    eco_fbx = 0.14f;            /* el eco se realimenta (y se va solo, sp_control) */
-                    gl = fm_cosf((cz.pan + 1.0f) * (FM_PI / 4.0f));
-                    gr = fm_sinf((cz.pan + 1.0f) * (FM_PI / 4.0f));
-                }
-                x = 1.2f * sine(cz.ph) + 0.5f * sine(cz.ph * 2.0f);
-                cz.ph += cz.inc;
-                cz.inc = cz.inc_end + (cz.inc - cz.inc_end) * cz.sweep;
-                cz.amp *= cz.dec;
-                break;
-            case CZ_LLUVIA: {                   /* 0.2.29: una chispa de vez en cuando, más en medio */
-                const float u = fm_minf((float)cz.t / (float)cz.len, 1.0f), d = sine(u * 0.5f);
-                float in = 0.0f;
-                cz.amp = 1.0f;
-                if (cz.t < cz.len && (sp_rnd() >> 16) < (uint32_t)(d * d * 140.0f)) {   /* hasta ~95 por segundo */
-                    cz.fc = svf_f(fm_minf(sp_range(3500.0f, 8500.0f) * cos_alt, 9500.0f));   /* (el resonador, estable) */
-                    cz.pan = sp_range(-1.0f, 1.0f);
-                    gl = fm_cosf((cz.pan + 1.0f) * (FM_PI / 4.0f));
-                    gr = fm_sinf((cz.pan + 1.0f) * (FM_PI / 4.0f));
-                    in = sp_range(0.4f, 1.0f);
-                }
-                cz.s2 += cz.fc * cz.s1;         /* un resonador (casi sin pérdida): cada chispa, un brillo que suena */
-                cz.s1 += cz.fc * (in - cz.s2 - 0.01f * cz.s1);
-                x = 0.78f * cz.s1;
+            if (!(cz.t & 31u)) {                /* 0.3.5: la envolvente trapezoidal, suave en las esquinas */
+                const float t = (float)cz.t, fin = (float)cz.len;
+                float e = t < cz.sube ? t / cz.sube : t > fin - cz.cae ? (fin - t) / cz.cae : 1.0f;
+                e = fm_clampf(e, 0.0f, 1.0f);
+                cz.amp = e * e * (3.0f - 2.0f * e);
                 if (cz.t >= cz.len)
-                    cz.amp = fm_minf(fm_maxf(cz.s1 * cz.s1 * 50.0f, 0.0f), 1.0f) * 0.99f;   /* se apaga la última */
+                    cz.amp = 0.0f;
+                cz.pan = cz.pan0 + (cz.pan1 - cz.pan0) * fm_minf(t / fin, 1.0f);   /* cruza el estéreo, despacio */
+                gl = fm_cosf((cz.pan + 1.0f) * (FM_PI / 4.0f));
+                gr = fm_sinf((cz.pan + 1.0f) * (FM_PI / 4.0f));
+            }
+            cz.lfo += cz.lfo_inc;
+            if (cz.lfo >= 1.0f)
+                cz.lfo -= 1.0f;
+            cz.lfo2 += cz.lfo2_inc;
+            if (cz.lfo2 >= 1.0f)
+                cz.lfo2 -= 1.0f;
+            switch (cz.tipo) {
+            case CZ_BURBUJAS: {                 /* un resonador grave que recibe un golpe suave de vez en cuando */
+                const float u = fm_minf((float)cz.t / (float)cz.len, 1.0f);
+                if (cz.t >= cz.next && cz.t + (uint32_t)(0.5f * EN_SR) < cz.len) {
+                    const float hzb = cz.base * fm_exp2f(u * 1.0f) * fm_exp2f(sp_range(-0.15f, 0.15f));
+                    cz.fc = svf_f(fm_minf(hzb, cz.top));
+                    cz.ftgt = cz.fc * sp_range(1.15f, 1.3f);   /* cada gota sube un poco al sonar */
+                    cz.idx = sp_range(0.3f, 0.6f);   /* el golpe: medio ciclo de seno, sin clic */
+                    cz.gap = (uint32_t)(0.5f * EN_SR / fm_minf(hzb, cz.top));
+                    cz.mph = 0.0f;
+                    cz.next = cz.t + (uint32_t)(sp_range(0.35f, 1.0f) * EN_SR);
+                }
+                {
+                    float in = 0.0f;
+                    if (cz.mph < 0.5f) {
+                        in = cz.idx * sine(cz.mph);
+                        cz.mph += 0.5f / (float)(cz.gap ? cz.gap : 1u);
+                    }
+                    cz.fc += (cz.ftgt - cz.fc) * 0.0003f;
+                    cz.s2 += cz.fc * cz.s1;
+                    cz.s1 += cz.fc * (in - cz.s2 - 0.004f * cz.s1);
+                }
+                x = 1.15f * cz.s1;
+                break;
+            }
+            case CZ_ANILLO: {                   /* sen(a) x sen(b): las sumas y las diferencias, un brillo de nave */
+                const float u = fm_minf((float)cz.t / (float)cz.len, 1.0f), r = cz.ratio + (cz.top - cz.ratio) * u;
+                const float a = sine(cz.ph), b = sine(cz.mph);
+                x = 0.45f * a * b + 0.12f * a;
+                cz.ph += cz.inc * (1.0f + 0.004f * sine(cz.lfo));   /* un vibrato lentísimo */
+                cz.mph += cz.inc * r;
+                if (cz.mph >= 1.0f)
+                    cz.mph -= (float)(int)cz.mph;
+                break;
+            }
+            case CZ_NEBULOSA: {                 /* ruido por un paso banda que casi silba */
+                float w, hp;
+                if (!(cz.t & 31u)) {
+                    const float c = 0.5f - 0.5f * fm_cosf(FM_TWO_PI * cz.lfo_inc * (float)cz.t);
+                    cz.lfo_dep = svf_f(cz.base * fm_exp2f(3.3f * c));
+                }
+                sp_nz[1] = sp_nz[1] * 1664525u + 1013904223u;
+                w = (float)(int32_t)sp_nz[1] * (1.0f / 2147483648.0f);
+                cz.s2 += cz.lfo_dep * cz.s1;
+                hp = w - cz.s2 - 0.06f * cz.s1;
+                cz.s1 += cz.lfo_dep * hp;
+                x = 0.4f * cz.s1;
+                break;
+            }
+            case CZ_DERIVA: {                   /* la nota, otra que se aleja y vuelve (±18 cents), y la quinta, que
+                                                 * modula un poco a la primera: late, flota y se va */
+                const float d = 1.0f + 0.011f * sine(cz.lfo), q = 1.5f * (1.0f + 0.004f * sine(cz.lfo2));
+                const float c3 = sine(cz.ph3);
+                x = 0.22f * sine(cz.ph + 0.08f * (1.0f + sine(cz.lfo2)) * c3 + 2.0f) + 0.19f * sine(cz.mph) + 0.14f * c3;
+                cz.ph += cz.inc;
+                cz.mph += cz.inc * d;
+                cz.ph3 += cz.inc * q;
+                if (cz.mph >= 1.0f)
+                    cz.mph -= (float)(int)cz.mph;
+                if (cz.ph3 >= 1.0f)
+                    cz.ph3 -= (float)(int)cz.ph3;
                 break;
             }
             case CZ_ONDA: {                     /* 0.2.29: ruido de radio por un filtro estrecho, y un silbido que busca */
@@ -660,110 +691,45 @@ static void render_space(uint32_t n)
                 if (cz.t >= cz.next && cz.t < cz.len) {   /* buscando: el silbido y la emisora van a otro sitio */
                     cz.inc_end = hz2inc(cz.base * fm_exp2f(sp_range(-1.0f, 1.0f)));
                     cz.ftgt = sp_range(700.0f, 2600.0f) * cos_alt;
-                    cz.next = cz.t + (uint32_t)(sp_range(0.3f, 0.9f) * EN_SR);
+                    cz.next = cz.t + (uint32_t)(sp_range(1.2f, 2.5f) * EN_SR);   /* 0.3.5: antes, 0,3-0,9 s */
                 }
                 if (!(cz.t & 31u)) {
-                    const float u = fm_minf((float)cz.t / (float)cz.len, 1.0f), e = sine(u * 0.5f);
-                    cz.amp = e * (0.65f + 0.35f * sine(cz.lfo));   /* sube, se apaga y desvanece como la radio */
-                    cz.fc += (cz.ftgt - cz.fc) * 0.02f;
-                    cz.lfo_dep = svf_f(cz.fc);
+                    cz.fc += (cz.ftgt - cz.fc) * 0.005f;
+                    cz.idx = svf_f(cz.fc);
+                    cz.amp *= 0.7f + 0.3f * sine(cz.lfo);   /* se apaga y vuelve, como la radio */
                 }
-                cz.inc += (cz.inc_end - cz.inc) * 0.0004f;
-                cz.lfo += cz.lfo_inc;
-                if (cz.lfo >= 1.0f)
-                    cz.lfo -= 1.0f;
+                cz.inc += (cz.inc_end - cz.inc) * 0.0001f;
                 sp_nz[1] = sp_nz[1] * 1664525u + 1013904223u;
                 w = (float)(int32_t)sp_nz[1] * (1.0f / 2147483648.0f);
-                cz.s2 += cz.lfo_dep * cz.s1;
+                cz.s2 += cz.idx * cz.s1;
                 hp = w - cz.s2 - 0.12f * cz.s1;
-                cz.s1 += cz.lfo_dep * hp;
+                cz.s1 += cz.idx * hp;
                 x = 0.22f * cz.s1 + 0.3f * sine(cz.ph);
                 cz.ph += cz.inc;
                 break;
             }
-            case CZ_LASER: {                    /* 0.2.23: el Haz */
-                if (!(j & 31u)) {
-                    const float u = fm_minf((float)cz.t / (float)cz.len, 1.0f), e = sine(u * 0.5f);
-                    cz.amp = e * e;
+            default: {                          /* CZ_SONDA: un tono de campana de 0,6 s cada 1,5-2 s, que sube */
+                const float u = fm_minf((float)cz.t / (float)cz.len, 1.0f);
+                if (cz.t >= cz.next && cz.t + (uint32_t)(0.8f * EN_SR) < cz.len) {
+                    cz.inc = hz2inc(cz.base * fm_exp2f(u));
+                    cz.idx = 0.5f;
+                    cz.ftgt = 1.0f;
+                    cz.idec = 1.0f;                     /* (y entra en ~10 ms, sin clic) */
+                    cz.dec = fm_expf(-4.0f / (0.6f * EN_SR));
+                    cz.next = cz.t + (uint32_t)(sp_range(1.5f, 2.0f) * EN_SR);
                 }
-                x = (0.5f * sine(cz.ph) + 0.4f * sine(cz.mph) + 0.15f * sine(cz.ph * 2.0f)) *
-                    (0.75f + 0.25f * sine(cz.lfo)) * 0.8f;
-                cz.ph += cz.inc;
-                cz.mph += cz.inc * cz.ratio;
-                if (cz.mph >= 1.0f)
-                    cz.mph -= 1.0f;
-                cz.lfo += cz.lfo_inc;
-                if (cz.lfo >= 1.0f)
-                    cz.lfo -= 1.0f;
-                cz.inc *= cz.sweep;
+                {
+                    const float m = sine(cz.mph) * cz.idx;
+                    x = 1.4f * sine(cz.ph + m + 2.0f) * cz.ftgt * (1.0f - cz.idec);
+                    cz.idec *= 0.9955f;
+                    cz.ph += cz.inc;
+                    cz.mph += cz.inc * cz.ratio;
+                    if (cz.mph >= 1.0f)
+                        cz.mph -= 1.0f;
+                }
+                cz.ftgt *= cz.dec;
                 break;
             }
-            case CZ_GORJEO:
-                if (cz.t >= cz.next && cz.t < cz.len) {        /* una ráfaga nueva */
-                    float d = sp_range(0.05f, 0.4f);
-                    cz.inc = hz2inc(cz.base * fm_exp2f(sp_range(-0.25f, 0.5f)));
-                    cz.lfo_inc = hz2inc(sp_range(10.0f, 30.0f));
-                    cz.lfo_dep = sp_range(1.0f, 7.0f) * (1.0f / 12.0f);
-                    cz.amp = 1.0f;
-                    cz.dec = fm_expf(-5.0f / (d * EN_SR));
-                    cz.next = cz.t + (uint32_t)((d + sp_range(0.05f, 0.3f)) * EN_SR);
-                    cz.pan = sp_range(-0.9f, 0.9f);   /* 0.1.3: cada ráfaga, en otro sitio */
-                }
-                cz.lfo += cz.lfo_inc;
-                if (cz.lfo >= 1.0f)
-                    cz.lfo -= 1.0f;
-                {
-                    float p = cz.ph, tri = p < 0.5f ? 4.0f * p - 1.0f : 3.0f - 4.0f * p;
-                    x = 0.6f * sine(p) + 0.4f * tri;
-                    if (!(cz.t & 15u))
-                        cz.sweep = fm_exp2f(cz.lfo_dep * sine(cz.lfo));
-                    cz.ph += cz.inc * cz.sweep;
-                }
-                cz.amp *= cz.dec;
-                break;
-            case CZ_METEOR:
-                if (cz.t >= cz.next && cz.t < cz.len) {        /* un pitido: FM inarmónica, 20-120 ms */
-                    float d = sp_range(0.02f, 0.12f);
-                    cz.inc = hz2inc(cz.base * fm_exp2f(sp_range(-1.0f, 1.0f)));
-                    cz.ratio = sp_frand() < 0.5f ? 1.41f : 3.7f;
-                    cz.idx = sp_range(0.3f, 1.2f);
-                    cz.amp = sp_range(0.5f, 1.0f);
-                    cz.dec = fm_expf(-5.0f / (d * EN_SR));
-                    cz.idec = fm_expf(-8.0f / (d * EN_SR));
-                    cz.next = cz.t + cz.gap;
-                    cz.pan = sp_range(-1.0f, 1.0f);   /* 0.1.3: cada meteorito cae en otro sitio */
-                    cz.gap = (uint32_t)((float)cz.gap * sp_range(1.1f, 1.5f));   /* cada vez más espaciados */
-                }
-                {
-                    float m = sine(cz.mph) * cz.idx;
-                    x = sine(cz.ph + m + 2.0f);
-                    cz.ph += cz.inc;
-                    cz.mph += cz.inc * cz.ratio;
-                    if (cz.mph >= 1.0f)
-                        cz.mph -= 1.0f;
-                    cz.idx *= cz.idec;
-                }
-                cz.amp *= cz.dec;
-                break;
-            default:                            /* CZ_SONDA: un pitido de 80 ms cada medio segundo, que sube */
-                if (cz.t >= cz.next && cz.t < cz.len) {
-                    float t = (float)cz.t / (float)cz.len;
-                    cz.inc = hz2inc(cz.base * fm_exp2f(t));
-                    cz.idx = 0.5f;
-                    cz.amp = 1.0f - 0.6f * t;
-                    cz.dec = fm_expf(-5.0f / (0.08f * EN_SR));
-                    cz.next = cz.t + (uint32_t)(0.5f * EN_SR);
-                }
-                {
-                    float m = sine(cz.mph) * cz.idx;
-                    x = sine(cz.ph + m + 2.0f);
-                    cz.ph += cz.inc;
-                    cz.mph += cz.inc * cz.ratio;
-                    if (cz.mph >= 1.0f)
-                        cz.mph -= 1.0f;
-                }
-                cz.amp *= cz.dec;
-                break;
             }
             if (cz.ph >= 1.0f)
                 cz.ph -= (float)(int)cz.ph;
@@ -774,7 +740,7 @@ static void render_space(uint32_t n)
             mixl[j] += x * gl;
             mixr[j] += x * gr;
             rsend[j] += x * 0.7f;               /* como las campanas de AMB-1: mucho eco y placa */
-            esend[j] += x * (cz.tipo == CZ_LATIGO ? 1.8f : 0.85f) * cos_eco;   /* 0.2.29: el látigo, todo al eco; 0.3.2: su Eco */
+            esend[j] += x * 0.85f * cos_eco;    /* 0.3.2: su Eco */
             cz.t++;
         }
         cz.s1 = fm_flush(cz.s1), cz.s2 = fm_flush(cz.s2);

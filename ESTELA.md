@@ -231,3 +231,7 @@ Compilar (la toolchain y el SDK de JieLi están en la copia de `compilacion/`, f
   `modula`. Motor: `tempo_resp` en `tempo_set` (solo `step_len`; `echo_time` no se toca), `song_tick` lo pone en cada
   semicorchea, `song_load` lo vuelve a 0; el phaser al compás lo suma. UI: MOD en la Viaje. Host: `info`, `expect
   fase2|zona|modula|respira|tempo_resp`, `generar` cuenta zonas. Tests `fase2.amb`, `generador_v2.amb`.
+- **0.3.5**: `estela_espacio.c`: `CZ_BURBUJAS, CZ_ANILLO, CZ_NEBULOSA, CZ_SONDA, CZ_DERIVA, CZ_ONDA` (CZ_N 7), con
+  envolvente trapezoidal (`cz.sube`, `cz.cae`), `len` 8-15 s y paneo lento; paleta con pesos nuevos; `fxprobar` 1-6.
+  `ui.c`: nombres y dibujos de los nuevos. `estela_arp.c`: Octava con `par[P_BOCT] - 1` y suelo 45 (contra 48).
+  `estela_arreglo.c`: ácido 0,15 en Pulso; sin efectos propios en la modulación. Test `efectos.amb`.

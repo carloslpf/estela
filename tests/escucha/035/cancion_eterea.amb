@@ -1,0 +1,10 @@
+# ESTELA 0.3.5: una cancion Eterea entera (los cosmicos nuevos, en su sitio)
+wait 2000
+cadena 1
+algo 1
+tap EDIT
+wait 1500
+info
+wav eterea.wav
+wait 200000
+wavstop

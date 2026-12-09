@@ -1,0 +1,16 @@
+# ESTELA 0.3.5: los arpegios una octava mas abajo. Una cancion de Pulso: 30 s con la Octava en 0 (la nueva) y 30 s en
+# +1 (como sonaban antes)
+wait 2000
+cadena 1
+algo 2
+tap EDIT
+wait 45000
+info
+expect par21 0
+wav arp_nuevo.wav
+wait 30000
+wavstop
+par 21 1
+wav arp_antes.wav
+wait 30000
+wavstop

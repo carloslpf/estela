@@ -1,0 +1,44 @@
+# ESTELA 0.3.5: los seis cosmicos nuevos, solos (sin pad, melodia, arpegios ni ruido), 16 s cada uno: burbujas,
+# anillo, nebulosa, sonda, deriva, onda corta
+wait 3000
+par 0 0
+par 1 0
+par 2 0
+par 3 0
+par 7 0
+par 28 0
+par 29 0
+par 30 0
+par 31 0
+par 45 0
+wait 3000
+fxprobar 1
+wav solo1.wav
+wait 16000
+wavstop
+wait 1000
+fxprobar 2
+wav solo2.wav
+wait 16000
+wavstop
+wait 1000
+fxprobar 3
+wav solo3.wav
+wait 16000
+wavstop
+wait 1000
+fxprobar 4
+wav solo4.wav
+wait 16000
+wavstop
+wait 1000
+fxprobar 5
+wav solo5.wav
+wait 16000
+wavstop
+wait 1000
+fxprobar 6
+wav solo6.wav
+wait 16000
+wavstop
+wait 1000

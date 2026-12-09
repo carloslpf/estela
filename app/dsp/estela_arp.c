@@ -225,8 +225,17 @@ static void ar_song_tick(int t)
         n = esc_nota_arreglo(song, k, t, &vel, &dur, &slide);
         if (!n)
             continue;
-        if (k != 1 && n + 12 * par[P_BOCT] >= 24 && n + 12 * par[P_BOCT] <= 100)
-            n += 12 * par[P_BOCT];              /* 0.2.6: Octava del arpegio (ARP) */
+        if (k != 1) {                           /* 0.2.6: Octava del arpegio (ARP). 0.3.5 (Carlos: sonaban agudos, casi
+                                                 * ácidos): una octava más abajo; el 0 suena como el -1 de antes. Sin
+                                                 * meterse donde el bajo (36-50): lo que caería por debajo de 45 (el
+                                                 * contra-arpegio, de 48) sube una octava */
+            const int piso = k == 2 ? 48 : 45;
+            n += 12 * (par[P_BOCT] - 1);
+            while (n < piso)
+                n += 12;
+            while (n > 100)
+                n -= 12;
+        }
         {
             const int ligada = a->slide && a->sonando;    /* la anterior pedía slide: se liga, sin volver a atacar */
             ar_off(a);

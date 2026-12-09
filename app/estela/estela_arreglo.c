@@ -636,7 +636,7 @@ void esc_arreglar(esc_cancion *c)
     a->arp[0].estilo = a->arp[1].estilo = a->seq.estilo = ARP_NO;
     if (hay_arp) {
         static const float WE[ARP_N] = {0, 0, 0.20f, 0.30f, 0.50f};
-        static const float WP[ARP_N] = {0, 0.35f, 0.40f, 0.25f, 0};
+        static const float WP[ARP_N] = {0, 0.15f, 0.50f, 0.35f, 0};   /* 0.3.5: menos ácido (antes 0,35) */
         gen_patron(&r, est_pick(&r, etereo ? WE : WP, ARP_N), 0, &a->arp[0]);
         variar_patron(&r, &a->arp[0], &a->arp[1]);
     }
@@ -747,14 +747,6 @@ void esc_arreglar(esc_cancion *c)
     }
     if (c->crece) arreglo_crece(c, hay_arp, hay_seq);
     gen_efectos(&r, c);
-    if (c->modula) {
-        /* 0.3.4: la modulación, preparada: una subida de ruido en el compás de antes y una caída al entrar en la zona
-         * nueva (y al volver). Sin azar: lo demás del arreglo no cambia */
-        int m;
-        for (m = 1; m < c->nsec; m++)
-            if (c->sec[m].zona != c->sec[m - 1].zona) {
-                poner_fx(c, FX_SUBIDA, c->sec[m].ini - 16, 16, 0, 80);
-                poner_fx(c, FX_CAIDA, c->sec[m].ini, 16, 0, 75);
-            }
-    }
+    /* 0.3.4 preparaba la modulación con una subida y una caída de ruido; 0.3.5 (Carlos: el ruido sonaba dos veces y
+     * el cambio se notaba): sin nada propio, con lo que ya trae el arreglo */
 }

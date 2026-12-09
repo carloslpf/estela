@@ -1932,14 +1932,14 @@ static int32_t horizonte(int32_t x)             /* la curva del planeta: más al
     return 112 + d * d / 1600;
 }
 
-static const char *const CZ_NOMBRE[8] = {"", "HAZ", "GORJEO", "METEORITOS", "SONDA", "LATIGO", "LLUVIA", "ONDA CORTA"};
+static const char *const CZ_NOMBRE[8] = {"", "BURBUJAS", "ANILLO", "NEBULOSA", "SONDA", "DERIVA", "ONDA CORTA", ""};   /* 0.3.5 */
 
 static void atm_detalle(char *t)                /* la cabecera: lo que suena ("olas + laser") */
 {
     /* 0.2.29: con los lechos y los golpes de la canción (siseo, respiración, aspirado, estruendo) y la fase lenta */
     const char *const N[4] = {"bruma", (en_sp_var & 1u) ? "cinta" : "viento", (en_sp_var & 2u) ? "respira" : "olas",
                               (en_sp_var & 8u) ? "estruendo" : (en_sp_var & 4u) ? "aspirado" : "barrido"};
-    static const char *const CZ[8] = {"", "haz", "gorjeo", "meteoritos", "sonda", "latigo", "lluvia", "onda corta"};
+    static const char *const CZ[8] = {"", "burbujas", "anillo", "nebulosa", "sonda", "deriva", "onda corta", ""};
     const char *a[4];
     int n = 0, i, best = -1;
     float m = 0.05f;
@@ -1950,7 +1950,7 @@ static void atm_detalle(char *t)                /* la cabecera: lo que suena ("o
         best = 0;
     if (best >= 0)
         a[n++] = N[best];
-    if (en_cz_tipo && en_cz_tipo < 8)
+    if (en_cz_tipo && en_cz_tipo < 7)
         a[n++] = CZ[en_cz_tipo];
     if (en_fase_lenta && n < 2)
         a[n++] = "fase";
@@ -1990,58 +1990,58 @@ static void draw_atmosfera(void)
         if (y0 + 1 < MAIN_H)
             cv_rect(x, y0 + 1, 1, MAIN_H - y0 - 1, K_PANEL);
     }
-    if (en_cz_tipo && en_cz_tipo < 8 && en_cz_amp > 0.01f) {   /* el cósmico que suena */
+    if (en_cz_tipo && en_cz_tipo < 7 && en_cz_amp > 0.01f) {   /* el cósmico que suena */
         const float p = en_cz_prog, cx = 120.0f + en_cz_pan * 90.0f;
         const uint16_t c = K_COS;
         float hx = cx, hy = 40.0f;
         int i;
-        switch (en_cz_tipo) {
-        case 1:                                 /* láser: una estela que cae en diagonal */
-            hx = cx + 30.0f * p, hy = 12.0f + 70.0f * p;
-            for (i = 0; i < 24; i++)
-                px_blend((int32_t)(hx - (float)i * 1.3f), (int32_t)(hy - (float)i * 2.0f), c, (uint32_t)(16 - i * 16 / 24));
-            disc(hx, hy, 1.8f, K_TEXT);
-            break;
-        case 3:                                 /* meteoritos: rayas cortas */
-            for (i = 0; i < 3; i++) {
-                const float mx = cx - 30.0f + 30.0f * (float)i + 20.0f * p, my = 18.0f + 22.0f * (float)i + 40.0f * p;
+        switch (en_cz_tipo) {                   /* 0.3.5: los cósmicos lentos */
+        case 1:                                 /* burbujas: círculos que suben despacio */
+            hx = cx, hy = 70.0f - 40.0f * p;
+            for (i = 0; i < 6; i++) {
+                const float by = 96.0f - (float)((plat_ms() / 100u + (uint32_t)i * 15u) % 90u);
+                const float bx = cx - 12.0f + 5.0f * (float)i + 3.0f * fm_sinf(by * 0.15f + (float)i);
                 int k;
-                for (k = 0; k < 10; k++)
-                    px_blend((int32_t)(mx - (float)k), (int32_t)(my - (float)k * 0.6f), K_TEXT, (uint32_t)(14 - k));
+                for (k = 0; k < 8; k++)
+                    px_blend((int32_t)(bx + 2.5f * fm_cosf((float)k * 0.785f)), (int32_t)(by + 2.5f * fm_sinf((float)k * 0.785f)), c,
+                             (uint32_t)(12.0f * en_cz_amp));
             }
-            hx = cx, hy = 30.0f + 40.0f * p;
             break;
-        case 5:                                 /* 0.2.29: látigo: un chasquido horizontal que se apaga */
-            hx = cx, hy = 36.0f;
-            for (i = 0; i < 28; i++)
-                px_blend((int32_t)(hx - 14.0f + (float)i), (int32_t)(hy + 3.0f * fm_sinf((float)i * 0.7f)), c,
-                         (uint32_t)(16.0f * (1.0f - p)));
+        case 2:                                 /* anillo: un aro que late */
+            hx = cx, hy = 40.0f;
+            for (i = 0; i < 48; i++) {
+                const float a = (float)i * (FM_TWO_PI / 48.0f), rr = 12.0f + 3.0f * fm_sinf((float)plat_ms() * 0.002f);
+                px_blend((int32_t)(hx + rr * fm_cosf(a)), (int32_t)(hy + 0.5f * rr * fm_sinf(a)), c, (uint32_t)(14.0f * en_cz_amp));
+            }
+            disc(hx, hy, 1.5f, K_TEXT);
             break;
-        case 6:                                 /* 0.2.29: lluvia: chispas que caen */
-            for (i = 0; i < 14; i++) {
+        case 3:                                 /* nebulosa: una nube que respira */
+            hx = cx, hy = 40.0f;
+            for (i = 0; i < 40; i++) {
                 const uint32_t q = (uint32_t)i * 2654435761u;
-                const float sx = (float)(q >> 8 & 0xFFu) * (200.0f / 255.0f) + 20.0f,
-                            sy = (float)(((q >> 16 & 0xFFu) + plat_ms() / 20u) % 90u) + 6.0f;
-                px_blend((int32_t)sx, (int32_t)sy, K_TEXT, 12u);
-                px_blend((int32_t)sx, (int32_t)sy - 1, c, 6u);
+                const float a = (float)(q >> 8 & 0xFFu) * (FM_TWO_PI / 256.0f), rr = (float)(q >> 16 & 15u) * (1.0f + 0.3f * fm_sinf((float)plat_ms() * 0.001f));
+                px_blend((int32_t)(hx + 1.6f * rr * fm_cosf(a)), (int32_t)(hy + rr * fm_sinf(a)), c, (uint32_t)(10.0f * en_cz_amp));
             }
-            hx = 120.0f, hy = 30.0f;
             break;
-        case 7:                                 /* 0.2.29: onda corta: una onda que tiembla */
+        case 5:                                 /* deriva: dos ondas que se separan y se juntan */
+            hx = cx, hy = 40.0f;
+            for (i = 0; i < 60; i++) {
+                const float w = (float)i * 0.2f + (float)plat_ms() * 0.002f;
+                px_blend((int32_t)(hx - 30.0f + (float)i), (int32_t)(hy + 5.0f * fm_sinf(w)), c, (uint32_t)(12.0f * en_cz_amp));
+                px_blend((int32_t)(hx - 30.0f + (float)i), (int32_t)(hy + 5.0f * fm_sinf(w * 1.07f + 1.0f)), K_TEXT, (uint32_t)(8.0f * en_cz_amp));
+            }
+            break;
+        case 6:                                 /* 0.2.29: onda corta: una onda que tiembla */
             hx = cx, hy = 40.0f;
             for (i = 0; i < 60; i++)
                 px_blend((int32_t)(hx - 30.0f + (float)i), (int32_t)(hy + 4.0f * fm_sinf((float)i * 0.5f + (float)plat_ms() * 0.02f)),
                          c, 12u);
             break;
-        case 4:                                 /* sonda: un punto que sube */
+        default:                                /* sonda: un punto que sube */
             hx = cx, hy = 96.0f - 80.0f * p;
             for (i = 1; i < 10; i++)
                 px_blend((int32_t)hx, (int32_t)(hy + (float)i * 2.0f), c, (uint32_t)(12 - i));
             disc(hx, hy, 2.2f, c);
-            break;
-        default:                                /* gorjeo: una estrella que parpadea */
-            hx = cx, hy = 34.0f;
-            estrella((int32_t)hx, (int32_t)hy, ((plat_ms() / 90u) & 1u) ? K_TEXT : c);
             break;
         }
         {
