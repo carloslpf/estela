@@ -106,7 +106,7 @@ static struct {
 } cz;
 
 /* 0.2.29: el paisaje de la canción */
-static uint8_t sp_pal[4] = {CZ_BURBUJAS, CZ_ANILLO, CZ_NEBULOSA, CZ_SONDA};
+static uint8_t sp_pal[4] = {CZ_BURBUJAS, CZ_ANILLO, CZ_NEBULOSA, CZ_DERIVA};
 static uint8_t sp_resp, sp_cinta, sp_asp, sp_boom;   /* respiración, siseo, aspirado, estruendo (en vez de...) */
 static uint8_t swp_asp;                         /* el barrido que suena es un aspirado */
 static float asp_i1, asp_i2, asp_p1, asp_p2;    /* sus dos tonos */
@@ -268,7 +268,8 @@ static void sp_song_load(void)
     if (!sp_x)
         sp_x = 0x2545F491u;
     if (song) {                                 /* 0.2.29: el paisaje (de la semilla, con un hash: el azar no se toca) */
-        static const uint8_t W[2][CZ_N] = {{0, 20, 15, 20, 15, 20, 10}, {0, 15, 25, 15, 20, 10, 15}};   /* 0.3.5 */
+        static const uint8_t W[2][CZ_N] = {{0, 25, 20, 25, 0, 20, 10}, {0, 20, 30, 20, 0, 15, 15}};   /* 0.3.5; 0.3.6.1 (Carlos: la
+                                                                 * sonda sonaba a campana): sin sonda */
         const uint8_t *w = W[song->estilo == EST_PULSO ? 1 : 0];
         uint32_t h = song->semilla * 0x7FEB352Du + 0x165667B1u, usado = 0, u;
         int i, n;
@@ -288,7 +289,7 @@ static void sp_song_load(void)
                     break;
                 u -= w[c];
             }
-            while (usado >> c & 1u)             /* (el último, si los pesos se acabaron) */
+            while ((usado >> c & 1u) || !w[c])  /* (el último, si los pesos se acabaron; nunca uno sin peso) */
                 c = c % (CZ_N - 1) + 1;
             usado |= 1u << c;
             sp_pal[i] = (uint8_t)c;
