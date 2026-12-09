@@ -1,0 +1,24 @@
+# ESTELA 0.3.6: la escalera de arpegios (Eterea, cadena fija): la 3.a la lleva con contrapunto, la 5.a con copia; la
+# 1.a, no. Y el retardo de las cuerdas y de la melodia se pueden fijar (haas_ms, haas_mel) sin romper nada
+wait 2000
+cadena 1
+algo 1
+tap EDIT
+wait 2500
+expect escalera 0
+tap EDIT
+wait 2500
+tap EDIT
+wait 2500
+expect escalera 2
+tap EDIT
+wait 2500
+tap EDIT
+wait 2500
+expect escalera 1
+haas_ms 35
+haas_mel 1
+wait 20000
+expect playing 1
+haas_ms 0
+haas_mel -1

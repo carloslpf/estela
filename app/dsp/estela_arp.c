@@ -225,7 +225,14 @@ static void ar_song_tick(int t)
         n = esc_nota_arreglo(song, k, t, &vel, &dur, &slide);
         if (!n)
             continue;
-        if (k != 1) {                           /* 0.2.6: Octava del arpegio (ARP). 0.3.5 (Carlos: sonaban agudos, casi
+        if (k == 2 && song->arr.escalera) {     /* 0.3.6: el grave de la escalera es un bajo: la Octava lo mueve
+                                                 * desde donde está (0, como sale) */
+            n += 12 * par[P_BOCT];
+            while (n < 31)
+                n += 12;
+            while (n > 60)
+                n -= 12;
+        } else if (k != 1) {                    /* 0.2.6: Octava del arpegio (ARP). 0.3.5 (Carlos: sonaban agudos, casi
                                                  * ácidos): una octava más abajo; el 0 suena como el -1 de antes. Sin
                                                  * meterse donde el bajo (36-50): lo que caería por debajo de 45 (el
                                                  * contra-arpegio, de 48) sube una octava */

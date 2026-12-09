@@ -1,0 +1,19 @@
+# ESTELA 0.3.6: las cuerdas con el seco a un lado y la copia al otro: 20 s sin retardo... no: 20 s a 15 ms, 20 s a 25
+# ms y 20 s a 35 ms (Eterea 48DAB3E2, sin melodia al principio)
+wait 2000
+cadena 1
+algo 1
+tap EDIT
+wait 3000
+haas_ms 15
+wav haas15.wav
+wait 20000
+wavstop
+haas_ms 25
+wav haas25.wav
+wait 20000
+wavstop
+haas_ms 35
+wav haas35.wav
+wait 20000
+wavstop

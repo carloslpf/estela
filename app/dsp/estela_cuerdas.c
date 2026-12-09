@@ -64,13 +64,21 @@ static float strA[BLK], strB[BLK];
 static float lay_det[2];                        /* desafinación de cada capa, en semitonos */
 static float gB = 1.0f, ens_g = 1.0f, ens_w2 = 0.0f;   /* 0.2.9: ens_w2, el ancho */           /* la segunda capa y el ensemble (el guardián los funde) */
 static float ph_lfo[2], ph_a[2], ph_s[2][4], ph_fb[2];
-#define ENS_N 1024
-static float ens[ENS_N];
+/* 0.3.6: el búfer del ensemble en 16 bits: en los mismos 4 KB caben 46 ms (antes 23 en coma flotante), y así el retardo
+ * de las cuerdas puede llegar a 35 ms sin gastar RAM */
+#define ENS_N 2048
+#define ENS_K 16384.0f
+static int16_t ens[ENS_N];
 /* 0.2.17 (idea de Carlos, como en los arpegios): en algunas canciones (4 de cada 10, de la semilla) el centro del pad va
  * a un lado y su copia, 12-20 ms más tarde, al otro: más ancho sin sonar a eco. La copia se lee del búfer del ensemble
  * (que ya guarda el pad de los últimos 23 ms): no gasta memoria. El coro del ensemble sigue igual. */
 static uint32_t pad_hs_sem = 1u;
 static int pad_hs = 0, pad_hs_d = 700;          /* 0 sin retardo; +1 el pad a la izquierda y la copia a la derecha; -1 al revés */
+/* 0.3.6 (Carlos: el seco a un lado y la copia retrasada al otro, como sonido de base): en 85 de cada 100 canciones,
+ * 15-25 ms, que se mueve ±1,5 ms muy despacio (el sonido flota entre los dos lados); el coro, algo más bajo con él.
+ * en_haas_ms, si no es 0, fija el retardo (para comparar: el simulador, "haas_ms N") */
+volatile int en_haas_ms, en_haas_mel = -1;
+static float pad_hs_lfo;
 static int ens_w;
 static float ens_lfo[2];
 
@@ -269,6 +277,7 @@ static void phaser_coef(int b)                  /* el LFO de cada capa: 0,11 y 0
  * flash, una vez cada 32 muestras, y se le pasa en tablas. Las cuentas son las mismas y en el mismo orden: el sonido
  * de la 0.1.1 sale idéntico muestra a muestra (comprobado en el simulador). */
 #define STR_SB (BLK / 32)
+static float hs_dl[STR_SB];                     /* 0.3.6: el retardo de las cuerdas, cada 32 muestras */
 static float sb_inc[NSTR][STR_SB][2], sb_idt[NSTR][STR_SB][2];
 static float sb_pa[2][STR_SB], sb_ed[STR_SB][3];
 
@@ -302,7 +311,7 @@ EN_RAM static void str_kernel(uint32_t n, float g, int two)
 {
     uint32_t j;
     int v, b;
-    const int hs = pad_hs, hsd = pad_hs_d;
+    const int hs = en_haas_ms > 0 && !pad_hs ? 1 : pad_hs;
     const float est = cc.estereo ? 0.3f * gB : 0.0f;   /* 0.2.26 (sin la capa B, el guardián: al centro) */
     const float r4 = cc_r4 && en_shed == 0u ? 0.38f : 0.0f;   /* 0.2.30: el 4' */
     for (j = 0; j < n; j++)
@@ -349,8 +358,22 @@ EN_RAM static void str_kernel(uint32_t n, float g, int two)
         float qa = phaser(0, pa0, strA[j]), qb = two ? gB * phaser(1, pa1, strB[j]) : 0.0f, dif;
         m = 0.5f * (qa + qb);                   /* ~ el nivel de AMB-1 con todas sus capas */
         dif = est * (qa - qb);                  /* 0.2.26: en estéreo, cada capa hacia su lado */
-        ens[ens_w] = m;
-        md = hs ? ens[(ens_w - hsd) & (ENS_N - 1)] : m;   /* 0.2.17: el pad, retrasado */
+        {                                       /* (sin llamar a nada: corre desde la RAM) */
+            const float q = m * ENS_K;
+            ens[ens_w] = (int16_t)(q > 32767.0f ? 32767.0f : q < -32767.0f ? -32767.0f : q);
+        }
+        if (hs) {                               /* 0.2.17: el pad, retrasado (0.3.6: que se mueve; con fracción) */
+            float d = (float)ens_w - hs_dl[j >> 5];
+            int i0;
+            float f;
+            if (d < 0.0f)
+                d += (float)ENS_N;
+            i0 = (int)d;
+            f = d - (float)i0;
+            i0 &= ENS_N - 1;
+            md = ((float)ens[i0] + (float)(ens[(i0 + 1) & (ENS_N - 1)] - ens[i0]) * f) * (1.0f / ENS_K);
+        } else
+            md = m;
         for (b = 0; b < 3; b++) {
             float d = (float)ens_w - ed[b];
             int i0;
@@ -360,12 +383,13 @@ EN_RAM static void str_kernel(uint32_t n, float g, int two)
             i0 = (int)d;
             f = d - (float)i0;
             i0 &= ENS_N - 1;                    /* (d puede redondear a ENS_N justo) */
-            t[b] = ens[i0] + (ens[(i0 + 1) & (ENS_N - 1)] - ens[i0]) * f;
+            t[b] = ((float)ens[i0] + (float)(ens[(i0 + 1) & (ENS_N - 1)] - ens[i0]) * f) * (1.0f / ENS_K);
         }
         if (++ens_w >= ENS_N)
             ens_w = 0;
         {                                       /* 0.2.9: con ancho, menos centro, más coro y cada lado resta el otro */
-            const float c0 = 0.8f - 0.3f * ens_g - 0.15f * ens_w2, c1 = ens_g * (0.45f + 0.15f * ens_w2), c2 = 0.25f * ens_w2;
+            const float c0 = 0.8f - 0.3f * ens_g - 0.15f * ens_w2, c2 = 0.25f * ens_w2;
+            const float c1 = ens_g * (0.45f + 0.15f * ens_w2) * (hs ? 0.8f : 1.0f);   /* 0.3.6: con el retardo, menos coro */
             const float ml = (hs < 0 ? md : m) + dif, mr = (hs > 0 ? md : m) - dif;   /* 0.2.17: la copia al otro lado */
             l = ml * c0 + c1 * (t[0] + 0.6f * t[1]) - c2 * t[2];
             r = mr * c0 + c1 * (t[2] + 0.6f * t[1]) - c2 * t[0];
@@ -385,8 +409,8 @@ static void render_strings(uint32_t n, float g)
         h *= 0x846CA68Bu;
         h ^= h >> 16;
         pad_hs_sem = song->semilla;
-        pad_hs = h % 10u < 4u ? ((h >> 8 & 1u) ? 1 : -1) : 0;
-        pad_hs_d = (int)((0.012f + 0.008f * (float)(h >> 12 & 15u) * (1.0f / 15.0f)) * EN_SR);   /* 12-20 ms */
+        pad_hs = h % 100u < 85u ? ((h >> 8 & 1u) ? 1 : -1) : 0;   /* 0.3.6: 85 de 100 (antes 4 de 10) */
+        pad_hs_d = (int)((0.015f + 0.010f * (float)(h >> 12 & 15u) * (1.0f / 15.0f)) * EN_SR);   /* 15-25 ms (antes 12-20) */
     }
     if (song && song->semilla != cc.sem)        /* 0.2.26: el carácter de las cuerdas de esta canción */
         cc_elegir(song->semilla);
@@ -453,6 +477,11 @@ static void render_strings(uint32_t n, float g)
                            (1.0f + 0.6f * ens_w2) *   /* 0.2.9: hasta 1,6 veces la profundidad (unos 16 cents) */
                                (1.5f * sine(ens_lfo[0] + 0.3333f * (float)b) + 0.2f * sine(ens_lfo[1] + 0.3333f * (float)b)) *
                                0.001f * EN_SR;
+        pad_hs_lfo += 0.07f * 32.0f / EN_SR;    /* 0.3.6: una vuelta cada ~14 s */
+        if (pad_hs_lfo >= 1.0f)
+            pad_hs_lfo -= 1.0f;
+        hs_dl[sb] = (en_haas_ms > 0 ? (float)en_haas_ms * 0.001f * EN_SR : (float)pad_hs_d) +
+                    0.0015f * EN_SR * sine(pad_hs_lfo);
     }
     EN_FAR(str_kernel)(n, g, two);
     for (v = 0; v < NSTR; v++) {

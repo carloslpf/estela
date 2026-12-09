@@ -1,0 +1,16 @@
+# ESTELA 0.3.6: la melodia de la misma cancion, 25 s como siempre (casi al centro) y 25 s con el seco a un lado y la
+# copia al otro
+wait 2000
+cadena 1
+algo 1
+tap EDIT
+wait 1000
+haas_mel 0
+wait 30000
+wav mel_centro.wav
+wait 25000
+wavstop
+haas_mel 1
+wav mel_haas.wav
+wait 25000
+wavstop

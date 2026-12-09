@@ -57,6 +57,8 @@ int app_expect(const char *what, int *got)
         g = est_buf[est_cur].modula;
     else if (!strcmp(what, "respira"))
         g = est_buf[est_cur].respira;
+    else if (!strcmp(what, "escalera"))          /* ESTELA 0.3.6: ESCALERA_* de la que suena */
+        g = est_buf[est_cur].arr.escalera;
     else if (!strcmp(what, "tempo_resp"))        /* décimas de bpm que el motor suma ahora al tempo */
         g = en_tempo_resp();
     else if (!strcmp(what, "variedad"))          /* VAR_*: 0 clásico, 1 medio, 2 aventurero */
@@ -184,6 +186,14 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
         printf("  tema %d crece %d  caracter %d %d %d %d  arp %ld seq %ld\n", tema, crece, car[0], car[1], car[2], car[3],
                arp_n, seq_n);
         printf("  zona %d %d %d %d  modula %d respira %d\n", zona[0], zona[1], zona[2], zona[3], modula, respira);
+        return 1;
+    }
+    if (!strcmp(cmd, "haas_ms")) {              /* ESTELA 0.3.6: haas_ms N, el retardo de las cuerdas (0: el de la canción) */
+        en_haas_ms = atoi(a);
+        return 1;
+    }
+    if (!strcmp(cmd, "haas_mel")) {             /* ESTELA 0.3.6: haas_mel 0|1, la melodía con retardo (-1: el de la canción) */
+        en_haas_mel = atoi(a);
         return 1;
     }
     if (!strcmp(cmd, "info")) {                 /* ESTELA 0.3.4: la que suena: semilla, perfil, zona, respira, secciones (ms) */

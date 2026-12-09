@@ -235,3 +235,10 @@ Compilar (la toolchain y el SDK de JieLi están en la copia de `compilacion/`, f
   envolvente trapezoidal (`cz.sube`, `cz.cae`), `len` 8-15 s y paneo lento; paleta con pesos nuevos; `fxprobar` 1-6.
   `ui.c`: nombres y dibujos de los nuevos. `estela_arp.c`: Octava con `par[P_BOCT] - 1` y suelo 45 (contra 48).
   `estela_arreglo.c`: ácido 0,15 en Pulso; sin efectos propios en la modulación. Test `efectos.amb`.
+- **0.3.6**: `esc_arreglo.escalera` (`ESCALERA_*`), `esc_g/esc_m/esc_a/esc_afin/esc_mfin`; `gen_escalera` (flujo 15)
+  al final de `esc_arreglar`: el grave en la voz del contra (patrón de bajo, `nota_paso` con `grave`, 33-52), el alto
+  copia (voz 0 + 12) o contrapunto (`alto`, generado si no había). `esc_capa_activa`: con escalera, CAPA_ARP es la
+  ventana del medio y CAPA_BAJO calla desde el grave (sin secuencia). `estela_arp.c`: el grave con `12 * par[P_BOCT]`
+  y 31-60. `estela_cuerdas.c`: `ens` int16[2048] (`ENS_K`), `pad_hs` 85 %, 15-25 ms, `hs_dl` con LFO 0,07 Hz ±1,5 ms,
+  coro ×0,8; `en_haas_ms`. `estela_voz.c`: `vz_hbuf` int16[1024], `vz_hs` 35 %, 15-22 ms, lado contrario a `pad_hs`;
+  `en_haas_mel`. Host: `haas_ms`, `haas_mel`, `expect escalera`. Test `escalera.amb`.

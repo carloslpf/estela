@@ -89,6 +89,13 @@ static void vz_color_set(void)
     en_mel_color = c;
 }
 
+/* 0.3.6 (Carlos): en algunas canciones (35 de 100) la melodía va seca a un lado y su copia, 15-22 ms más tarde, al otro;
+ * al lado contrario que el seco de las cuerdas, para que no se amontone todo en un canal. 2 KB en 16 bits */
+#define VZ_HN 1024
+static int16_t vz_hbuf[VZ_HN];
+static int vz_hw, vz_hs, vz_hd = 800;           /* vz_hs: 0 sin retardo, 1 sí (el lado, de las cuerdas) */
+static int8_t vz_hlado = 1;
+
 static void vz_song_load(void)
 {
     float r;
@@ -113,6 +120,13 @@ static void vz_song_load(void)
     vz[0].pan_l = fm_cosf(0.42f * FM_PI / 2.0f), vz[0].pan_r = fm_sinf(0.42f * FM_PI / 2.0f);   /* un poco a la izq. */
     vz[1].pan_l = fm_cosf(0.72f * FM_PI / 2.0f), vz[1].pan_r = fm_sinf(0.72f * FM_PI / 2.0f);   /* a la derecha */
     song_m = song_i = 0;
+    {                                           /* 0.3.6: el retardo de la melodía (de la semilla, con un hash) */
+        uint32_t h = song->semilla * 0x2C1B3C6Du + 0x297A2D39u;
+        h ^= h >> 15, h *= 0x846CA68Bu, h ^= h >> 16;
+        vz_hs = h % 100u < 35u;
+        vz_hd = (int)((0.015f + 0.007f * (float)(h >> 10 & 15u) * (1.0f / 15.0f)) * EN_SR);
+        vz_hlado = (int8_t)((h >> 20 & 1u) ? 1 : -1);
+    }
 }
 
 static void vz_midi_off(voz_t *v)
@@ -344,6 +358,9 @@ EN_INL float vz_blep(float t, float dt, float idt)
 #define VZ_F2 0.1636f                           /* 2 sin(pi 1150/44100) */
 EN_RAM static void voz_kernel(uint32_t n, int k, float g)
 {
+    const int hs = k == 0 && (en_haas_mel >= 0 ? en_haas_mel : vz_hs);
+    const int lado = pad_hs ? -pad_hs : vz_hlado;  /* +1: el seco a la izquierda */
+    int hw = vz_hw;
     voz_t *v = &vz[k];
     uint32_t j;
     float ph = v->ph, s1 = v->s1, s2 = v->s2, lp = v->lp, inc = 0.0f, idt = 1.0f, f = 0.0f, a0 = 0.0f, da = 0.0f,
@@ -421,11 +438,28 @@ EN_RAM static void voz_kernel(uint32_t n, int k, float g)
         x = lp * a0 * g;
         a0 += da;
         b0 += db;
-        mixl[j] += x * v->pan_l;
-        mixr[j] += x * v->pan_r;
+        if (hs) {                               /* 0.3.6: el seco a un lado, la copia al otro */
+            float xd;
+            const float q = x * 16384.0f;
+            vz_hbuf[hw] = (int16_t)(q > 32767.0f ? 32767.0f : q < -32767.0f ? -32767.0f : q);
+            xd = (float)vz_hbuf[(hw - vz_hd) & (VZ_HN - 1)] * (1.0f / 16384.0f);
+            hw = (hw + 1) & (VZ_HN - 1);
+            if (lado > 0) {
+                mixl[j] += x * 0.95f;
+                mixr[j] += xd * 0.85f;
+            } else {
+                mixl[j] += xd * 0.85f;
+                mixr[j] += x * 0.95f;
+            }
+        } else {
+            mixl[j] += x * v->pan_l;
+            mixr[j] += x * v->pan_r;
+        }
         rsend[j] += x * 0.45f;
         esend[j] += x * 0.55f * mel_eco;       /* 0.2.15: Eco de la melodía (ENV) */
     }
+    if (hs)
+        vz_hw = hw;
     v->ph = ph;
     v->ph2 = ph2, v->ph3 = ph3;
     v->apfb = en_flush(v->apfb);

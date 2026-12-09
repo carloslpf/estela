@@ -56,6 +56,10 @@ int esc_capa_activa(const esc_cancion *c, int capa, int t)
 {
     int s, compas;
     if (t < 0 || t >= c->total) return 0;
+    if (c->arr.escalera) {                              /* 0.3.6: la escalera manda en el arpegio; el bajo calla */
+        if (capa == CAPA_ARP) return t >= c->arr.esc_m && t < c->arr.esc_mfin;
+        if (capa == CAPA_BAJO && !c->pedal_cancion && c->arr.seq.estilo == ARP_NO && t >= c->arr.esc_g) return 0;
+    }
     s = seccion_de(c, t);
     compas = (t - c->sec[s].ini) / 16;
     if (c->arr.desde[s][capa] < 0 || compas < c->arr.desde[s][capa]) return 0;
@@ -307,12 +311,23 @@ int esc_nota_arreglo(const esc_cancion *c, int voz, int t, int *vel, int *dur, i
     const esc_evento_acorde *e;
     int s, i, compas, n, eco = 0, k, oct, tono;
     static const int ALT[4] = {0, 1, 2, 3};   /* 0.2.13.3: también la 3ª (antes no se probaba) */
+    if (voz == 3 && c->arr.escalera) {                  /* 0.3.6: el alto de la escalera */
+        if (t < c->arr.esc_a || t >= c->arr.esc_afin) return 0;
+        if (c->arr.escalera == ESCALERA_COPIA) {         /* el medio, una octava arriba, algo más suave */
+            n = esc_nota_arreglo(c, 0, t, vel, dur, slide);
+            if (!n) return 0;
+            *vel = *vel > 14 ? *vel - 12 : 2;
+            return n + 12;
+        }
+    }
     if (voz == 3) {                                     /* 0.2.12: el arpegio alto */
         int tipo;
-        if (!c->arr.alto_en || !esc_capa_activa(c, CAPA_ARP, t)) return 0;
-        s = seccion_de(c, t);
-        tipo = c->sec[s].tipo;
-        if (tipo == SEC_INICIO || tipo == SEC_FINAL || 5 * s < 2 * c->nsec) return 0;
+        if (!c->arr.escalera) {
+            if (!c->arr.alto_en || !esc_capa_activa(c, CAPA_ARP, t)) return 0;
+            s = seccion_de(c, t);
+            tipo = c->sec[s].tipo;
+            if (tipo == SEC_INICIO || tipo == SEC_FINAL || 5 * s < 2 * c->nsec) return 0;
+        }
         ps = &c->arr.alto.p[((t % 16) + 16) % 16];
         if (!ps->on) return 0;
         *dur = ps->largo;
@@ -329,6 +344,27 @@ int esc_nota_arreglo(const esc_cancion *c, int voz, int t, int *vel, int *dur, i
         if (n < 0) return 0;
         *vel = 80;                                      /* 0.2.12.1: más presente (antes 70, -6 con la melodía) */
         if (mel_en(c, t)) *vel -= 3;                    /* arriba, cerca de la melodía: un poco más bajo con ella */
+        return n;
+    }
+    if (voz == 2 && c->arr.escalera) {                  /* 0.3.6: el grave de la escalera: un bajo con la nota del bajo */
+        static const int ALTG[3] = {0, 3, 2};
+        if (t < c->arr.esc_g) return 0;
+        ps = &c->arr.contra.p[((t % 16) + 16) % 16];
+        if (!ps->on) return 0;
+        *dur = ps->largo;
+        if (t + *dur > c->total) *dur = c->total - t;
+        if (*dur < 1) return 0;
+        e = esc_acorde_en(c, t);
+        if (e->ini + e->dur < t + *dur) *dur = e->ini + e->dur - t;
+        if (*dur < 1) *dur = 1;
+        *slide = 0;
+        n = nota_paso(c, &c->arr.contra, e, 1, ps->tono, -1, t, *dur);
+        for (k = 0; k < 3 && n < 0; k++)
+            if (ALTG[k] != ps->tono) n = nota_paso(c, &c->arr.contra, e, 1, ALTG[k], -1, t, *dur);
+        if (n < 0) return 0;
+        while (n > 52) n -= 12;                         /* en el registro del bajo (33-52) */
+        while (n < 33) n += 12;
+        *vel = ps->acento ? 96 : 78;
         return n;
     }
     if (voz == 2) {                                     /* 0.2.10: el contra-arpegio */
@@ -606,6 +642,59 @@ static void arreglo_crece(esc_cancion *c, int hay_arp, int hay_seq)
     }
 }
 
+/* 0.3.6: la escalera de arpegios (flujo 15). En 1 de cada 3 canciones con arpegio (la mitad, en la forma que crece) */
+static void gen_escalera(esc_cancion *c)
+{
+    static const uint8_t PG[3][16][3] = {        /* el grave: (on, tono, largo) por paso; tono 0 el bajo, 2 la 5ª, 3 la 8ª */
+        {{1, 0, 3}, {0}, {0}, {0}, {0}, {0}, {1, 3, 2}, {0}, {1, 0, 3}, {0}, {0}, {0}, {1, 2, 2}, {0}, {0}, {0}},
+        {{1, 0, 6}, {0}, {0}, {0}, {0}, {0}, {0}, {0}, {1, 2, 4}, {0}, {0}, {0}, {1, 0, 2}, {0}, {1, 3, 2}, {0}},
+        {{1, 0, 2}, {0}, {0}, {1, 0, 2}, {0}, {0}, {1, 2, 2}, {0}, {1, 0, 2}, {0}, {0}, {1, 3, 2}, {0}, {0}, {1, 2, 2}, {0}},
+    };
+    est_rng r;
+    esc_arreglo *a = &c->arr;
+    int s, i, pg, g = -1, m = -1, al = -1, fin = c->total;
+    est_rng_init(&r, c->semilla, 15);
+    a->escalera = ESCALERA_NO;
+    if (a->arp[0].estilo == ARP_NO || c->nsec < 4) return;
+    if (est_frand(&r) >= (c->crece ? 0.5f : 0.33f)) return;
+    for (s = 0; s < c->nsec; s++) if (c->sec[s].tipo == SEC_FINAL) fin = c->sec[s].ini;
+    /* el grave, 2 compases antes de la primera sección después del inicio; el medio, en la siguiente sección; el
+     * alto, en la primera sección que empieza pasada la mitad (antes del final) */
+    g = c->sec[1].ini - 32 > 0 ? c->sec[1].ini - 32 : 0;
+    m = c->sec[2].ini;
+    for (s = 3; s < c->nsec; s++)
+        if (c->sec[s].tipo != SEC_FINAL && 2 * c->sec[s].ini >= c->total) { al = c->sec[s].ini; break; }
+    if (m >= fin) return;
+    a->escalera = (uint8_t)(est_frand(&r) < 0.5f ? ESCALERA_CONTRA : ESCALERA_COPIA);
+    if (a->escalera == ESCALERA_CONTRA && a->alto.estilo == ARP_NO) {
+        /* el contrapunto, si la canción no tenía alto: 3 o 4 notas por compás donde el medio calla, más 3ª y 5ª */
+        const esc_patron *p1 = &a->arp[0];
+        int ka = 3 + est_irand(&r, 2), rot, mejor = 0, mejor_c = 100000;
+        for (rot = 0; rot < 16; rot++) {
+            int coste = 0;
+            for (i = 0; i < 16; i++)
+                if (euclides(ka, 16, rot, i)) coste += 3 * (p1->p[i].on != 0) + (i % 4 == 0);
+            if (coste < mejor_c) mejor_c = coste, mejor = rot;
+        }
+        a->alto.estilo = p1->estilo;
+        a->alto.base = p1->base;
+        for (i = 0; i < 16; i++) {
+            const int on = euclides(ka, 16, mejor, i);
+            paso(&a->alto.p[i], on, on ? 1 + est_irand(&r, 2) : 0, 1, 0, on && est_frand(&r) < 0.3f ? 2 : 1);
+        }
+    }
+    a->esc_g = (int16_t)g;
+    a->esc_m = (int16_t)m;
+    a->esc_a = (int16_t)(al >= 0 ? al : c->total);
+    a->esc_afin = (int16_t)fin;                         /* en el final se van: el alto al empezar, */
+    a->esc_mfin = (int16_t)(fin + (c->total - fin) / 2 / 16 * 16);   /* el medio a mitad; el grave cierra */
+    pg = est_irand(&r, 3);
+    a->contra.estilo = a->arp[0].estilo;
+    a->contra.base = a->arp[0].base;
+    for (i = 0; i < 16; i++)                    /* (con secuencia grave, ella es el peldaño de abajo: sin otro bajo) */
+        paso(&a->contra.p[i], a->seq.estilo == ARP_NO && PG[pg][i][0], PG[pg][i][1], -1, i == 0, PG[pg][i][2] ? PG[pg][i][2] : 1);
+}
+
 void esc_arreglar(esc_cancion *c)
 {
     est_rng r, r2;
@@ -747,6 +836,7 @@ void esc_arreglar(esc_cancion *c)
     }
     if (c->crece) arreglo_crece(c, hay_arp, hay_seq);
     gen_efectos(&r, c);
+    gen_escalera(c);                                    /* 0.3.6 (flujo 15) */
     /* 0.3.4 preparaba la modulación con una subida y una caída de ruido; 0.3.5 (Carlos: el ruido sonaba dos veces y
      * el cambio se notaba): sin nada propio, con lo que ya trae el arreglo */
 }

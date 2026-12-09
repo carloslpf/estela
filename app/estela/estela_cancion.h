@@ -199,7 +199,14 @@ typedef struct {
     /* 0.2.28 (ESTUDIO_sonidos_arpegios.md): en algunas canciones la secuencia grave repite cada 15 pasos contra los 16
      * del arpegio: se desfasan y vuelven a encontrarse cada 15 compases (azar propio, flujo 11) */
     uint8_t seq15;
+    /* 0.3.6 (idea de Carlos, ESTUDIO_cosmicos_arpegios.md §3): la escalera de arpegios. Empieza un arpegio grave que
+     * hace de bajo (la voz del contra, con el patrón de un bajo; el bajo largo calla), luego entra el medio (el
+     * arpegio de siempre) y, pasada la mitad, el alto (una copia del medio una octava arriba, o el contrapunto del
+     * alto); en el final se van al revés. Azar propio (flujo 15): las canciones sin escalera no cambian */
+    uint8_t escalera;                       /* ESCALERA_* */
+    int16_t esc_g, esc_m, esc_a, esc_afin, esc_mfin;   /* semicorcheas: dónde entra y sale cada uno */
 } esc_arreglo;
+enum { ESCALERA_NO, ESCALERA_COPIA, ESCALERA_CONTRA };
 enum { CONTRA_NO, CONTRA_ESTRIBILLOS, CONTRA_SIEMPRE };
 
 typedef struct {             /* para comprobar las reglas */

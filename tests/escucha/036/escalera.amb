@@ -1,0 +1,24 @@
+# ESTELA 0.3.6: la escalera de arpegios (Eterea 36466058, contrapunto): entra el grave (hacia 21 s), el medio (85 s) y
+# el alto (198 s); tres tramos de 30 s
+wait 2000
+cadena 1
+algo 1
+tap EDIT
+wait 2500
+tap EDIT
+wait 2500
+tap EDIT
+wait 1000
+info
+wait 15000
+wav esc1.wav
+wait 30000
+wavstop
+wait 25000
+wav esc2.wav
+wait 30000
+wavstop
+wait 93000
+wav esc3.wav
+wait 30000
+wavstop
