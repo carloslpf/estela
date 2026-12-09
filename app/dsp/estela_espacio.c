@@ -94,7 +94,11 @@ static float swp_peak, swp_pan0, swp_pan1;     /* 0.1.3.2: el barrido cruza el e
  * (dos senos multiplicados; el segundo se desliza), NEBULOSA (ruido por un filtro muy resonante que barre despacio),
  * DERIVA (tres osciladores casi juntos que se separan y se juntan), SONDA (la baliza, lenta y grave) y ONDA CORTA (la
  * radio, buscando más despacio). Fuera: haz, gorjeo, meteoritos, látigo y lluvia. */
-enum { CZ_NO, CZ_BURBUJAS, CZ_ANILLO, CZ_NEBULOSA, CZ_SONDA, CZ_DERIVA, CZ_ONDA, CZ_N };
+/* 0.3.7 (Carlos, de los candidatos para el sitio de la sonda: "me gustan los dos, incluso planeo y armonicos"): FILTRO
+ * (dos sierras graves por un filtro resonante que se abre y se cierra), VOCES (una sierra por dos formantes, de "u" a
+ * "a"), PLANEO (un triángulo que baja una 4ª o una 8ª) y ARMONICOS (los de una nota grave, uno a uno). La sonda queda,
+ * sin peso: solo con fxprobar 4 */
+enum { CZ_NO, CZ_BURBUJAS, CZ_ANILLO, CZ_NEBULOSA, CZ_SONDA, CZ_DERIVA, CZ_ONDA, CZ_FILTRO, CZ_VOCES, CZ_PLANEO, CZ_ARMONICOS, CZ_N };
 static struct {
     uint8_t tipo;
     float s1, s2, fc, ftgt;                     /* 0.2.29: el resonador de la lluvia y el filtro de la onda corta */
@@ -230,6 +234,14 @@ static void sp_fx_start(const esc_fx *f)
             cz.lfo_inc = hz2inc(sp_range(0.2f, 0.4f));
             break;
         default:                                /* CZ_SONDA: una baliza lejana que sube una octava (0.3.5: lenta) */
+            if (cz.tipo >= CZ_FILTRO) {         /* 0.3.7: los nuevos, sobre una nota grave (55-130 Hz) */
+                cz.base = fm_clampf(hz * 0.125f, 55.0f * cos_alt, 130.0f * cos_alt);
+                cz.inc = hz2inc(cz.base * (cz.tipo == CZ_PLANEO ? 4.0f : 1.0f));
+                cz.ratio = sp_frand() < 0.5f ? 0.75f : 0.5f;   /* planeo: baja una 4ª o una 8ª */
+                cz.lfo_inc = (sp_frand() < 0.5f ? 1.0f : 1.5f) / (float)cz.len;   /* se abre y se cierra 1 o 1,5 veces */
+                cz.ftgt = cz.dec = 0.0f;
+                break;
+            }
             cz.tipo = CZ_SONDA;
             cz.base = hz * 0.25f;
             cz.top = hz * 0.5f;
@@ -268,8 +280,8 @@ static void sp_song_load(void)
     if (!sp_x)
         sp_x = 0x2545F491u;
     if (song) {                                 /* 0.2.29: el paisaje (de la semilla, con un hash: el azar no se toca) */
-        static const uint8_t W[2][CZ_N] = {{0, 25, 20, 25, 0, 20, 10}, {0, 20, 30, 20, 0, 15, 15}};   /* 0.3.5; 0.3.6.1 (Carlos: la
-                                                                 * sonda sonaba a campana): sin sonda */
+        static const uint8_t W[2][CZ_N] = {      /* 0.3.5; 0.3.6.1 (Carlos: la sonda sonaba a campana): sin sonda; 0.3.7: y los nuevos */
+            {0, 15, 12, 15, 0, 12, 8, 12, 12, 10, 12}, {0, 12, 18, 12, 0, 10, 10, 12, 8, 8, 10}};
         const uint8_t *w = W[song->estilo == EST_PULSO ? 1 : 0];
         uint32_t h = song->semilla * 0x7FEB352Du + 0x165667B1u, usado = 0, u;
         int i, n;
@@ -315,14 +327,14 @@ static void sp_song_load(void)
     }
 }
 
-/* 0.2.29: para escucharlos en el simulador (fxprobar N): 1-6 un cósmico (CZ_*; 0.3.5: los nuevos), 8 olas, 9 respiración, 10 viento,
+/* 0.2.29: para escucharlos en el simulador (fxprobar N): 1-6 y 16-19 un cósmico (CZ_*; 0.3.5: los nuevos; 0.3.7: 16-19 filtro, voces, planeo, armónicos), 8 olas, 9 respiración, 10 viento,
  * 11 siseo, 12 subida, 13 aspirado, 14 caída, 15 estruendo. Con la fuerza 85 y unos 2 compases */
 void en_fx_probar(int k)
 {
     esc_fx f;
     f.ini = 0, f.dur = 32, f.nota = 84, f.fuerza = 85;
-    if (k >= 1 && k <= 6) {
-        sp_pal[0] = (uint8_t)k;
+    if ((k >= 1 && k <= 6) || (k >= 16 && k <= 19)) {   /* 0.3.7: 16-19, los nuevos (CZ 7-10) */
+        sp_pal[0] = (uint8_t)(k >= 16 ? k - 9 : k);
         cz.tipo = CZ_NO;
         f.tipo = FX_LASER;
     } else if (k == 7) {
@@ -711,6 +723,73 @@ static void render_space(uint32_t n)
             }
             default: {                          /* CZ_SONDA: un tono de campana de 0,6 s cada 1,5-2 s, que sube */
                 const float u = fm_minf((float)cz.t / (float)cz.len, 1.0f);
+                if (cz.tipo == CZ_FILTRO) {          /* FILTRO: dos dientes de sierra graves, casi juntos, por un filtro
+                                                 * resonante que se abre y se cierra despacio */
+                    float a, hp;
+                    if (!(cz.t & 31u)) {
+                        const float c = 0.5f - 0.5f * fm_cosf(FM_TWO_PI * cz.lfo_inc * (float)cz.t);
+                        cz.fc = svf_f(cz.base * 2.0f * fm_exp2f(4.0f * c));
+                    }
+                    a = (2.0f * cz.ph - 1.0f) + (2.0f * cz.mph - 1.0f);
+                    cz.ph += cz.inc;
+                    cz.mph += cz.inc * 1.006f;
+                    if (cz.mph >= 1.0f)
+                        cz.mph -= 1.0f;
+                    cz.s2 += cz.fc * cz.s1;
+                    hp = a - cz.s2 - 0.35f * cz.s1;
+                    cz.s1 += cz.fc * hp;
+                    x = 0.32f * cz.s2;
+                    break;
+                }
+                if (cz.tipo == CZ_VOCES) {          /* VOCES: una sierra por dos formantes que pasan de "u" a "a" y vuelven */
+                    float a, b1, b2, f1, f2, hp;
+                    const float c = 0.5f - 0.5f * fm_cosf(FM_TWO_PI * cz.lfo_inc * (float)cz.t);
+                    a = 2.0f * cz.ph - 1.0f + 0.6f * (2.0f * cz.mph - 1.0f);
+                    cz.ph += cz.inc * 2.0f * (1.0f + 0.003f * sine(cz.lfo));
+                    cz.mph += cz.inc * 2.0f * 1.004f;
+                    if (cz.mph >= 1.0f)
+                        cz.mph -= 1.0f;
+                    if (!(cz.t & 31u)) {
+                        cz.idx = svf_f(300.0f + 450.0f * c);   /* 1.er formante: 300 -> 750 Hz */
+                        cz.idec = svf_f(870.0f + 330.0f * c);  /* 2.º: 870 -> 1200 Hz */
+                    }
+                    f1 = cz.idx, f2 = cz.idec;
+                    cz.s2 += f1 * cz.s1;
+                    hp = a - cz.s2 - 0.12f * cz.s1;
+                    cz.s1 += f1 * hp;
+                    b1 = cz.s1;
+                    cz.ftgt += f2 * cz.dec;
+                    hp = a - cz.ftgt - 0.15f * cz.dec;
+                    cz.dec += f2 * hp;
+                    b2 = cz.dec;
+                    x = 0.16f * b1 + 0.09f * b2;
+                    break;
+                }
+                if (cz.tipo == CZ_PLANEO) {          /* PLANEO: un triángulo que baja despacio (una 4ª o una 8ª) con vibrato lento */
+                    const float tri = cz.ph < 0.5f ? 4.0f * cz.ph - 1.0f : 3.0f - 4.0f * cz.ph;
+                    const float e = u * u * (3.0f - 2.0f * u);
+                    x = 0.4f * tri;
+                    cz.ph += cz.inc * (1.0f + (cz.ratio - 1.0f) * e) * (1.0f + 0.006f * sine(cz.lfo2 * 40.0f));
+                    cz.s1 += 0.08f * (x - cz.s1);        /* un paso bajo suave */
+                    x = cz.s1 * 1.2f;
+                    break;
+                }
+                if (cz.tipo == CZ_ARMONICOS) {          /* ARMONICOS: los armónicos de una nota grave aparecen uno a uno,
+                                                 * subiendo, y se apagan (un filtro que recorre la serie) */
+                    float acc = 0.0f;
+                    int k;
+                    const float pos = 1.0f + 7.0f * (0.5f - 0.5f * fm_cosf(FM_TWO_PI * cz.lfo_inc * 0.5f * (float)cz.t));
+                    for (k = 1; k <= 8; k++) {
+                        float d = (float)k - pos, ph = cz.ph * (float)k;
+                        ph -= (float)(int)ph;
+                        d = 1.0f - 0.45f * d * d;
+                        if (d > 0.0f)
+                            acc += d * sine(ph);
+                    }
+                    x = 0.2f * acc + 0.08f * sine(cz.ph);
+                    cz.ph += cz.inc;
+                    break;
+                }
                 if (cz.t >= cz.next && cz.t + (uint32_t)(0.8f * EN_SR) < cz.len) {
                     cz.inc = hz2inc(cz.base * fm_exp2f(u));
                     cz.idx = 0.5f;

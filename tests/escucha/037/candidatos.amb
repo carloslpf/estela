@@ -1,0 +1,33 @@
+# ESTELA 0.3.7: los cuatro cosmicos nuevos, solos, 16 s cada uno: filtro (el barrido), voces (el coro), planeo, armonicos
+wait 3000
+par 0 0
+par 1 0
+par 2 0
+par 3 0
+par 7 0
+par 28 0
+par 29 0
+par 30 0
+par 31 0
+par 45 0
+wait 3000
+fxprobar 16
+wav c16.wav
+wait 16000
+wavstop
+wait 1000
+fxprobar 17
+wav c17.wav
+wait 16000
+wavstop
+wait 1000
+fxprobar 18
+wav c18.wav
+wait 16000
+wavstop
+wait 1000
+fxprobar 19
+wav c19.wav
+wait 16000
+wavstop
+wait 1000

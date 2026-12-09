@@ -243,3 +243,4 @@ Compilar (la toolchain y el SDK de JieLi están en la copia de `compilacion/`, f
   coro ×0,8; `en_haas_ms`. `estela_voz.c`: `vz_hbuf` int16[1024], `vz_hs` 35 %, 15-22 ms, lado contrario a `pad_hs`;
   `en_haas_mel`. Host: `haas_ms`, `haas_mel`, `expect escalera`. Test `escalera.amb`.
 - **0.3.6.1**: la sonda fuera de la paleta (`W` con peso 0; el sorteo nunca elige un cósmico sin peso).
+- **0.3.7**: `CZ_FILTRO/VOCES/PLANEO/ARMONICOS` (7-10), `CZ_N` 11; pesos `W` con la sonda a 0; `fxprobar 16-19`; `ui.c` nombres y dibujos 7-10; host `paleta` con dos cifras por cósmico.

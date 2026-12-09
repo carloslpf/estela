@@ -1932,14 +1932,14 @@ static int32_t horizonte(int32_t x)             /* la curva del planeta: más al
     return 112 + d * d / 1600;
 }
 
-static const char *const CZ_NOMBRE[8] = {"", "BURBUJAS", "ANILLO", "NEBULOSA", "SONDA", "DERIVA", "ONDA CORTA", ""};   /* 0.3.5 */
+static const char *const CZ_NOMBRE[11] = {"", "BURBUJAS", "ANILLO", "NEBULOSA", "SONDA", "DERIVA", "ONDA CORTA", "FILTRO", "VOCES", "PLANEO", "ARMONICOS"};   /* 0.3.5; 0.3.7 */
 
 static void atm_detalle(char *t)                /* la cabecera: lo que suena ("olas + laser") */
 {
     /* 0.2.29: con los lechos y los golpes de la canción (siseo, respiración, aspirado, estruendo) y la fase lenta */
     const char *const N[4] = {"bruma", (en_sp_var & 1u) ? "cinta" : "viento", (en_sp_var & 2u) ? "respira" : "olas",
                               (en_sp_var & 8u) ? "estruendo" : (en_sp_var & 4u) ? "aspirado" : "barrido"};
-    static const char *const CZ[8] = {"", "burbujas", "anillo", "nebulosa", "sonda", "deriva", "onda corta", ""};
+    static const char *const CZ[11] = {"", "burbujas", "anillo", "nebulosa", "sonda", "deriva", "onda corta", "filtro", "voces", "planeo", "armonicos"};
     const char *a[4];
     int n = 0, i, best = -1;
     float m = 0.05f;
@@ -1950,7 +1950,7 @@ static void atm_detalle(char *t)                /* la cabecera: lo que suena ("o
         best = 0;
     if (best >= 0)
         a[n++] = N[best];
-    if (en_cz_tipo && en_cz_tipo < 7)
+    if (en_cz_tipo && en_cz_tipo < 11)
         a[n++] = CZ[en_cz_tipo];
     if (en_fase_lenta && n < 2)
         a[n++] = "fase";
@@ -1990,7 +1990,7 @@ static void draw_atmosfera(void)
         if (y0 + 1 < MAIN_H)
             cv_rect(x, y0 + 1, 1, MAIN_H - y0 - 1, K_PANEL);
     }
-    if (en_cz_tipo && en_cz_tipo < 7 && en_cz_amp > 0.01f) {   /* el cósmico que suena */
+    if (en_cz_tipo && en_cz_tipo < 11 && en_cz_amp > 0.01f) {   /* el cósmico que suena */
         const float p = en_cz_prog, cx = 120.0f + en_cz_pan * 90.0f;
         const uint16_t c = K_COS;
         float hx = cx, hy = 40.0f;
@@ -2036,6 +2036,39 @@ static void draw_atmosfera(void)
             for (i = 0; i < 60; i++)
                 px_blend((int32_t)(hx - 30.0f + (float)i), (int32_t)(hy + 4.0f * fm_sinf((float)i * 0.5f + (float)plat_ms() * 0.02f)),
                          c, 12u);
+            break;
+        case 7:                                 /* 0.3.7: filtro: una onda que se afila y se suaviza */
+            hx = cx, hy = 40.0f;
+            for (i = 0; i < 60; i++) {
+                const float ph = (float)i * 0.25f + (float)plat_ms() * 0.004f, sh = 0.5f + 0.5f * fm_sinf(p * 9.42f);
+                const float fr = ph * (1.0f / 6.2832f) - (float)(int)(ph * (1.0f / 6.2832f));
+                px_blend((int32_t)(hx - 30.0f + (float)i), (int32_t)(hy + 7.0f * (sh * (2.0f * fr - 1.0f) + (1.0f - sh) * fm_sinf(ph))), c,
+                         (uint32_t)(13.0f * en_cz_amp));
+            }
+            break;
+        case 8:                                 /* voces: dos bocas que se abren y se cierran */
+            hx = cx, hy = 40.0f;
+            for (i = 0; i < 40; i++) {
+                const float a = (float)i * (FM_TWO_PI / 40.0f), o = 3.0f + 5.0f * (0.5f - 0.5f * fm_cosf(p * 9.42f));
+                px_blend((int32_t)(hx - 9.0f + 6.0f * fm_cosf(a)), (int32_t)(hy + o * fm_sinf(a)), c, (uint32_t)(13.0f * en_cz_amp));
+                px_blend((int32_t)(hx + 9.0f + 6.0f * fm_cosf(a)), (int32_t)(hy + 0.8f * o * fm_sinf(a)), c, (uint32_t)(10.0f * en_cz_amp));
+            }
+            break;
+        case 9:                                 /* planeo: un punto que baja despacio, con su estela */
+            hx = cx, hy = 24.0f + 50.0f * p;
+            for (i = 1; i < 14; i++)
+                px_blend((int32_t)(hx - (float)i * 2.0f), (int32_t)(hy - (float)i * 1.2f + fm_sinf((float)i * 0.6f)), c, (uint32_t)(14 - i));
+            disc(hx, hy, 2.0f, c);
+            break;
+        case 10:                                /* armónicos: rayas de la serie, que se encienden de abajo arriba */
+            hx = cx, hy = 40.0f;
+            for (i = 1; i <= 8; i++) {
+                const float pos = 1.0f + 7.0f * (0.5f - 0.5f * fm_cosf(p * 4.71f)), d = (float)i - pos;
+                const float lu = fm_maxf(0.0f, 1.0f - 0.45f * d * d);
+                int k;
+                for (k = -10; k <= 10; k++)
+                    px_blend((int32_t)(hx + (float)k * 1.5f), (int32_t)(hy + 16.0f - 4.0f * (float)i), c, (uint32_t)(2.0f + 13.0f * lu * en_cz_amp));
+            }
             break;
         default:                                /* sonda: un punto que sube */
             hx = cx, hy = 96.0f - 80.0f * p;

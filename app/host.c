@@ -71,8 +71,8 @@ int app_expect(const char *what, int *got)
         g = est_buf[est_cur].arr.seq15;
     else if (!strcmp(what, "eco_tipo"))          /* ESTELA 0.2.29: el eco (0 normal, 1 oscuro, 2 claro, 3 ida y vuelta) y */
         g = en_eco_tipo + 10 * en_rv_tipo;       /* la placa x10 (0 como siempre, 1 corta, 2 larga) */
-    else if (!strcmp(what, "paleta"))            /* ESTELA 0.2.29: los cósmicos de la canción, uno por cifra (CZ_*) */
-        g = en_sp_pal[0] * 1000 + en_sp_pal[1] * 100 + en_sp_pal[2] * 10 + en_sp_pal[3];
+    else if (!strcmp(what, "paleta"))            /* ESTELA 0.2.29: los cósmicos de la canción (CZ_*) */
+        g = en_sp_pal[0] * 1000000 + en_sp_pal[1] * 10000 + en_sp_pal[2] * 100 + en_sp_pal[3];   /* 0.3.7: dos cifras cada uno */
     else if (!strcmp(what, "cz"))                /* ESTELA 0.2.29: el cósmico que suena */
         g = en_cz_tipo;
     else if (!strcmp(what, "fase_lenta"))
