@@ -440,9 +440,9 @@ EN_RAM static void voz_kernel(uint32_t n, int k, float g)
         b0 += db;
         if (hs) {                               /* 0.3.6: el seco a un lado, la copia al otro */
             float xd;
-            const float q = x * 16384.0f;
+            const float q = x * 4096.0f;               /* (margen hasta 8) */
             vz_hbuf[hw] = (int16_t)(q > 32767.0f ? 32767.0f : q < -32767.0f ? -32767.0f : q);
-            xd = (float)vz_hbuf[(hw - vz_hd) & (VZ_HN - 1)] * (1.0f / 16384.0f);
+            xd = (float)vz_hbuf[(hw - vz_hd) & (VZ_HN - 1)] * (1.0f / 4096.0f);
             hw = (hw + 1) & (VZ_HN - 1);
             if (lado > 0) {
                 mixl[j] += x * 0.95f;

@@ -67,7 +67,7 @@ static float ph_lfo[2], ph_a[2], ph_s[2][4], ph_fb[2];
 /* 0.3.6: el búfer del ensemble en 16 bits: en los mismos 4 KB caben 46 ms (antes 23 en coma flotante), y así el retardo
  * de las cuerdas puede llegar a 35 ms sin gastar RAM */
 #define ENS_N 2048
-#define ENS_K 16384.0f
+#define ENS_K 4096.0f                           /* (0.3.7.1: margen hasta 8; con 16384 recortaba a 2) */
 static int16_t ens[ENS_N];
 /* 0.2.17 (idea de Carlos, como en los arpegios): en algunas canciones (4 de cada 10, de la semilla) el centro del pad va
  * a un lado y su copia, 12-20 ms más tarde, al otro: más ancho sin sonar a eco. La copia se lee del búfer del ensemble
@@ -79,6 +79,8 @@ static int pad_hs = 0, pad_hs_d = 700;          /* 0 sin retardo; +1 el pad a la
  * en_haas_ms, si no es 0, fija el retardo (para comparar: el simulador, "haas_ms N") */
 volatile int en_haas_ms, en_haas_mel = -1;
 static float pad_hs_lfo;
+#define HS_MUEVE 0.0f                           /* 0.3.7.1: quieto, como en la 0.3.3 (0.3.6: 0,0015, ±1,5 ms) */
+#define HS_CORO 1.0f                            /* 0.3.7.1: el coro, como en la 0.3.3 (0.3.6: 0,8 con retardo) */
 static int ens_w;
 static float ens_lfo[2];
 
@@ -389,7 +391,7 @@ EN_RAM static void str_kernel(uint32_t n, float g, int two)
             ens_w = 0;
         {                                       /* 0.2.9: con ancho, menos centro, más coro y cada lado resta el otro */
             const float c0 = 0.8f - 0.3f * ens_g - 0.15f * ens_w2, c2 = 0.25f * ens_w2;
-            const float c1 = ens_g * (0.45f + 0.15f * ens_w2) * (hs ? 0.8f : 1.0f);   /* 0.3.6: con el retardo, menos coro */
+            const float c1 = ens_g * (0.45f + 0.15f * ens_w2) * (hs ? HS_CORO : 1.0f);   /* 0.3.6: con el retardo, menos coro */
             const float ml = (hs < 0 ? md : m) + dif, mr = (hs > 0 ? md : m) - dif;   /* 0.2.17: la copia al otro lado */
             l = ml * c0 + c1 * (t[0] + 0.6f * t[1]) - c2 * t[2];
             r = mr * c0 + c1 * (t[2] + 0.6f * t[1]) - c2 * t[0];
@@ -409,8 +411,9 @@ static void render_strings(uint32_t n, float g)
         h *= 0x846CA68Bu;
         h ^= h >> 16;
         pad_hs_sem = song->semilla;
-        pad_hs = h % 100u < 85u ? ((h >> 8 & 1u) ? 1 : -1) : 0;   /* 0.3.6: 85 de 100 (antes 4 de 10) */
-        pad_hs_d = (int)((0.015f + 0.010f * (float)(h >> 12 & 15u) * (1.0f / 15.0f)) * EN_SR);   /* 15-25 ms (antes 12-20) */
+        /* 0.3.7.1 (Carlos: "me gustaba mas como sonaba en la 0.3.3"): otra vez 4 de 10 y 12-20 ms, quieto */
+        pad_hs = h % 10u < 4u ? ((h >> 8 & 1u) ? 1 : -1) : 0;
+        pad_hs_d = (int)((0.012f + 0.008f * (float)(h >> 12 & 15u) * (1.0f / 15.0f)) * EN_SR);   /* 12-20 ms */
     }
     if (song && song->semilla != cc.sem)        /* 0.2.26: el carácter de las cuerdas de esta canción */
         cc_elegir(song->semilla);
@@ -481,7 +484,7 @@ static void render_strings(uint32_t n, float g)
         if (pad_hs_lfo >= 1.0f)
             pad_hs_lfo -= 1.0f;
         hs_dl[sb] = (en_haas_ms > 0 ? (float)en_haas_ms * 0.001f * EN_SR : (float)pad_hs_d) +
-                    0.0015f * EN_SR * sine(pad_hs_lfo);
+                    HS_MUEVE * EN_SR * sine(pad_hs_lfo);
     }
     EN_FAR(str_kernel)(n, g, two);
     for (v = 0; v < NSTR; v++) {
