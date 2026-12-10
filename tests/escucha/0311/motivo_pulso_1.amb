@@ -1,0 +1,28 @@
+# ESTELA 0.3.11 (estudio): desarrollo del tema en el puente, modo 1 (0 lento, 1 invertido, 2 recortado, 3 en otra voz); la 8.a Pulso de la cadena (131D714C, Aventura, 96 bpm), de 60 a 97 s (puente 75-90)
+wait 2000
+motivo 1
+variedad 2
+cadena 1
+algo 2
+tap EDIT
+wait 200
+tap EDIT
+wait 200
+tap EDIT
+wait 200
+tap EDIT
+wait 200
+tap EDIT
+wait 200
+tap EDIT
+wait 200
+tap EDIT
+wait 200
+tap EDIT
+wait 200
+expect temacm 1
+info
+wait 58400
+wav m1.wav
+wait 37000
+wavstop
