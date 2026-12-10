@@ -1,0 +1,18 @@
+# ESTELA 0.3.10.1 (estudio): la 4.a Pulso de la cadena (471603A2) en 6/8; percusion 2 (0 como en la 0.3.9, 1 dos pulsos, 2 sin); 40 s
+wait 2000
+perc68 2
+compas 68
+cadena 1
+algo 2
+tap EDIT
+wait 500
+tap EDIT
+wait 500
+tap EDIT
+wait 500
+tap EDIT
+wait 500
+wait 30000
+wav v2.wav
+wait 40000
+wavstop

@@ -75,6 +75,7 @@ static int pn = 16, m68;
  * la secuencia grave dan la vuelta cada N pasos contados desde el principio de la sección, y se desfasan del compás
  * hasta que la sección siguiente los vuelve a alinear. esc_ciclo: el simulador lo fuerza (0: el de la canción) */
 int esc_ciclo[3];
+int esc_perc68;                 /* el simulador (estudio 0.3.10.1): la percusión del 6/8, 0 como está, 1 dos pulsos, 2 sin */
 static int ciclo_de(const esc_cancion *c, int k) { return esc_ciclo[k] ? esc_ciclo[k] : c->arr.ciclo[k]; }
 
 /* ============================================================ patrones === */
@@ -872,6 +873,16 @@ void esc_arreglar(esc_cancion *c)
     if (car == CAR_HIPNOTICO)                           /* 0.3.0: latidos, nunca la caja */
         a->perc = (uint8_t)(est_frand(&r2) < 0.65f ? (est_frand(&r2) < 0.5f ? PERC_LATIDO : PERC_DOBLE) : PERC_NO);
     gen_percusion(&r, a);
+    if (m68 && esc_perc68 == 2) {                       /* (estudio 0.3.10.1: el 6/8 sin percusión) */
+        for (k = 0; k < GOLPE_N; k++) a->golpes[k] = 0;
+        a->perc = PERC_NO;
+    }
+    if (m68 && esc_perc68 == 1 && a->perc != PERC_NO) {  /* (estudio 0.3.10.1: dos pulsos, sin corcheas que cuenten 3) */
+        for (k = 0; k < GOLPE_N; k++) a->golpes[k] = 0;
+        a->golpes[GOLPE_BOMBO] = 1u | 1u << 6;
+        a->acentos = 1u | 1u << 6;
+        a->golpes[GOLPE_MARACAS] = 0xFFFu;             /* las 12 semicorcheas, parejas */
+    }
     {   /* con qué empieza */
         float w[INI_N];
         w[INI_ACORDES] = etereo ? 0.30f : 0.15f;
