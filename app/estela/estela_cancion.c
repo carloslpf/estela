@@ -447,12 +447,12 @@ static int gen_lamento(est_rng *r, const esc_cancion *c, esc_bucle *b)
 /* 0.3.9 (Carlos: probar 3/4 y 6/8): el compás de la canción que se está generando, en semicorcheas (16 el 4/4, 12 el
  * 3/4), y cada cuánto cae un tiempo fuerte (8 en 4/4: el 1 y el 3; 12 en 3/4: solo el 1). Las frases siguen siendo de
  * 8 compases (4 + 4). Se fijan al principio de esc_generar; la generación no es reentrante (como el azar) */
-static int cb = 16, ft = 8;
+static int cb = 16, ft = 8, tp = 4, m68;      /* 0.3.9: tp, el tiempo (4; 6 en 6/8); m68, el 6/8 */
 #undef ESC_FRASE
 #undef ESC_MITAD
 #define ESC_FRASE (8 * cb)
 #define ESC_MITAD (4 * cb)
-int esc_compas_forzado;                         /* el simulador: 12 o 16 fuerza el compás de las canciones nuevas */
+int esc_compas_forzado;                         /* el simulador: 16, 12 (3/4) o 68 (6/8) fuerza el compás */
 
 /* el acorde del bucle en el instante t de una frase (el bucle se repite) */
 static esc_acorde acorde_bucle(const esc_bucle *b, int t, int *ini_acorde)
@@ -475,7 +475,7 @@ static esc_acorde acorde_bucle(const esc_bucle *b, int t, int *ini_acorde)
 static uint8_t DUR_E_V[5] = {16, 8, 6, 4, 2};   /* (0.3.9: la primera, un compás: 16 o 12) */
 static const float DUR_E_ESTROFA[5] = {0.20f, 0.40f, 0.15f, 0.20f, 0.05f};
 static const float DUR_E_ESTRIB[5] = {0.10f, 0.30f, 0.20f, 0.30f, 0.10f};
-static const uint8_t DUR_P_V[4] = {8, 6, 4, 2};
+static uint8_t DUR_P_V[4] = {8, 6, 4, 2};      /* (0.3.9: en 6/8, 12 en vez de 8) */
 static const float DUR_P_ESTROFA[4] = {0.15f, 0.10f, 0.40f, 0.35f};
 static const float DUR_P_ESTRIB[4] = {0.05f, 0.15f, 0.30f, 0.50f};
 static const float N_NOTAS[5] = {0.10f, 0.25f, 0.30f, 0.20f, 0.15f};
@@ -536,10 +536,10 @@ static int gen_ritmo(est_rng *r, int estilo, int estribillo, int n, int w0, int 
             if (!hay) return 0;
         }
     }
-    /* comienzo alineado a la negra */
+    /* comienzo alineado a la negra (0.3.9: al tiempo: en 6/8, la negra con puntillo) */
     s = tf - suma;
-    if (s % 4 != 0) {
-        int falta = ((s % 4) + 4) % 4;
+    if (s % tp != 0) {
+        int falta = ((s % tp) + tp) % tp;
         if (m > ncel && s - falta >= w0 - 2) {
             d[m - 1] += falta;
             s -= falta;
@@ -558,8 +558,8 @@ static int gen_ritmo(est_rng *r, int estilo, int estribillo, int n, int w0, int 
     /* reglas: nota larga no empieza a contratiempo; como mucho 1 síncopa; ≥ 2 duraciones; la última, la mayor */
     sinc = 0;
     for (i = 0; i <= m; i++) {
-        if (dur[i] >= 8 && ini[i] % 4 != 0) return 0;
-        if ((ini[i] % 4 + 4) % 4 != 0 && dur[i] >= 4) sinc++;
+        if (dur[i] >= 8 && ini[i] % tp != 0) return 0;
+        if ((ini[i] % tp + tp) % tp != 0 && dur[i] >= 4) sinc++;
         if (i < m && dur[i] > df) return 0;
     }
     if (sinc > 1) return 0;
@@ -879,7 +879,7 @@ static int frase_cumple(const esc_cancion *c, const esc_bucle *b, int rol, const
         for (i = a; i < z; i++) {
             if (f->nt[i].liga) continue;
             if (d0 < 0) d0 = f->nt[i].dur; else if (f->nt[i].dur != d0) varias = 1;
-            if (f->nt[i].ini % 4 != 0 && f->nt[i].dur >= 4) sinc++;
+            if (f->nt[i].ini % tp != 0 && f->nt[i].dur >= 4) sinc++;
         }
         if (!varias || sinc > 1) return 0;
         gf = mod7(f->nt[z - 1].g);
@@ -1041,7 +1041,7 @@ static void gen_frase(est_rng *r, const esc_cancion *c, const esc_bucle *b, int 
         esc_acorde ult = acorde_bucle(b, ESC_FRASE - 1, &ultimo_ini);
         const uint8_t DFE[3] = {(uint8_t)cb, 8, 12};
         static const float DFE_P[3] = {0.45f, 0.35f, 0.20f};
-        static const uint8_t DFP[3] = {8, 6, 4};
+        const uint8_t DFP[3] = {(uint8_t)(m68 ? 12 : 8), 6, 4};
         static const float DFP_P[3] = {0.4f, 0.2f, 0.4f};
         float p;
         if (k == 2400 && !mejor_cumple)                    /* casi nunca: se prueba otro registro */
@@ -1059,7 +1059,7 @@ static void gen_frase(est_rng *r, const esc_cancion *c, const esc_bucle *b, int 
         cand.elision = (uint8_t)elision;
         if (elision) {
             tfa = ESC_FRASE;
-            dfa = c->estilo == EST_PULSO ? 8 : (est_frand(r) < 0.5f ? cb : 8);
+            dfa = c->estilo == EST_PULSO ? (m68 ? 6 : 8) : (est_frand(r) < 0.5f ? cb : 8);
         } else {
             tfa = ultimo_ini > 6 * cb ? ultimo_ini : 6 * cb;
             tfa -= tfa % ft;
@@ -1070,7 +1070,7 @@ static void gen_frase(est_rng *r, const esc_cancion *c, const esc_bucle *b, int 
         else dfq = DFE[est_pick(r, DFE_P, 3)];
         tfq = ESC_MITAD - dfq;
         tfq -= tfq % ft;
-        w0q = c->estilo == EST_PULSO ? 4 : 8;
+        w0q = c->estilo == EST_PULSO ? (m68 ? 6 : 4) : 8;
         if (elision && dfa > w0q) w0q = dfa;
         if (tfq - w0q < 8) continue;
         nq = 3 + est_pick(r, N_NOTAS, 5);
@@ -1484,7 +1484,7 @@ static void poner_imitacion(esc_cancion *c)
         for (i = n0; i < c->nimi && corte < 0; i++) {
             const esc_nota *a = &c->imi[i];
             int b0 = ((a->ini + ft - 1) / ft) * ft, t;
-            for (t = b0; t < a->ini + a->dur && corte < 0; t += 8) {
+            for (t = b0; t < a->ini + a->dur && corte < 0; t += ft) {
                 const esc_nota *m = mel_en(c, t);
                 if (m && choque(m->semi, a->semi)) corte = t - t % ESC_CB(c);
             }
@@ -1523,7 +1523,8 @@ static float media_mel(const esc_cancion *c, int t0, int t1, int *hay)
 static int contra_choca(const esc_cancion *c, int t0, int t1, int semi)
 {
     int t;
-    for (t = ((t0 + 3) / 4) * 4; t < t1; t += 4) {          /* en cada tiempo */
+    const int q = m68 ? 2 : 4;                  /* 0.3.9: en 6/8, en cada corchea */
+    for (t = ((t0 + q - 1) / q) * q; t < t1; t += q) {          /* en cada tiempo */
         const esc_nota *m = mel_en(c, t);
         if (m && (choque(m->semi, semi) || m->semi == semi)) return 1;
     }
@@ -1733,20 +1734,6 @@ void esc_generar(uint32_t semilla, int perfil, int inversion, esc_cancion *c)
     c->estilo = (uint8_t)estilo;
     c->perfil = (uint8_t)((estx & 15) | variedad << 4 | (fase2 ? ESC_FASE2 : 0));
     c->fase2 = (uint8_t)fase2;
-    {                                           /* 0.3.9: el compás, con su propio flujo (16): lo demás no cambia */
-        est_rng r4;
-        est_rng_init(&r4, semilla, 16);
-        cb = 16;
-        if ((perfil & ESC_COMPAS) && fase2 && estilo == EST_ETEREO && est_frand(&r4) < 0.3f)
-            cb = 12;
-        if (esc_compas_forzado == 12 || esc_compas_forzado == 16)
-            cb = esc_compas_forzado;
-        ft = cb == 12 ? 12 : 8;
-        DUR_E_V[0] = (uint8_t)cb;
-        c->cb = (uint8_t)cb;
-        if (fase2 && (perfil & ESC_COMPAS))
-            c->perfil |= ESC_COMPAS;
-    }
     c->caracter = (uint8_t)car;
     c->gen = (uint8_t)(v2 ? 2 : 1);
     if (v2) {
@@ -1777,6 +1764,29 @@ void esc_generar(uint32_t semilla, int perfil, int inversion, esc_cancion *c)
         else if (car == CAR_CANTICO) c->bpm = (uint8_t)(66 + est_irand(&r2, 15));
         if (nov_forma) c->forma = (uint8_t)(x < P_CRECE[car] ? FORMA_CRECE : FORMA_ARCO);
         c->crece = (uint8_t)(c->forma == FORMA_CRECE);
+    }
+    {                                           /* 0.3.9: el compás, con su propio flujo (16): lo demás no cambia.
+                                                 * Las Etéreas lentas (hasta 72 bpm), 3/4 (flota, sin sonar a vals);
+                                                 * Pulso e Hipnótico, 6/8 (dos pulsos de tres corcheas: rueda) */
+        est_rng r4;
+        float x;
+        est_rng_init(&r4, semilla, 16);
+        x = est_frand(&r4);
+        cb = 16, m68 = 0;
+        if ((perfil & ESC_COMPAS) && fase2 && x < 0.3f) {
+            if (estilo == EST_PULSO) cb = 12, m68 = 1;
+            else if (c->bpm <= 72) cb = 12;
+        }
+        if (esc_compas_forzado == 12 || esc_compas_forzado == 16) cb = esc_compas_forzado, m68 = 0;
+        if (esc_compas_forzado == 68) cb = 12, m68 = 1;
+        ft = m68 ? 6 : cb == 12 ? 12 : 8;
+        tp = m68 ? 6 : 4;
+        DUR_E_V[0] = (uint8_t)cb;
+        DUR_P_V[0] = (uint8_t)(m68 ? 12 : 8);
+        c->cb = (uint8_t)cb;
+        c->metro = (uint8_t)(m68 ? METRO_68 : cb == 12 ? METRO_34 : METRO_44);
+        if (fase2 && (perfil & ESC_COMPAS))
+            c->perfil |= ESC_COMPAS;
     }
     for (s = 0; FORMAS[c->forma][s] != 255; s++) hay_puente |= FORMAS[c->forma][s] == SEC_PUENTE;
 
@@ -1944,9 +1954,9 @@ void esc_generar(uint32_t semilla, int perfil, int inversion, esc_cancion *c)
     if (c->respira) {                           /* 0.3.4: dónde acaba cada sección, sobre el tempo de la canción */
         const int A = c->info.resp_amp;
         for (s = 0; s < c->nsec; s++) {
-            const int tp = c->sec[s].tipo;
-            c->sec[s].resp = (int8_t)(tp == SEC_ESTROFA ? A * 3 / 10 : tp == SEC_ESTRIBILLO ? (s == ultimo_estribillo ? A : A * 6 / 10)
-                                      : tp == SEC_PUENTE ? A * 2 / 10 : tp == SEC_FINAL ? -(A * 6 / 10) : 0);
+            const int ts = c->sec[s].tipo;
+            c->sec[s].resp = (int8_t)(ts == SEC_ESTROFA ? A * 3 / 10 : ts == SEC_ESTRIBILLO ? (s == ultimo_estribillo ? A : A * 6 / 10)
+                                      : ts == SEC_PUENTE ? A * 2 / 10 : ts == SEC_FINAL ? -(A * 6 / 10) : 0);
         }
     }
 

@@ -58,7 +58,7 @@ int app_expect(const char *what, int *got)
     else if (!strcmp(what, "respira"))
         g = est_buf[est_cur].respira;
     else if (!strcmp(what, "compas"))            /* ESTELA 0.3.9: el compás de la que suena (16 o 12) */
-        g = ESC_CB(&est_buf[est_cur]);
+        g = est_buf[est_cur].metro == METRO_68 ? 68 : ESC_CB(&est_buf[est_cur]);   /* (68: el 6/8) */
     else if (!strcmp(what, "escalera"))          /* ESTELA 0.3.6: ESCALERA_* de la que suena */
         g = est_buf[est_cur].arr.escalera;
     else if (!strcmp(what, "tempo_resp"))        /* décimas de bpm que el motor suma ahora al tempo */
@@ -191,7 +191,7 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
         return 1;
     }
     if (!strcmp(cmd, "compas")) {               /* ESTELA 0.3.9: compas 12|16, el de las canciones nuevas (0: el suyo) */
-        esc_compas_forzado = atoi(a);
+        esc_compas_forzado = atoi(a);   /* (0.3.9: 68, el 6/8) */
         return 1;
     }
     if (!strcmp(cmd, "haas_ms")) {              /* ESTELA 0.3.6: haas_ms N, el retardo de las cuerdas (0: el de la canción) */

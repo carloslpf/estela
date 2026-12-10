@@ -1,0 +1,19 @@
+# ESTELA 0.3.9: la misma Pulso (la 4.a de la cadena, 471603A2) en 6/8, con arpegio grave y medio; 90 s
+wait 2000
+compas 68
+cadena 1
+algo 2
+tap EDIT
+wait 500
+tap EDIT
+wait 500
+tap EDIT
+wait 500
+tap EDIT
+wait 500
+expect compas 68
+info
+wait 10000
+wav p.wav
+wait 90000
+wavstop

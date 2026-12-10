@@ -56,6 +56,7 @@ enum { VAR_CLASICO, VAR_MEDIO, VAR_AVENTURERO, VAR_N };
 #define ESC_FASE2 0x40
 /* 0.3.9: el bit 7, que la canción puede ir en 3/4 (las nuevas con MEDIO o AVENTURERO; las guardadas antes, en 4/4) */
 #define ESC_COMPAS 0x80
+enum { METRO_44, METRO_34, METRO_68 };
 #define ESC_CB(c) ((c)->cb ? (int)(c)->cb : 16)   /* el compás de una canción (16 si no lo dice) */
 #define ESC_PERFIL(estx, var) ((uint8_t)(((estx) & 15) | ((var) & 3) << 4 | ((var) & 3 ? ESC_FASE2 | ESC_COMPAS : 0)))
 #define ESC_PERFIL_ESTX(p) ((int)((p) & 15) < ESTX_N ? (int)((p) & 15) : ESTX_ETEREO)
@@ -235,7 +236,8 @@ typedef struct esc_cancion_s {
     uint8_t tema;            /* 0.3.0: el tema vuelve (el puente lo desarrolla, el final lo recuerda) */
     uint8_t crece;           /* 0.3.0: forma que crece: una capa más en cada sección */
     uint8_t fase2;           /* 0.3.4: 1 si lleva las novedades de la fase 2 (ESC_FASE2 en el perfil) */
-    uint8_t cb;              /* 0.3.9: el compás, en semicorcheas: 16 (4/4) o 12 (3/4) */
+    uint8_t cb;              /* 0.3.9: el compás, en semicorcheas: 16 (4/4) o 12 (3/4 y 6/8) */
+    uint8_t metro;           /* 0.3.9: METRO_* */
     uint8_t modula;          /* 0.3.4: 1 si la modulación salió del presupuesto de sorpresa (c->zona la dice) */
     uint8_t respira;         /* 0.3.4: 1 si el tempo respira (sec[].resp) */
     uint8_t modo;            /* EST_EOLICO... */
