@@ -57,7 +57,7 @@ enum { VAR_CLASICO, VAR_MEDIO, VAR_AVENTURERO, VAR_N };
 /* 0.3.9: el bit 7, que la canción puede ir en 3/4 (las nuevas con MEDIO o AVENTURERO; las guardadas antes, en 4/4) */
 #define ESC_COMPAS 0x80
 #define ESC_POLI 0x08                   /* 0.3.10: puede llevar polimetría (el estilo cabe en los bits 0-2) */
-enum { METRO_44, METRO_34, METRO_68, METRO_54 };
+enum { METRO_44, METRO_34, METRO_68 };
 enum { MOT_LENTO, MOT_INVERTIDO, MOT_RECORTADO, MOT_VOZ, MOT_N };
 #define ESC_CB(c) ((c)->cb ? (int)(c)->cb : 16)   /* el compás de una canción (16 si no lo dice) */
 #define ESC_PERFIL(estx, var) ((uint8_t)(((estx) & 15) | ((var) & 3) << 4 | ((var) & 3 ? ESC_FASE2 | ESC_COMPAS | ESC_POLI : 0)))
@@ -163,7 +163,7 @@ enum { ARP_NO, ARP_ACIDO, ARP_PUERTA, ARP_RODANTE, ARP_ECO, ARP_N };       /* es
 enum { PERC_NO, PERC_LATIDO, PERC_DOBLE, PERC_CAJA, PERC_N };
 enum { GOLPE_BOMBO, GOLPE_CLAVES, GOLPE_MARACAS, GOLPE_CONGA, GOLPE_GUIRO, GOLPE_N };
 enum { FX_OLAS, FX_VIENTO, FX_SUBIDA, FX_CAIDA, FX_LASER, FX_GORJEO, FX_METEORITOS, FX_SONDA, FX_N };
-#define ESC_PASOS 20                    /* 0.3.12: 20 por el 5/4 (en 4/4, los 16 primeros) */
+#define ESC_PASOS 16
 #define ESC_MAXFX 96
 
 typedef struct {
@@ -190,8 +190,8 @@ typedef struct {
     esc_patron arp[2];                      /* 0 estrofa/puente/inicio, 1 estribillo (variante) */
     esc_patron seq;                         /* secuencia grave */
     uint8_t perc;                           /* PERC_* */
-    uint32_t golpes[GOLPE_N];               /* patrón del compás por voz (bit = paso; 0.3.12: 32 bits, por el 5/4) */
-    uint32_t acentos;                       /* pasos acentuados */
+    uint16_t golpes[GOLPE_N];               /* patrón de 16 pasos por voz (bit = paso) */
+    uint16_t acentos;                       /* pasos acentuados */
     int nfx;
     esc_fx fx[ESC_MAXFX];
     /* 0.2.10: un segundo arpegio, una octava más bajo, que toca en los huecos del primero (síncopa); azar propio

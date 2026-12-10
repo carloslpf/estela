@@ -69,7 +69,7 @@ int esc_capa_activa(const esc_cancion *c, int capa, int t)
 
 /* 0.3.9: el compás de la canción que se arregla (pasos por compás: 16, o 12 en 3/4 y 6/8) y si es 6/8 (dos tiempos
  * de tres corcheas). Se fijan al principio de esc_arreglar; en 4/4 todo sale como antes */
-static int pn = 16, m68, m54;
+static int pn = 16, m68;
 
 /* 0.3.10: polimetría. El ciclo de cada capa en pasos (0: el del compás): el arpegio, el grave (contra o escalera) y
  * la secuencia grave dan la vuelta cada N pasos contados desde el principio de la sección, y se desfasan del compás
@@ -135,10 +135,8 @@ static void patron_puerta(est_rng *r, int grave, esc_patron *pt)
         static const float WG[4] = {0.30f, 0.0f, 0.25f, 0.45f};
         do { cel[i] = est_pick(r, grave ? WG : W, 4); } while (cel[i] == cel[i - 1]);
     }
-    const int n = m54 ? 20 : 16;                 /* (0.3.12: en 5/4, 20 pasos; en 3/4 se tocan los 12 primeros) */
-    if (m54) k = k * 5 / 4;
-    for (i = 0; i < n; i++) {
-        int on = i == 0 || euclides(k, n, rot % n, i);
+    for (i = 0; i < 16; i++) {
+        int on = i == 0 || euclides(k, 16, rot, i);
         int oct = oct_alto && !grave && i % 8 == 6;
         paso(&pt->p[i], on, cel[i % L], oct, i % 4 == 2, 1);
     }
@@ -154,7 +152,7 @@ static void patron_rodante(est_rng *r, esc_patron *pt)
         static const float W[4] = {0.15f, 0.30f, 0.30f, 0.25f};
         do { cel[i] = est_pick(r, W, 4); } while (cel[i] == cel[i - 1]);
     }
-    for (i = 0; i < (m54 ? 20 : 16); i++) paso(&pt->p[i], 1, cel[i % L], 0, m54 ? i % 20 == 0 || i % 20 == 12 : i % 4 == 0, 1);
+    for (i = 0; i < 16; i++) paso(&pt->p[i], 1, cel[i % L], 0, i % 4 == 0, 1);
 }
 
 /* Eco: pocas corcheas (euclidianas) con notas largas; al tocar, cada una repite a corchea con puntillo (eco de
@@ -164,13 +162,12 @@ static void patron_eco(est_rng *r, int grave, esc_patron *pt)
     static const float W[4] = {0.20f, 0.30f, 0.30f, 0.20f};
     static const float WG[4] = {0.70f, 0.0f, 0.10f, 0.20f};
     int k = 2 + est_irand(r, 3), rot = est_irand(r, 8), i;
-    const int n = m54 ? 20 : 16;
-    for (i = 0; i < n; i++) {
-        int on = i % 2 == 0 && euclides(k, n / 2, rot, i / 2);
+    for (i = 0; i < 16; i++) {
+        int on = i % 2 == 0 && euclides(k, 8, rot, i / 2);
         paso(&pt->p[i], on, est_pick(r, grave ? WG : W, 4), 0, 0, 2);
     }
-    for (i = 0; i < n && !pt->p[i].on; i++) {}
-    if (i < n) pt->p[i].acento = 1;
+    for (i = 0; i < 16 && !pt->p[i].on; i++) {}
+    if (i < 16) pt->p[i].acento = 1;
 }
 
 /* 0.3.9: los arpegios en 6/8 (12 semicorcheas, dos tiempos de tres corcheas). Rodante: corcheas, una célula de 3
@@ -299,17 +296,6 @@ static void gen_percusion(est_rng *r, esc_arreglo *a)
             }
         } else if (est_frand(r) < 0.4f) {
             for (i = 2; i < 12; i += 2) if (i != 6) a->golpes[GOLPE_MARACAS] |= (uint16_t)(1u << i);
-        }
-        return;
-    }
-    if (m54) {                                          /* 0.3.12: en 5/4 (3+2), el bombo en el 1 y el 4 */
-        if (a->perc == PERC_NO) return;
-        a->golpes[GOLPE_BOMBO] = 1u | 1u << 12;
-        a->acentos = 1u | 1u << 12;
-        if (a->perc == PERC_DOBLE) a->golpes[GOLPE_BOMBO] |= 1u << 6;
-        if (a->perc == PERC_CAJA) {
-            a->golpes[GOLPE_CLAVES] = 1u << 8 | 1u << 16;   /* el 3 y el 5 */
-            for (i = 0; i < 20; i += 2) a->golpes[GOLPE_MARACAS] |= 1u << i;
         }
         return;
     }
@@ -691,7 +677,7 @@ static void gen_contra(esc_cancion *c)
     for (rot = 0; rot < pn; rot++) {             /* el giro que menos pisa: golpes del primero y tiempos */
         int coste = 0;
         for (i = 0; i < pn; i++)
-            if (euclides(pn == 16 ? k : pn == 20 ? k * 5 / 4 : k * 3 / 4 + 1, pn, rot, i))
+            if (euclides(pn == 16 ? k : k * 3 / 4 + 1, pn, rot, i))
                 coste += 2 * (p1->p[i].on != 0) + (i % (m68 ? 6 : 4) == 0) * 3 + (i % 2 == 0);
         coste = coste * 16 + est_irand(&r, pn); /* (a igual coste, al azar) */
         if (coste < mejor_c)
@@ -700,7 +686,7 @@ static void gen_contra(esc_cancion *c)
     a->contra.estilo = p1->estilo;
     a->contra.base = p1->base;
     for (i = 0; i < pn; i++) {
-        int on = euclides(pn == 16 ? k : pn == 20 ? k * 5 / 4 : k * 3 / 4 + 1, pn, mejor, i);
+        int on = euclides(pn == 16 ? k : k * 3 / 4 + 1, pn, mejor, i);
         paso(&a->contra.p[i], on, on ? est_pick(&r, W, 4) : 0, -1, 0, 1);
     }
     for (i = 0; i < pn && !a->contra.p[i].on; i++) {}
@@ -822,9 +808,7 @@ static void gen_escalera(esc_cancion *c)
     {
         static const uint8_t PG68[16][3] = {   /* 0.3.9: en 6/8, la raíz en el 1, la 5ª en el 4 y la 8ª al final */
             {1, 0, 6}, {0}, {0}, {0}, {0}, {0}, {1, 2, 4}, {0}, {0}, {0}, {1, 3, 2}, {0}, {0}, {0}, {0}, {0}};
-        static const uint8_t PG54[ESC_PASOS][3] = {   /* 0.3.12: en 5/4, la raíz en el 1, la 5ª en el 4 */
-            {1, 0, 8}, {0}, {0}, {0}, {0}, {0}, {0}, {0}, {1, 3, 4}, {0}, {0}, {0}, {1, 2, 6}, {0}, {0}, {0}, {0}, {0}, {1, 0, 2}, {0}};
-        PGX = m54 ? PG54 : m68 ? PG68 : PG[pg];
+        PGX = m68 ? PG68 : PG[pg];
     }
     a->contra.estilo = a->arp[0].estilo;
     a->contra.base = a->arp[0].base;
@@ -841,7 +825,6 @@ void esc_arreglar(esc_cancion *c)
     est_rng_init(&r2, c->semilla, 13);              /* 0.3.0: lo del v2, aparte */
     pn = ESC_CB(c);                                     /* 0.3.9: el compás */
     m68 = c->metro == METRO_68;
-    m54 = c->metro == METRO_54;                         /* 0.3.12 */
     for (s = 0; s < ESC_MAXSEC; s++)
         for (k = 0; k < CAPA_N; k++) { a->desde[s][k] = -1; a->hasta[s][k] = 0; }
     a->nfx = 0;

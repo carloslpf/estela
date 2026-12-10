@@ -253,3 +253,4 @@ Compilar (la toolchain y el SDK de JieLi están en la copia de `compilacion/`, f
 - **0.3.10.2**: `gen_poli`: Pulso 0,55, Hipnótico 0,7 (antes 0,35 y 0,5).
 - **0.3.10.3**: `project_fresh` pone `proj.variedad = 0` (MEDIO) al encender (no en el simulador). Estudio 0.3.11 dentro, inactivo: `esc_motivo` (host `motivo N`, `expect temacm`, `comprobar_canciones -m N`).
 - **0.3.11**: `c->motivo` (`MOT_LENTO/INVERTIDO/RECORTADO/VOZ`), flujo 18, con `ESC_POLI` y fase2; `WM[3][4]`; MOT_VOZ pasa las notas del puente a `imi` (-12) tras `poner_contra` y ordena `imi`. Host `motivo N` (0 el de la canción, 1-4 forzado), `expect motivo`; `comprobar_canciones -m`.
+- **0.3.12**: `c->doce` (12/8): 40 % de las 6/8 con `ESC_POLI` (segunda tirada del flujo 16); acordes ×2 como la Deriva; bombo solo en el paso 0. Host `compas 128`. El 5/4 se probó (commit 053a58c) y se revirtió.
