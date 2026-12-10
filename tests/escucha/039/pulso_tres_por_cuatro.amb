@@ -1,0 +1,19 @@
+# ESTELA 0.3.9: una Pulso de la cadena fija (la 4.a, 471603A2) en 3/4, con arpegio grave (el contra, siempre) y medio; 90 s
+wait 2000
+compas 12
+cadena 1
+algo 2
+tap EDIT
+wait 500
+tap EDIT
+wait 500
+tap EDIT
+wait 500
+tap EDIT
+wait 500
+expect compas 12
+info
+wait 10000
+wav p.wav
+wait 90000
+wavstop
