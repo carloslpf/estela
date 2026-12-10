@@ -265,3 +265,5 @@ Compilar (la toolchain y el SDK de JieLi están en la copia de `compilacion/`, f
 - **0.4.3.2**: VC_CANTO: segunda sierra a la octava exacta (0,22).
 - **0.4.4**: `draw_astro` en ui.c: la ruta del Viaje dibuja astros por tipo de sección en lugar de letras.
 - **0.4.4.1**: `draw_radar`: los volúmenes de los arpegios con barra; gris si esa voz no toca.
+
+- **0.4.4.2**: `draw_astro` monocromo (K_ACC/K_DIM), formas por silueta.

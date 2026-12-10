@@ -1382,65 +1382,51 @@ static void anillo(int32_t cx, int32_t cy, int32_t r, uint16_t c)   /* una circu
 }
 static void draw_astro(int32_t x, int32_t y, int tipo, int estado)   /* estado: 0 visitado, 1 ahora, 2 por venir */
 {
-    static const uint16_t COL[SEC_N] = {RGB(255, 214, 96), RGB(64, 128, 230), RGB(214, 160, 92), RGB(206, 214, 232),
-                                        RGB(176, 128, 255)};
-    const uint16_t c = estado == 1 ? COL[tipo % SEC_N] : mix(K_BG, COL[tipo % SEC_N], estado ? 9 : 6);
-    const uint16_t osc = mix(K_BG, c, 9);
+    /* 0.4.4.2 (Carlos: en el aparato el Saturno y sus colores rompían con la estética azul y negra): todos en los tonos
+     * del firmware (el de ahora en el acento, los que vienen en el apagado, los visitados casi fundidos), y formas
+     * sencillas y gruesas que se distinguen por la silueta en la pantalla pequeña */
+    const uint16_t c = estado == 1 ? K_ACC : estado ? K_DIM : mix(K_BG, K_DIM, 7);
+    const uint16_t osc = mix(K_BG, c, 7);
     switch (tipo % SEC_N) {
-    case SEC_INICIO:                            /* la estrella: un disco y cuatro rayos */
-        cv_disc(x, y, 3, c);
-        cv_rect(x - 6, y, 13, 1, osc);
-        cv_rect(x, y - 6, 1, 13, osc);
-        cv_pset(x - 4, y - 4, osc), cv_pset(x + 4, y - 4, osc), cv_pset(x - 4, y + 4, osc), cv_pset(x + 4, y + 4, osc);
+    case SEC_INICIO:                            /* la estrella: un rombo y cuatro rayos */
+        cv_disc(x, y, 2, c);
+        cv_rect(x - 6, y, 13, 1, c);
+        cv_rect(x, y - 6, 1, 13, c);
         break;
-    case SEC_ESTROFA: {                         /* 0.4.4 (Carlos): una Tierra: océano azul, continentes verdes, un casquete */
-        const uint16_t verde = estado == 1 ? RGB(96, 196, 96) : mix(K_BG, RGB(96, 196, 96), estado ? 9 : 6);
-        cv_disc(x, y, 5, c);
-        cv_rect(x - 3, y - 2, 3, 2, verde);
-        cv_rect(x - 2, y, 2, 2, verde);
-        cv_rect(x + 1, y + 1, 3, 2, verde);
-        cv_rect(x + 2, y - 3, 2, 1, verde);
-        cv_rect(x - 1, y - 5, 3, 1, mix(K_BG, RGB(240, 244, 255), estado == 1 ? 16 : estado ? 9 : 6));
+    case SEC_ESTROFA:                           /* un planeta: el disco, con su lado de sombra */
+        cv_disc(x, y, 4, c);
+        cv_disc(x + 2, y + 1, 2, osc);
         break;
-    }
-    case SEC_ESTRIBILLO: {                      /* 0.4.4 (Carlos): un Saturno: el anillo en diagonal, amarillo pálido;
-                                                 * la mitad de detrás antes del planeta, la de delante después */
-        const uint16_t an = estado == 1 ? RGB(250, 236, 170) : mix(K_BG, RGB(250, 236, 170), estado ? 9 : 6);
-        int pasada, i;
+    case SEC_ESTRIBILLO: {                      /* el del anillo: un disco y una elipse ancha alrededor; la mitad de
+                                                 * delante pasa por encima, separada por una raya de fondo */
+        int i, pasada;
         for (pasada = 0; pasada < 2; pasada++) {
-            if (pasada == 1) {
-                cv_disc(x, y, 5, c);
-                cv_rect(x - 4, y - 2, 9, 1, osc);   /* las bandas */
-                cv_rect(x - 4, y + 1, 9, 1, osc);
-            }
-            for (i = 0; i < 64; i++) {
-                const float t = (float)i * (FM_TWO_PI / 64.0f), ct = fm_cosf(t), st = fm_sinf(t);
-                float a;
-                if ((st > 0.0f) != (pasada == 1))
+            if (pasada == 1)
+                cv_disc(x, y, 4, c);
+            for (i = 0; i < 48; i++) {
+                const float t = (float)i * (FM_TWO_PI / 48.0f);
+                const int32_t ex = x + (int32_t)(9.0f * fm_cosf(t) + (fm_cosf(t) >= 0.0f ? 0.5f : -0.5f)),
+                              ey = y + (int32_t)(2.6f * fm_sinf(t) + (fm_sinf(t) >= 0.0f ? 0.5f : -0.5f));
+                if ((fm_sinf(t) > 0.0f) != (pasada == 1))
                     continue;
-                for (a = 8.0f; a <= 10.0f; a += 1.0f) {   /* el anillo, ancho: dos elipses */
-                    const float ex = a * ct, ey = a * 0.32f * st;
-                    cv_pset(x + (int32_t)(ex * 0.906f - ey * 0.423f + (ex >= 0.0f ? 0.5f : -0.5f)),
-                            y + (int32_t)(ex * 0.423f + ey * 0.906f + 0.5f), an);
-                }
+                if (pasada == 1 && ex > x - 5 && ex < x + 5)
+                    cv_pset(ex, ey - 1, K_BG);
+                cv_pset(ex, ey, c);
             }
         }
         break;
     }
-    case SEC_PUENTE:                            /* 0.4.4 (Carlos): una luna llena rocosa, gris, con sus cráteres */
+    case SEC_PUENTE:                            /* la luna: un disco hueco, un aro grueso */
         cv_disc(x, y, 5, c);
-        cv_disc(x - 2, y - 1, 1, osc);
-        cv_disc(x + 2, y + 2, 1, osc);
-        cv_pset(x + 2, y - 3, osc);
-        cv_pset(x - 1, y + 3, osc);
+        cv_disc(x, y, 3, K_BG);
         break;
-    default:                                    /* el final: un planeta con halo */
-        anillo(x, y, 6, mix(K_BG, c, 8));
-        cv_disc(x, y, 3, c);
+    default:                                    /* el final: un disco pequeño y su halo */
+        anillo(x, y, 6, c);
+        cv_disc(x, y, 2, c);
         break;
     }
-    if (estado == 1)
-        anillo(x, y, tipo % SEC_N == SEC_ESTRIBILLO ? 12 : 8, K_ACC);
+    if (estado == 1)                            /* el de ahora, un poco más grande: un brillo debajo */
+        cv_rect(x - 3, y + 8, 7, 1, mix(K_BG, K_ACC, 9));
 }
 
 static void draw_ruta(const esc_cancion *c)    /* la forma: planetas en línea y la nave */
@@ -1453,9 +1439,9 @@ static void draw_ruta(const esc_cancion *c)    /* la forma: planetas en línea y
         if (s + 1 < n) {                        /* el tramo hasta el siguiente: hecho, o por hacer */
             int32_t k;
             if (s < ahora)
-                cv_rect(x + 9, y, paso - 18, 1, K_DIM);
+                cv_rect(x + 12, y, paso - 24, 1, K_DIM);
             else
-                for (k = x + 10; k < x + paso - 9; k += 4)
+                for (k = x + 13; k < x + paso - 12; k += 4)
                     cv_pset(k, y, K_LINE);
         }
         draw_astro(x, y, c->sec[s].tipo, s < ahora ? 0 : s == ahora ? 1 : 2);
@@ -1463,7 +1449,7 @@ static void draw_ruta(const esc_cancion *c)    /* la forma: planetas en línea y
     if (en_playing && n > 1 && ahora + 1 < n) {  /* la nave, entre el planeta de ahora y el siguiente */
         const int ini = c->sec[ahora].ini, fin = c->sec[ahora + 1].ini;
         float f = fin > ini ? (float)(en_song_pos - ini) / (float)(fin - ini) : 0.0f;
-        int32_t x = x0 + ahora * paso + 11 + (int32_t)(fm_clampf(f, 0.0f, 1.0f) * (float)(paso - 22)), j;
+        int32_t x = x0 + ahora * paso + 13 + (int32_t)(fm_clampf(f, 0.0f, 1.0f) * (float)(paso - 26)), j;
         for (j = 0; j < 4; j++)                 /* un triángulo hacia la derecha, con su estela */
             cv_rect(x + j, y - 3 + j, 1, 7 - 2 * j, K_TEXT);
         cv_rect(x - 4, y, 3, 1, mix(K_BG, K_ACC, 8));
