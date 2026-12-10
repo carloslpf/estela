@@ -264,3 +264,4 @@ Compilar (la toolchain y el SDK de JieLi están en la copia de `compilacion/`, f
 - **0.4.3.1**: VC_CANTO segunda sierra 0,45 a +3 cents; VC_FLANGER realimentación 0,25, mezcla 0,8/0,45, barrido 2-3,5 ms.
 - **0.4.3.2**: VC_CANTO: segunda sierra a la octava exacta (0,22).
 - **0.4.4**: `draw_astro` en ui.c: la ruta del Viaje dibuja astros por tipo de sección en lugar de letras.
+- **0.4.4.1**: `draw_radar`: los volúmenes de los arpegios con barra; gris si esa voz no toca.

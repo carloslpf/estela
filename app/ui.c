@@ -1943,21 +1943,24 @@ static void draw_radar(void)
                     mix(K_BG, K_ARP, 7 - i));
         }
     }
-    for (i = 0; i < ARPV_N; i++) {               /* ESTELA 0.2.14.1: los tres volúmenes; el elegido con SELECT, claro */
-        char t[16], *p = t, v[8];
-        const char *a = i == ui.arp_sel ? "> " : "  ";
-        while (*a)
-            *p++ = *a++;
-        a = ARPV_NOMBRE[i];
-        while (*a)
-            *p++ = *a++;
-        *p++ = ' ';
-        itoa_u((uint32_t)proj.par[ARPV_PAR[i]], v);
-        a = v;
-        while (*a)
-            *p++ = *a++;
-        *p = 0;
-        cv_text(2, 2 + i * 11, &FONT_XS, t, i == ui.arp_sel ? K_TEXT : K_DIM);
+    for (i = 0; i < ARPV_N; i++) {   /* ESTELA 0.4.4 (Carlos: mejorar los volúmenes grave/medio/alto): cada voz con su
+                                      * barra de nivel; la elegida con SELECT, clara y con su marca; la que no toca en
+                                      * esta canción, apagada */
+        const esc_arreglo *arr = &c->arr;
+        const int sel = i == ui.arp_sel, v = proj.par[ARPV_PAR[i]] < 0 ? 0 : proj.par[ARPV_PAR[i]] > 100 ? 100 : proj.par[ARPV_PAR[i]];
+        const int toca = ap->estilo != ARP_NO && (i == 1 || (i == 0 ? arr->contra_en != CONTRA_NO : arr->alto_en));
+        const int32_t y = 2 + i * 18, bw = 56, lleno = (bw * v + 50) / 100;
+        const uint16_t cb = toca ? K_ARP : K_DIM;
+        char n[8];
+        cv_rect(0, y, 6 + bw + 2, 17, K_BG);   /* sin estrellas detrás */
+        if (sel)
+            cv_rect(1, y + 1, 2, 15, K_ACC);
+        cv_text(6, y, &FONT_XS, ARPV_NOMBRE[i], sel ? K_TEXT : K_DIM);
+        itoa_u((uint32_t)v, n);
+        cv_text(6 + bw - text_w(&FONT_XS, n), y, &FONT_XS, n, sel ? K_TEXT : K_DIM);
+        cv_rect(6, y + 13, bw, 3, K_LINE);       /* la barra: el fondo y lo lleno */
+        if (lleno)
+            cv_rect(6, y + 13, lleno, 3, sel ? cb : mix(K_BG, cb, 9));
     }
     radar_anillo(ap, 48.0f, K_ARP, a_on, paso);
     radar_anillo(sq, 30.0f, K_SEQ, s_on, paso);
