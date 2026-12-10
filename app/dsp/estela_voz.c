@@ -96,7 +96,7 @@ static void vz_color_set(void)
 /* 0.3.6 (Carlos): en algunas canciones (35 de 100) la melodía va seca a un lado y su copia, 15-22 ms más tarde, al otro;
  * al lado contrario que el seco de las cuerdas, para que no se amontone todo en un canal. 2 KB en 16 bits */
 #define VZ_HN 1024
-static int16_t vz_hbuf[VZ_HN];
+static int16_t vz_hbuf[VZ_HN] EN_POOL;          /* (0.3.13: en el pool, para dejar RAM libre) */
 static int vz_hw, vz_hs, vz_hd = 800;           /* vz_hs: 0 sin retardo, 1 sí (el lado, de las cuerdas) */
 static int8_t vz_hlado = 1;
 
@@ -371,7 +371,7 @@ static void vz_quiet(void)
 
 /* ---------------------------------------------------------------- el render --- */
 #define VZ_FLN 512                              /* 0.3.8: el flanger (1 KB en 16 bits; hasta 11 ms) */
-static int16_t vz_fl[VZ_FLN];
+static int16_t vz_fl[VZ_FLN] EN_POOL;            /* (0.3.13: en el pool) */
 static int vz_flw;
 static float vz_fld = 100.0f, vz_fll, vz_pwm;   /* el retardo del flanger (muestras), su LFO y el del PWM */
 

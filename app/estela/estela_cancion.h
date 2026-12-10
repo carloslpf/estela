@@ -22,11 +22,11 @@
 
 #define ESC_MAXSEC 8
 #define ESC_MAXAB 6           /* acordes de un bucle */
-#define ESC_MAXACS 200        /* acordes de toda la canción */
-#define ESC_MAXMEL 400        /* notas de melodía de toda la canción (con los impulsos de escala) */
-#define ESC_MAXIMI 200        /* notas de la voz de imitación */
+#define ESC_MAXACS 150        /* acordes de toda la canción (0.3.13: 150; en 120 000 canciones, como mucho 105) */
+#define ESC_MAXMEL 240        /* notas de melodía de toda la canción (con los impulsos de escala; 0.3.13: 240, máx. medido 163) */
+#define ESC_MAXIMI 140        /* notas de la voz de imitación (0.3.13: 140, máx. medido 91) */
 #define ESC_MAXCM 96          /* notas de la contramelodía */
-#define ESC_MAXMARCAS 96
+#define ESC_MAXMARCAS 80      /* (0.3.13: máx. medido 55) */
 #define ESC_FRASE 128         /* una frase = 8 compases: pregunta 4 + respuesta 4 */
 #define ESC_MITAD 64
 #define ESC_MAXNF 16          /* notas de una frase (pregunta ≤ 7 + respuesta ≤ 7, y ligaduras) */
@@ -164,7 +164,7 @@ enum { PERC_NO, PERC_LATIDO, PERC_DOBLE, PERC_CAJA, PERC_N };
 enum { GOLPE_BOMBO, GOLPE_CLAVES, GOLPE_MARACAS, GOLPE_CONGA, GOLPE_GUIRO, GOLPE_N };
 enum { FX_OLAS, FX_VIENTO, FX_SUBIDA, FX_CAIDA, FX_LASER, FX_GORJEO, FX_METEORITOS, FX_SONDA, FX_N };
 #define ESC_PASOS 16
-#define ESC_MAXFX 96
+#define ESC_MAXFX 64          /* (0.3.13: máx. medido 37) */
 
 typedef struct {
     uint8_t on;              /* suena en este paso */
