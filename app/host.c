@@ -37,6 +37,8 @@ int app_expect(const char *what, int *got)
         g = ui.dirty;
     else if (!strcmp(what, "seed_lo"))           /* ESTELA: la semilla que suena (16 bits bajos) y el guardián */
         g = (int)(est_semilla & 0xFFFFu);
+    else if (!strcmp(what, "tonmodo"))           /* 0.4.0 (estudio): tónica*10 + modo de la que suena */
+        g = est_buf[est_cur].tonica_pc * 10 + est_buf[est_cur].modo;
     else if (!strcmp(what, "suite"))             /* 0.4.0 (estudio): movimiento*10 + movimientos de la que suena */
         g = est_buf[est_cur].suite_mov * 10 + est_buf[est_cur].suite_n + 100 * est_buf[est_cur].cumbre;
     else if (!strcmp(what, "estilo"))            /* ESTELA 0.2.22: el estilo de la que suena (EST_*; 0.3.0: el perfil) */
