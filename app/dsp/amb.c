@@ -57,14 +57,14 @@ static const struct {
 } PIECES[EN_NPIECES] = {
     /* ESTELA 0.1.1: el pad de cuerdas solo; la canción decide tonalidad, tempo y acordes. 0.2.6: Bel, Bas, Pul, Evo,
      * Dri, Hit, Ton, Oc, BO y Hat son ahora los mandos de ESTELA (ver arriba, apply): sus valores de fábrica, neutros */
-    {"Nebulosa",     {70, 70, 50, 70, 40, 50, 50, 70, 55, 3, 70, 85, 40, 55, 50, 50, 0, 1, 70, 4, 1, 0, 2, 0, 20, 35, 0, 50, 70, 70, 70, 70, 50, 50, 50, 50, 50, 50, 0, 70, 0, 50, 50, 0, 0, 70, 70, 50, 50, 50, 50, 50, 0}},
-    {"Orbita",       {65, 70, 50, 70, 35, 50, 50, 70, 45, 2, 65, 80, 55, 40, 50, 40, 0, 1, 70, 4, 1, 0, 2, 0, 30, 25, 0, 50, 70, 70, 70, 70, 50, 50, 50, 50, 50, 50, 0, 70, 0, 50, 50, 0, 0, 70, 70, 50, 50, 50, 50, 50, 0}},
+    {"Nebula",     {70, 70, 50, 70, 40, 50, 50, 70, 55, 3, 70, 85, 40, 55, 50, 50, 0, 1, 70, 4, 1, 0, 2, 0, 20, 35, 0, 50, 70, 70, 70, 70, 50, 50, 50, 50, 50, 50, 0, 70, 0, 50, 50, 0, 0, 70, 70, 50, 50, 50, 50, 50, 0}},
+    {"Orbit",       {65, 70, 50, 70, 35, 50, 50, 70, 45, 2, 65, 80, 55, 40, 50, 40, 0, 1, 70, 4, 1, 0, 2, 0, 30, 25, 0, 50, 70, 70, 70, 70, 50, 50, 50, 50, 50, 50, 0, 70, 0, 50, 50, 0, 0, 70, 70, 50, 50, 50, 50, 50, 0}},
     {"Aurora",       {75, 70, 50, 70, 30, 50, 50, 70, 40, 4, 80, 90, 65, 70, 50, 60, 0, 1, 70, 4, 1, 0, 2, 0, 45, 30, 0, 50, 70, 70, 70, 70, 50, 50, 50, 50, 50, 50, 0, 70, 0, 50, 50, 0, 0, 70, 70, 50, 50, 50, 50, 50, 0}},
     {"Eclipse",      {70, 70, 50, 70, 55, 50, 50, 70, 50, 3, 75, 90, 20, 65, 50, 35, 0, 1, 70, 4, 1, 0, 2, 0, 15, 40, 15, 50, 70, 70, 70, 70, 50, 50, 50, 50, 50, 50, 0, 70, 0, 50, 50, 0, 0, 70, 70, 50, 50, 50, 50, 50, 0}},
-    {"Cometa",       {65, 70, 50, 70, 45, 50, 50, 70, 70, 1, 55, 75, 50, 35, 50, 70, 0, 1, 70, 4, 1, 0, 2, 0, 10, 45, 30, 50, 70, 70, 70, 70, 50, 50, 50, 50, 50, 50, 0, 70, 0, 50, 50, 0, 0, 70, 70, 50, 50, 50, 50, 50, 0}},
-    {"Vacio",        {60, 70, 50, 70, 30, 50, 50, 70, 35, 5, 85, 95, 25, 85, 50, 30, 0, 1, 70, 4, 1, 0, 2, 0, 40, 20, 0, 50, 70, 70, 70, 70, 50, 50, 50, 50, 50, 50, 0, 70, 0, 50, 50, 0, 0, 70, 70, 50, 50, 50, 50, 50, 0}},
-    {"Marea",        {70, 70, 50, 70, 60, 50, 50, 70, 60, 3, 65, 85, 45, 60, 50, 90, 0, 1, 70, 4, 1, 0, 2, 0, 10, 30, 10, 50, 70, 70, 70, 70, 50, 50, 50, 50, 50, 50, 0, 70, 0, 50, 50, 0, 0, 70, 70, 50, 50, 50, 50, 50, 0}},
-    {"Deriva",       {70, 70, 50, 70, 45, 50, 50, 70, 85, 4, 60, 85, 35, 50, 50, 95, 0, 1, 70, 4, 1, 0, 2, 0, 25, 55, 10, 50, 70, 70, 70, 70, 50, 50, 50, 50, 50, 50, 0, 70, 0, 50, 50, 0, 0, 70, 70, 50, 50, 50, 50, 50, 0}},
+    {"Comet",       {65, 70, 50, 70, 45, 50, 50, 70, 70, 1, 55, 75, 50, 35, 50, 70, 0, 1, 70, 4, 1, 0, 2, 0, 10, 45, 30, 50, 70, 70, 70, 70, 50, 50, 50, 50, 50, 50, 0, 70, 0, 50, 50, 0, 0, 70, 70, 50, 50, 50, 50, 50, 0}},
+    {"Void",        {60, 70, 50, 70, 30, 50, 50, 70, 35, 5, 85, 95, 25, 85, 50, 30, 0, 1, 70, 4, 1, 0, 2, 0, 40, 20, 0, 50, 70, 70, 70, 70, 50, 50, 50, 50, 50, 50, 0, 70, 0, 50, 50, 0, 0, 70, 70, 50, 50, 50, 50, 50, 0}},
+    {"Tide",        {70, 70, 50, 70, 60, 50, 50, 70, 60, 3, 65, 85, 45, 60, 50, 90, 0, 1, 70, 4, 1, 0, 2, 0, 10, 30, 10, 50, 70, 70, 70, 70, 50, 50, 50, 50, 50, 50, 0, 70, 0, 50, 50, 0, 0, 70, 70, 50, 50, 50, 50, 50, 0}},
+    {"Drift",       {70, 70, 50, 70, 45, 50, 50, 70, 85, 4, 60, 85, 35, 50, 50, 95, 0, 1, 70, 4, 1, 0, 2, 0, 25, 55, 10, 50, 70, 70, 70, 70, 50, 50, 50, 50, 50, 50, 0, 70, 0, 50, 50, 0, 0, 70, 70, 50, 50, 50, 50, 50, 0}},
 };
 
 const char *en_piece_name(int i) { return PIECES[(unsigned)i < EN_NPIECES ? i : 0].name; }
@@ -77,7 +77,7 @@ void en_piece(int i, int16_t *par, uint16_t *pool)
     *pool = EN_MODE_POOL[PIECES[i].v[P_MODE]];
 }
 
-static const char *const ETIME_NAME[6] = {"1/4.", "1/2", "1/2.", "1 comp", "2 comp", "4 comp"};
+static const char *const ETIME_NAME[6] = {"1/4.", "1/2", "1/2.", "1 bar", "2 bars", "4 bars"};
 static const float ETIME_BEATS[6] = {1.5f, 2.0f, 3.0f, 4.0f, 8.0f, 16.0f};
 
 static char *itoa_s(int v, char *b)
@@ -102,7 +102,7 @@ static float drift_secs(int v) { return 20.0f * fm_exp2f((float)v * 0.039069f); 
 
 void en_param_text(int i, int v, char *b)
 {
-    static const char *const ONOFF[2] = {"No", "Si"};
+    static const char *const ONOFF[2] = {"No", "Yes"};
     const char *s = 0;
     if (i == P_ETIME)
         s = ETIME_NAME[(unsigned)v < 6u ? v : 0];
@@ -115,16 +115,16 @@ void en_param_text(int i, int v, char *b)
     else if (i == P_ROOT)
         s = EN_NOTE_NAME[(unsigned)v < 12u ? v : 0];
     else if (i == P_MELSON) {                   /* ESTELA 0.2.27 */
-        static const char *const SON[12] = {"Al azar", "Theremin", "Lead", "Flauta", "Lead fase", "Cuerdas", "Coro",
-                                            "Synthi", "Metal", "Flanger", "PWM", "Canto"};   /* 0.3.8 */
+        static const char *const SON[12] = {"Random", "Theremin", "Lead", "Flute", "Phase lead", "Strings", "Choir",
+                                            "Synthi", "Metal", "Flanger", "PWM", "Vocal"};   /* 0.3.8 */
         s = SON[(unsigned)v < 12u ? v : 0];
     } else if (i == P_TKSON) {                  /* ESTELA 0.2.30 */
-        static const char *const TS[4] = {"Sierra", "Organo", "Suave", "Pulso"};
+        static const char *const TS[4] = {"Saw", "Organ", "Soft", "Pulse"};
         s = TS[(unsigned)v < 4u ? v : 0];
     } else if (i == P_COSALT) {                 /* ESTELA 0.3.2 */
         s = v < 0 ? "-1 oct" : v > 0 ? "+1 oct" : "Normal";
     } else if (i == P_ARPTB || i == P_SEQTB) {
-        static const char *const TB[7] = {"Al azar", "Sierra", "Berlin", "Burbuja", "Pulso", "Organo", "Metal"};
+        static const char *const TB[7] = {"Random", "Saw", "Berlin", "Bubble", "Pulse", "Organ", "Metal"};
         s = TB[(unsigned)v < 7u ? v : 0];
     }
     if (s) {
