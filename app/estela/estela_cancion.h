@@ -56,10 +56,11 @@ enum { VAR_CLASICO, VAR_MEDIO, VAR_AVENTURERO, VAR_N };
 #define ESC_FASE2 0x40
 /* 0.3.9: el bit 7, que la canción puede ir en 3/4 (las nuevas con MEDIO o AVENTURERO; las guardadas antes, en 4/4) */
 #define ESC_COMPAS 0x80
+#define ESC_POLI 0x08                   /* 0.3.10: puede llevar polimetría (el estilo cabe en los bits 0-2) */
 enum { METRO_44, METRO_34, METRO_68 };
 #define ESC_CB(c) ((c)->cb ? (int)(c)->cb : 16)   /* el compás de una canción (16 si no lo dice) */
-#define ESC_PERFIL(estx, var) ((uint8_t)(((estx) & 15) | ((var) & 3) << 4 | ((var) & 3 ? ESC_FASE2 | ESC_COMPAS : 0)))
-#define ESC_PERFIL_ESTX(p) ((int)((p) & 15) < ESTX_N ? (int)((p) & 15) : ESTX_ETEREO)
+#define ESC_PERFIL(estx, var) ((uint8_t)(((estx) & 15) | ((var) & 3) << 4 | ((var) & 3 ? ESC_FASE2 | ESC_COMPAS | ESC_POLI : 0)))
+#define ESC_PERFIL_ESTX(p) ((int)((p) & 7) < ESTX_N ? (int)((p) & 7) : ESTX_ETEREO)
 #define ESC_PERFIL_VAR(p) ((int)((p) >> 4 & 3) < VAR_N ? (int)((p) >> 4 & 3) : VAR_CLASICO)
 #define ESC_ESTX_BASE(e) ((e) == ESTX_PULSO || (e) == ESTX_HIPNOTICO ? EST_PULSO : EST_ETEREO)
 #define ESC_PERFIL_BASE(p) ESC_ESTX_BASE(ESC_PERFIL_ESTX(p))
@@ -209,6 +210,9 @@ typedef struct {
      * alto); en el final se van al revés. Azar propio (flujo 15): las canciones sin escalera no cambian */
     uint8_t escalera;                       /* ESCALERA_* */
     int16_t esc_g, esc_m, esc_a, esc_afin, esc_mfin;   /* semicorcheas: dónde entra y sale cada uno */
+    /* 0.3.10 (idea de Carlos): polimetría. Cada cuántos pasos da la vuelta el arpegio, el grave (contra o escalera)
+     * y la secuencia grave, contados desde el principio de la sección (0: el compás). Azar propio (flujo 17) */
+    uint8_t ciclo[3];
 } esc_arreglo;
 enum { ESCALERA_NO, ESCALERA_COPIA, ESCALERA_CONTRA };
 enum { CONTRA_NO, CONTRA_ESTRIBILLOS, CONTRA_SIEMPRE };

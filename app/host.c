@@ -59,6 +59,8 @@ int app_expect(const char *what, int *got)
         g = est_buf[est_cur].respira;
     else if (!strcmp(what, "compas"))            /* ESTELA 0.3.9: el compás de la que suena (16 o 12) */
         g = est_buf[est_cur].metro == METRO_68 ? 68 : ESC_CB(&est_buf[est_cur]);   /* (68: el 6/8) */
+    else if (!strcmp(what, "poli"))              /* ESTELA 0.3.10: los ciclos de la que suena, en cifras de dos (arpegio, grave, secuencia) */
+        g = est_buf[est_cur].arr.ciclo[0] * 10000 + est_buf[est_cur].arr.ciclo[1] * 100 + est_buf[est_cur].arr.ciclo[2];
     else if (!strcmp(what, "escalera"))          /* ESTELA 0.3.6: ESCALERA_* de la que suena */
         g = est_buf[est_cur].arr.escalera;
     else if (!strcmp(what, "tempo_resp"))        /* décimas de bpm que el motor suma ahora al tempo */

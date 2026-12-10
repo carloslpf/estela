@@ -1732,7 +1732,7 @@ void esc_generar(uint32_t semilla, int perfil, int inversion, esc_cancion *c)
     est_rng_init(&r3, semilla, 14);             /* 0.3.4: la fase 2, su propio flujo (lo de antes no cambia) */
     c->semilla = semilla;
     c->estilo = (uint8_t)estilo;
-    c->perfil = (uint8_t)((estx & 15) | variedad << 4 | (fase2 ? ESC_FASE2 : 0));
+    c->perfil = (uint8_t)((estx & 7) | variedad << 4 | (fase2 ? ESC_FASE2 : 0));
     c->fase2 = (uint8_t)fase2;
     c->caracter = (uint8_t)car;
     c->gen = (uint8_t)(v2 ? 2 : 1);
@@ -1787,6 +1787,8 @@ void esc_generar(uint32_t semilla, int perfil, int inversion, esc_cancion *c)
         c->metro = (uint8_t)(m68 ? METRO_68 : cb == 12 ? METRO_34 : METRO_44);
         if (fase2 && (perfil & ESC_COMPAS))
             c->perfil |= ESC_COMPAS;
+        if (fase2 && (perfil & ESC_POLI))       /* 0.3.10 */
+            c->perfil |= ESC_POLI;
     }
     for (s = 0; FORMAS[c->forma][s] != 255; s++) hay_puente |= FORMAS[c->forma][s] == SEC_PUENTE;
 

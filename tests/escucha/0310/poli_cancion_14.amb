@@ -1,0 +1,41 @@
+# ESTELA 0.3.10: la 14.a Pulso de la cadena (variedad MEDIO), con polimetria; 60 s desde el segundo 30
+wait 2000
+variedad 1
+cadena 1
+algo 2
+tap EDIT
+wait 300
+tap EDIT
+wait 300
+tap EDIT
+wait 300
+tap EDIT
+wait 300
+tap EDIT
+wait 300
+tap EDIT
+wait 300
+tap EDIT
+wait 300
+tap EDIT
+wait 300
+tap EDIT
+wait 300
+tap EDIT
+wait 300
+tap EDIT
+wait 300
+tap EDIT
+wait 300
+tap EDIT
+wait 300
+tap EDIT
+wait 300
+info
+expect poli 140012
+wait 3000
+shot pant14.png
+wait 27000
+wav c14.wav
+wait 60000
+wavstop

@@ -71,10 +71,11 @@ int esc_capa_activa(const esc_cancion *c, int capa, int t)
  * de tres corcheas). Se fijan al principio de esc_arreglar; en 4/4 todo sale como antes */
 static int pn = 16, m68;
 
-/* 0.3.10 (estudio, en el simulador): polimetría. El ciclo de cada capa en pasos (0: el del compás): el arpegio, el
- * contra-arpegio y la secuencia grave dan la vuelta cada N pasos contados desde el principio de la sección, y se
- * desfasan del compás hasta que la sección siguiente los vuelve a alinear */
+/* 0.3.10: polimetría. El ciclo de cada capa en pasos (0: el del compás): el arpegio, el grave (contra o escalera) y
+ * la secuencia grave dan la vuelta cada N pasos contados desde el principio de la sección, y se desfasan del compás
+ * hasta que la sección siguiente los vuelve a alinear. esc_ciclo: el simulador lo fuerza (0: el de la canción) */
 int esc_ciclo[3];
+static int ciclo_de(const esc_cancion *c, int k) { return esc_ciclo[k] ? esc_ciclo[k] : c->arr.ciclo[k]; }
 
 /* ============================================================ patrones === */
 static void paso(esc_paso *p, int on, int tono, int oct, int acento, int largo)
@@ -237,6 +238,39 @@ static void variar_patron(est_rng *r, const esc_patron *a, esc_patron *b)
 }
 
 /* ========================================================= percusión === */
+/* 0.3.10 (idea de Carlos; MP3 de estudio 0.3.10): la polimetría, en algunas Pulso e Hipnóticas en 4/4: el arpegio
+ * medio, el grave o los dos dan la vuelta cada 10, 12 o 14 pasos contra los 16 del compás, que el bajo, los acordes
+ * y la percusión siguen marcando. Flujo propio (17): lo demás de la canción no cambia */
+static void gen_poli(esc_cancion *c)
+{
+    static const uint8_t CA[3] = {12, 14, 10}, CG[3] = {12, 10, 14};
+    esc_arreglo *a = &c->arr;
+    est_rng r;
+    int arp, grave, modo;
+    a->ciclo[0] = a->ciclo[1] = a->ciclo[2] = 0;
+    if (!(c->perfil & ESC_POLI) || !c->fase2 || c->estilo == EST_ETEREO || ESC_CB(c) != 16) return;
+    est_rng_init(&r, c->semilla, 17);
+    if (est_frand(&r) >= (c->caracter == CAR_HIPNOTICO ? 0.5f : 0.35f)) return;
+    arp = a->arp[0].estilo != ARP_NO;
+    grave = a->seq.estilo != ARP_NO ? 2 : (a->escalera || a->contra_en != CONTRA_NO) ? 1 : -1;
+    {
+        const float y = est_frand(&r);
+        modo = y < 0.4f ? 0 : y < 0.8f ? 1 : 2;     /* el medio, el grave o los dos */
+    }
+    if (modo == 0 && !arp) modo = 1;
+    if (modo >= 1 && grave < 0) modo = 0;
+    if (modo == 0 && !arp) return;
+    if (modo == 2 && !arp) modo = 1;
+    if (modo == 2) {                                 /* los dos, en ciclos distintos */
+        const int k = est_irand(&r, 2);
+        a->ciclo[0] = k ? 14 : 12;
+        a->ciclo[grave] = k ? 12 : 10;
+    } else if (modo == 0)
+        a->ciclo[0] = CA[est_irand(&r, 3)];
+    else
+        a->ciclo[grave] = CG[est_irand(&r, 3)];
+}
+
 static void gen_percusion(est_rng *r, esc_arreglo *a)
 {
     int i, v;
@@ -423,7 +457,7 @@ int esc_nota_arreglo(const esc_cancion *c, int voz, int t, int *vel, int *dur, i
     if (voz == 2 && c->arr.escalera) {                  /* 0.3.6: el grave de la escalera: un bajo con la nota del bajo */
         static const int ALTG[3] = {0, 3, 2};
         if (t < c->arr.esc_g) return 0;
-        ps = &c->arr.contra.p[esc_ciclo[1] ? (t - c->sec[seccion_de(c, t)].ini) % esc_ciclo[1]
+        ps = &c->arr.contra.p[ciclo_de(c, 1) ? (t - c->sec[seccion_de(c, t)].ini) % ciclo_de(c, 1)
                                            : ((t % ESC_CB(c)) + ESC_CB(c)) % ESC_CB(c)];
         if (!ps->on) return 0;
         *dur = ps->largo;
@@ -446,7 +480,7 @@ int esc_nota_arreglo(const esc_cancion *c, int voz, int t, int *vel, int *dur, i
         if (c->arr.contra_en == CONTRA_NO || !esc_capa_activa(c, CAPA_ARP, t)) return 0;
         s = seccion_de(c, t);
         if (c->arr.contra_en == CONTRA_ESTRIBILLOS && c->sec[s].tipo != SEC_ESTRIBILLO) return 0;
-        ps = &c->arr.contra.p[esc_ciclo[1] ? (t - c->sec[s].ini) % esc_ciclo[1]
+        ps = &c->arr.contra.p[ciclo_de(c, 1) ? (t - c->sec[s].ini) % ciclo_de(c, 1)
                                            : ((t % ESC_CB(c)) + ESC_CB(c)) % ESC_CB(c)];
         if (!ps->on) return 0;
         *dur = 1;
@@ -467,7 +501,7 @@ int esc_nota_arreglo(const esc_cancion *c, int voz, int t, int *vel, int *dur, i
     if (pt->estilo == ARP_NO) return 0;
     {
         const int largo = voz && c->arr.seq15 ? 15 : 16;   /* 0.2.28: la secuencia, cada 15 pasos desde la sección */
-        const int cy = esc_ciclo[voz ? 2 : 0];
+        const int cy = ciclo_de(c, voz ? 2 : 0);
         i = cy ? (t - c->sec[s].ini) % cy
             : largo == 15 ? (t - c->sec[s].ini) % 15 : ((t % ESC_CB(c)) + ESC_CB(c)) % ESC_CB(c);   /* 0.3.9: o 12, en 3/4 */
     }
@@ -476,7 +510,7 @@ int esc_nota_arreglo(const esc_cancion *c, int voz, int t, int *vel, int *dur, i
     /* cada 4 compases, el último tiempo repite el anterior una octava arriba (variación de relleno) */
     oct = ps->oct;
     if (compas % 4 == 3 && i >= ESC_CB(c) - (c->metro == METRO_68 ? 6 : 4) && pt->estilo != ARP_ECO && !(voz && c->arr.seq15) &&
-        !esc_ciclo[voz ? 2 : 0]) {
+        !ciclo_de(c, voz ? 2 : 0)) {
         ps = &pt->p[i - (c->metro == METRO_68 ? 6 : 4)];   /* (0.3.9: en 6/8, el último tiempo repite el anterior) */
         if (!voz) oct = ps->oct + 1 > 1 ? 1 : ps->oct + 1;
     }
@@ -484,7 +518,8 @@ int esc_nota_arreglo(const esc_cancion *c, int voz, int t, int *vel, int *dur, i
         if (pt->estilo != ARP_ECO) return 0;
         /* eco de cinta: la nota de hace una corchea con puntillo (6 pasos), o de hace dos (12), más baja */
         for (k = 1; k <= 2 && !eco; k++) {
-            int j = voz && c->arr.seq15 ? ((i - 6 * k) % 15 + 15) % 15 : ((i - 6 * k) % ESC_CB(c) + ESC_CB(c)) % ESC_CB(c);
+            const int L = ciclo_de(c, voz ? 2 : 0) ? ciclo_de(c, voz ? 2 : 0) : voz && c->arr.seq15 ? 15 : ESC_CB(c);   /* (0.3.10) */
+            int j = ((i - 6 * k) % L + L) % L;
             if (pt->p[j].on && !(i % 2) && esc_capa_activa(c, voz ? CAPA_SEQ : CAPA_ARP, t - 6 * k)) {
                 ps = &pt->p[j];
                 oct = ps->oct;
@@ -924,6 +959,7 @@ void esc_arreglar(esc_cancion *c)
     if (c->crece) arreglo_crece(c, hay_arp, hay_seq);
     gen_efectos(&r, c);
     gen_escalera(c);                                    /* 0.3.6 (flujo 15) */
+    gen_poli(c);                                        /* 0.3.10 (flujo 17) */
     /* 0.3.4 preparaba la modulación con una subida y una caída de ruido; 0.3.5 (Carlos: el ruido sonaba dos veces y
      * el cambio se notaba): sin nada propio, con lo que ya trae el arreglo */
 }

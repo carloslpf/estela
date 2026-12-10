@@ -16,7 +16,8 @@ wait 3000
 expect gen 2
 expect caracter 1
 # 0.3.4: con MEDIO o AVENTURERO, el perfil lleva la fase 2 (bit 6: 34 + 64); 0.3.9: y el compas (bit 7: + 128)
-expect estilo 226
+# (0.3.10: +8, el bit de la polimetria)
+expect estilo 234
 expect fase2 1
 # Cantico (5): siempre con el tema que vuelve
 turn ALGO 2
@@ -25,13 +26,13 @@ tap EDIT
 wait 3000
 expect caracter 3
 expect tema 1
-expect estilo 228
+expect estilo 236
 press SAVE
 wait 1200
 release SAVE
 wait 200
 expect nfav 1
-expect fav0_estilo 228
+expect fav0_estilo 236
 # Deriva (4)
 turn ALGO -1
 tap EDIT
