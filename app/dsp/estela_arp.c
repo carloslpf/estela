@@ -179,6 +179,9 @@ static void ar_song_load(void)
         ar_haas_d[0] = (int)((0.012f + 0.012f * (float)(h >> 9 & 15u) * (1.0f / 15.0f)) * EN_SR);    /* 12-24 ms; */
         ar_haas_d[1] = (int)((0.012f + 0.012f * (float)(h >> 22 & 15u) * (1.0f / 15.0f)) * EN_SR);   /* cada uno el */
         ar_haas_d[2] = (int)((0.012f + 0.012f * (float)(h >> 26 & 15u) * (1.0f / 15.0f)) * EN_SR);   /* suyo */
+        for (b = 0; b < 3; b++)                 /* 0.3.13.1: el más largo (24 ms, 1058 muestras) no cabía en el búfer
+                                                 * (1024) y se quedaba en 34 muestras: ahora, 23 ms */
+            if (ar_haas_d[b] > HAAS_N - 2) ar_haas_d[b] = HAAS_N - 2;
         ar_pan = 0.0f;                          /* 0.2.13: el barrido empieza con el contra a la izquierda */
         for (b = 0; b < 3; b++) {
             ar_hw[b] = 0;
