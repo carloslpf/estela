@@ -87,31 +87,63 @@ static void est_rehacer_pedir(void)
     est_rehacer_t = plat_ms();
 }
 
-/* ESTELA 0.4.0 (estudio, ESTUDIO_suites.md): la suite. Recorridos de 3 movimientos (los estilos, ESTX_*); el primero
- * se genera libre y deja su herencia (tónica, modo, tempo, estribillo); los demás la usan */
-static const uint8_t SUITE_REC[4][3] = {
-    {ESTX_DERIVA, ESTX_ETEREO, ESTX_PULSO},      /* despertar */
-    {ESTX_ETEREO, ESTX_PULSO, ESTX_CANTICO},     /* viaje */
-    {ESTX_PULSO, ESTX_ETEREO, ESTX_PULSO},       /* órbita */
-    {ESTX_HIPNOTICO, ESTX_ETEREO, ESTX_DERIVA},  /* descenso */
-};
-static uint8_t est_suite_rec, est_suite_sig, est_suite_n;   /* el recorrido; el movimiento que se prepara; cuántos */
+/* ESTELA 0.4.0 (estudio, ESTUDIO_suites.md; Carlos: "homogeneo ... pero que haya contrastes entre una parte y otra").
+ * Una suite de 3 movimientos: cada uno con su estilo (siempre uno tranquilo y uno rítmico), su melodía y su
+ * estribillo; uno de los rítmicos es la cumbre. La unen la tonalidad (el central, a veces en la relativa o la
+ * dominante), los tempos emparentados y el gancho del primero, que vuelve como guiño en el puente del segundo y al
+ * final del tercero. Todo sale de la semilla de la suite (flujo 19) */
+static uint8_t est_suite_sig, est_suite_n;      /* el movimiento que se prepara; cuántos (0: no hay suite) */
+static uint8_t su_estx[3], su_cumbre, su_ton, su_modo, su_bpm, su_cb0;
+static int8_t su_trans;                         /* el central: 0, +3 (relativa mayor) o +7 (dominante) */
+static esc_frase su_tema;
+static void est_suite_empezar(uint32_t semilla)
+{
+    /* las formas: sube (T T R*), escalera (T R R*), baja (R* T T), valle (R T R*), cumbre en medio (T R* T) */
+    static const uint8_t FORMA[5][3] = {{0, 0, 2}, {0, 1, 2}, {2, 0, 0}, {1, 0, 2}, {0, 2, 0}};   /* 0 tranquilo, 1 rítmico, 2 cumbre */
+    static const uint8_t TRANQ[3] = {ESTX_ETEREO, ESTX_DERIVA, ESTX_CANTICO}, RITMO[2] = {ESTX_PULSO, ESTX_HIPNOTICO};
+    static const uint8_t MODOS[3] = {EST_EOLICO, EST_DORICO, EST_EOLICO};
+    est_rng r;
+    int f, k, t0, r0;
+    est_rng_init(&r, semilla, 19u);
+    f = est_irand(&r, 5);
+    t0 = est_irand(&r, 3);
+    r0 = est_irand(&r, 2);
+    for (k = 0; k < 3; k++) {
+        if (FORMA[f][k] == 0) su_estx[k] = TRANQ[t0], t0 = (t0 + 1 + est_irand(&r, 2)) % 3;
+        else su_estx[k] = RITMO[r0], r0 ^= 1;
+        if (FORMA[f][k] == 2) su_cumbre = (uint8_t)k;
+    }
+    su_ton = (uint8_t)est_irand(&r, 12);
+    su_modo = MODOS[est_irand(&r, 3)];
+    su_bpm = (uint8_t)(62 + est_irand(&r, 11));         /* 62-72: los tranquilos; rítmicos 83-96; la cumbre 93-108 */
+    {
+        const float x = est_frand(&r);
+        su_trans = (int8_t)(x < 0.3f && su_modo == EST_EOLICO ? 3 : x < 0.5f ? 7 : 0);
+    }
+    est_suite_n = 3;
+    est_suite_sig = 0;
+}
 static void est_generar(uint32_t s, uint8_t e, esc_cancion *c)
 {
     if (est_suite_n && est_suite_sig < est_suite_n) {
-        esc_suite.mov = est_suite_sig;
+        const int m = est_suite_sig;
+        esc_suite.mov = (uint8_t)m;
         esc_suite.nmov = est_suite_n;
-        esc_suite.hay = (uint8_t)(est_suite_sig > 0);
+        esc_suite.cumbre = (uint8_t)(m == su_cumbre);
+        esc_suite.bpm = su_bpm;
+        esc_suite.tonica_pc = (uint8_t)((su_ton + (m == 1 ? su_trans : 0)) % 12);
+        esc_suite.modo = (uint8_t)(m == 1 && su_trans == 3 ? EST_JONICO : su_modo);
+        esc_suite.guino = (uint8_t)(m == 1 ? 1 : m == 2 ? 2 : 0);
+        esc_suite.cb0 = su_cb0;
+        esc_suite.tema = su_tema;
         esc_generar(s, e, EST_INV_A, c);
-        if (est_suite_sig == 0) {
-            esc_suite.tonica_pc = c->tonica_pc;
-            esc_suite.modo = c->modo;
-            esc_suite.bpm = (uint8_t)(c->estilo == EST_PULSO ? c->bpm * 2 / 3 : c->bpm);
-            esc_suite.bucle = c->bucle[1];
-            esc_suite.tema = c->per[1];
+        if (m == 0) {
+            su_tema = c->per[1];
+            su_cb0 = c->cb;
         }
         est_suite_sig++;
         esc_suite.nmov = 0;
+        esc_suite.cumbre = 0;
         return;
     }
     est_suite_n = 0;
@@ -121,7 +153,7 @@ static uint8_t est_suite_estilo(uint8_t def)    /* el perfil del movimiento que 
 {
     if (!est_suite_n || est_suite_sig >= est_suite_n)
         return def;
-    return (uint8_t)ESC_PERFIL(SUITE_REC[est_suite_rec][est_suite_sig], VAR_MEDIO);
+    return (uint8_t)ESC_PERFIL(su_estx[est_suite_sig], VAR_MEDIO);
 }
 
 static void est_preparar(void)                  /* la siguiente, en el otro búfer */

@@ -263,6 +263,7 @@ typedef struct esc_cancion_s {
     uint8_t contra;          /* 1: contramelodía en los estribillos */
     uint8_t motivo;          /* 0.3.11: MOT_*, cómo vuelve el tema en el puente */
     uint8_t suite_mov, suite_n; /* 0.4.0 (estudio): movimiento de una suite (suite_n 0: canción suelta) */
+    uint8_t cumbre;          /* 0.4.0 (estudio): el movimiento más intenso de la suite */
     uint8_t pedal_cancion;   /* 1: toda la canción sobre una nota pedal (v5): los acordes se montan encima */
     uint8_t nsec;
     esc_seccion sec[ESC_MAXSEC];
@@ -301,10 +302,12 @@ extern int esc_perc68;
  * estribillo (acordes y gancho). nmov 0: canción suelta (lo de siempre) */
 typedef struct {
     uint8_t mov, nmov;
-    uint8_t hay;             /* 1: hereda (del primer movimiento) */
-    uint8_t tonica_pc, modo, bpm;
-    esc_bucle bucle;         /* el estribillo del primero */
-    esc_frase tema;          /* su gancho */
+    uint8_t tonica_pc, modo, bpm;   /* la tonalidad del movimiento y el tempo base de la suite (tranquilos: ese;
+                                     * rítmicos, 4/3; la cumbre, 3/2) */
+    uint8_t cumbre;          /* 1: este movimiento es la cumbre */
+    uint8_t guino;           /* 1: el gancho del primero vuelve en el puente; 2: en el final */
+    uint8_t cb0;             /* el compás del primero (el guiño solo si es el mismo) */
+    esc_frase tema;          /* el gancho del primer movimiento (su estribillo) */
 } esc_suite_t;
 extern esc_suite_t esc_suite;
 extern int esc_motivo;           /* 0.3.11: el simulador fuerza el desarrollo del tema (0: el de la canción; 1-4: MOT_* + 1) */

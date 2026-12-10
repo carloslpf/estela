@@ -1723,7 +1723,7 @@ void esc_generar(uint32_t semilla, int perfil, int inversion, esc_cancion *c)
     const int estx = ESC_PERFIL_ESTX(perfil), variedad = ESC_PERFIL_VAR(perfil), estilo = ESC_ESTX_BASE(estx);
     const int v2 = estx >= ESTX_HIPNOTICO || variedad != VAR_CLASICO;
     const int car = estx >= ESTX_HIPNOTICO ? estx - 1 : CAR_NO;
-    int nov_forma = 0, dg_tema = 0, ultima_estrofa = -1, nov = 0;
+    int nov_forma = 0, dg_tema = 0, ultima_estrofa = -1, nov = 0, guino;
     const int fase2 = (perfil & ESC_FASE2) && variedad != VAR_CLASICO;
     static const float PESO_MODO[5] = {0.45f, 0.25f, 0.10f, 0.10f, 0.10f};
     static const uint8_t MODO_DE[5] = {EST_EOLICO, EST_DORICO, EST_FRIGIO, EST_JONICO, EST_MIXOLIDIO};
@@ -1772,12 +1772,14 @@ void esc_generar(uint32_t semilla, int perfil, int inversion, esc_cancion *c)
     }
     c->suite_mov = esc_suite.mov;               /* 0.4.0 (estudio): la suite; las tiradas de arriba no cambian */
     c->suite_n = esc_suite.nmov;
-    if (esc_suite.nmov && esc_suite.hay) {
+    if (esc_suite.nmov) {
         c->tonica_pc = esc_suite.tonica_pc;
         c->tonica = (uint8_t)(55 + (c->tonica_pc + 5) % 12);
         c->modo = esc_suite.modo;
         c->menor = (uint8_t)modo_menor(c->modo);
-        c->bpm = (uint8_t)(estilo == EST_PULSO ? esc_suite.bpm * 3 / 2 : esc_suite.bpm);
+        c->cumbre = esc_suite.cumbre;
+        c->bpm = (uint8_t)(esc_suite.cumbre ? esc_suite.bpm * 3 / 2 : estilo == EST_PULSO ? esc_suite.bpm * 4 / 3 : esc_suite.bpm);
+        if (car == CAR_DERIVA) c->bpm = (uint8_t)(esc_suite.bpm - 6);   /* la Deriva, algo más lenta */
     }
     {                                           /* 0.3.9: el compás, con su propio flujo (16): lo demás no cambia.
                                                  * Las Etéreas lentas (hasta 72 bpm), 3/4 (flota, sin sonar a vals);
@@ -1791,7 +1793,7 @@ void esc_generar(uint32_t semilla, int perfil, int inversion, esc_cancion *c)
             if (estilo == EST_PULSO) cb = 12, m68 = 1;
             else if (c->bpm <= 72) cb = 12;
         }
-        if (esc_suite.nmov) cb = 16, m68 = 0;      /* 0.4.0 (estudio): la suite, en 4/4 (el gancho pasa tal cual) */
+        if (esc_suite.cumbre) cb = 16, m68 = 0;    /* 0.4.0 (estudio): la cumbre, en 4/4 */
         if (esc_compas_forzado == 12 || esc_compas_forzado == 16) cb = esc_compas_forzado, m68 = 0;
         if (esc_compas_forzado == 68 || esc_compas_forzado == 128) cb = 12, m68 = 1;
         /* 0.3.12 (Carlos: "12/8 si lo podriamos poner"): parte de las canciones en 6/8 van en 12/8, el 6/8 con la
@@ -1891,8 +1893,6 @@ void esc_generar(uint32_t semilla, int perfil, int inversion, esc_cancion *c)
         }
         c->v7 = (uint8_t)hecho;
     }
-    if (esc_suite.nmov && esc_suite.hay)        /* 0.4.0 (estudio): el estribillo del primer movimiento */
-        c->bucle[1] = esc_suite.bucle;
     if (car == CAR_DERIVA || c->doce)           /* 0.3.0: la Deriva, acordes el doble de largos (8 o 16 compases); 0.3.12, el 12/8 */
         for (i = 0; i < 3; i++) {
             esc_bucle *b = &c->bucle[i];
@@ -1928,7 +1928,6 @@ void esc_generar(uint32_t semilla, int perfil, int inversion, esc_cancion *c)
     centroB = centroA + 2 + est_irand(&r, 3);
     gen_frase(&r, c, &c->bucle[0], 0, centroA, 0, &c->per[0]);
     gen_frase(&r, c, &c->bucle[1], 1, centroB, &c->per[0], &c->per[1]);
-    if (esc_suite.nmov && esc_suite.hay) c->per[1] = esc_suite.tema;   /* 0.4.0 (estudio): su gancho */
     {
         float x = est_frand(&r);
         c->puente_mel = (uint8_t)(x < 0.4f ? PUENTE_SIN : x < 0.7f ? PUENTE_FRAG_A : PUENTE_C);
@@ -1979,6 +1978,11 @@ void esc_generar(uint32_t semilla, int perfil, int inversion, esc_cancion *c)
         c->motivo = (uint8_t)est_pick(&r5, w, MOT_N);
     }
     if (esc_motivo > 0 && esc_motivo <= MOT_N) c->motivo = (uint8_t)(esc_motivo - 1);   /* el simulador lo fuerza */
+    guino = esc_suite.nmov && esc_suite.mov > 0 && esc_suite.cb0 == cb ? esc_suite.guino : 0;
+    if (guino == 1) {                           /* 0.4.0 (estudio): el gancho del primer movimiento, en el puente */
+        c->tema = 1;
+        c->motivo = (uint8_t)(c->contra || (semilla & 1u) ? MOT_RECORTADO : MOT_VOZ);
+    }
 
     /* secciones */
     for (s = 0; FORMAS[c->forma][s] != 255; s++) {
@@ -2134,7 +2138,7 @@ void esc_generar(uint32_t semilla, int perfil, int inversion, esc_cancion *c)
             } else if (c->tema && (c->motivo == MOT_RECORTADO || c->motivo == MOT_VOZ)) {
                 esc_nota fr[ESC_MAXNF];
                 int k = 0, rep, j, nc = 0;
-                const esc_frase *b = &c->per[1];
+                const esc_frase *b = guino == 1 ? &esc_suite.tema : &c->per[1];   /* 0.4.0: el guiño de la suite */
                 if (c->motivo == MOT_RECORTADO) {              /* 0.3.11: la célula del gancho (3 notas), cada 2 compases un grado
                                                      * más abajo; la última, larga */
                     for (j = 0; j < b->nq && nc < 3; j++) if (!(b->nt[j].orn & ORN_ESCALA)) nc++;
@@ -2191,7 +2195,24 @@ void esc_generar(uint32_t semilla, int perfil, int inversion, esc_cancion *c)
             }
             break;
         case SEC_FINAL:
-            if (c->tema) {                          /* 0.3.0: el tema vuelve, como al principio: la pregunta de A */
+            if (guino == 2) {                       /* 0.4.0 (estudio): la suite acaba con el gancho del primer
+                                                     * movimiento: su pregunta (hasta 4 notas), más lenta */
+                esc_nota fr[4];
+                const esc_frase *b = &esc_suite.tema;
+                int k = 0, u = cb;
+                for (i = 0; i < b->nq && k < 4; i++) {
+                    if (b->nt[i].orn & ORN_ESCALA) continue;
+                    fr[k] = b->nt[i];
+                    fr[k].dur = (uint8_t)(fr[k].dur * 2 > 32 ? 32 : fr[k].dur * 2);
+                    fr[k].ini = (int16_t)u;
+                    fr[k].liga = 0;
+                    fr[k].orn = 0;
+                    u += fr[k].dur;
+                    k++;
+                }
+                poner_notas(c, fr, k, sec->ini, 0, &nfrase);
+                sec->frases = 1;
+            } else if (c->tema) {                          /* 0.3.0: el tema vuelve, como al principio: la pregunta de A */
                 esc_nota fr[ESC_MAXNF];
                 int k = 0;
                 for (i = 0; i < c->per[0].nq && k < ESC_MAXNF; i++) {

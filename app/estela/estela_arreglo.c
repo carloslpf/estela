@@ -845,6 +845,7 @@ void esc_arreglar(esc_cancion *c)
         hay_arp = 1;
         if (!etereo) hay_seq = 1;
     }
+    if (c->cumbre) hay_arp = hay_seq = 1;               /* 0.4.0 (estudio): la cumbre de la suite, con todo */
     a->arp[0].estilo = a->arp[1].estilo = a->seq.estilo = ARP_NO;
     if (hay_arp) {
         static const float WE[ARP_N] = {0, 0, 0.20f, 0.30f, 0.50f};
@@ -872,6 +873,7 @@ void esc_arreglar(esc_cancion *c)
     }
     if (car == CAR_HIPNOTICO)                           /* 0.3.0: latidos, nunca la caja */
         a->perc = (uint8_t)(est_frand(&r2) < 0.65f ? (est_frand(&r2) < 0.5f ? PERC_LATIDO : PERC_DOBLE) : PERC_NO);
+    if (c->cumbre) a->perc = car == CAR_HIPNOTICO ? PERC_DOBLE : PERC_CAJA;
     gen_percusion(&r, a);
     if (m68 && esc_perc68 == 2) {                       /* (estudio 0.3.10.1: el 6/8 sin percusión) */
         for (k = 0; k < GOLPE_N; k++) a->golpes[k] = 0;
@@ -897,6 +899,7 @@ void esc_arreglar(esc_cancion *c)
         w[INI_PEDAL] = c->pedal_cancion ? (etereo ? 0.30f : 0.20f) : 0.0f;
         a->inicio = (uint8_t)est_pick(&r, w, INI_N);
         if (car == CAR_HIPNOTICO && est_frand(&r2) < 0.6f) a->inicio = INI_SECUENCIA;
+        if (c->cumbre) a->inicio = INI_SECUENCIA;
     }
 
     /* capas por sección: desde qué compás suena cada una */
@@ -943,6 +946,7 @@ void esc_arreglar(esc_cancion *c)
             }
             if (hay_seq) seq_aqui = 0;
             if (a->perc) capa(a, s, CAPA_PERC, primera_estrofa && est_frand(&r) < 0.5f ? (L >= 8 ? 4 : 0) : 0, 0);
+            if (c->cumbre && a->perc) capa(a, s, CAPA_PERC, 0, 0);
             primera_estrofa = 0;
             break;
         case SEC_ESTRIBILLO:
@@ -956,6 +960,7 @@ void esc_arreglar(esc_cancion *c)
             if (hay_arp && (etereo || est_frand(&r) < 0.5f)) capa(a, s, CAPA_ARP, 0, 0);
             if (hay_seq && est_frand(&r) < 0.3f) seq_aqui = h;
             if (car == CAR_HIPNOTICO && hay_seq) seq_aqui = 0;   /* 0.3.0: la secuencia no para */
+            if (c->cumbre) seq_aqui = 0;
             break;
         default:                                         /* Final: las capas se van yendo */
             capa(a, s, CAPA_PAD, 0, 0); capa(a, s, CAPA_BAJO, 0, 0);
