@@ -99,11 +99,11 @@ static void est_rehacer_pedir(void)
 #define PREF_SUITE (ESTX_N + 1)
 #define PREF_AVECES (ESTX_N + 2)
 static uint32_t est_sui, est_sui_sig;           /* la suite de la que suena y de la siguiente (0: canción suelta) */
-static uint8_t su_estx[3], su_cumbre, su_ton, su_modo, su_bpm, su_cb0;
+static uint8_t su_estx[4], su_n, su_cumbre, su_ton, su_modo, su_bpm, su_cb0;   /* su_n: 3, o 4 con el epílogo */
 static int8_t su_trans;                         /* el central: 0, +3 (relativa mayor) o +7 (dominante) */
 static uint32_t su_tema_de;                     /* de qué suite es su_tema (el gancho del primero) */
 static esc_frase su_tema;
-static void est_suite_plan(uint32_t semilla)
+static void est_suite_plan(uint32_t semilla, int var)
 {
     /* las formas: sube (T T R*), escalera (T R R*), baja (R* T T), valle (R T R*), cumbre en medio (T R* T) */
     static const uint8_t FORMA[5][3] = {{0, 0, 2}, {0, 1, 2}, {2, 0, 0}, {1, 0, 2}, {0, 2, 0}};   /* 0 tranquilo, 1 rítmico, 2 cumbre */
@@ -127,6 +127,20 @@ static void est_suite_plan(uint32_t semilla)
         const float x = est_frand(&r);
         su_trans = (int8_t)(x < 0.35f && su_modo == EST_EOLICO ? 3 : x < 0.75f ? 7 : 0);
     }
+    /* 0.4.3 (Carlos: "lo de suite a 4 en aventura me parece bien"): en Aventura, la mitad de las suites que acaban en
+     * la cumbre llevan un cuarto movimiento, un epílogo tranquilo (Etéreo o Deriva, el que no haya sonado ya si se
+     * puede). Las tiradas van al final: los tres primeros no cambian */
+    su_n = 3;
+    {
+        const float x = est_frand(&r);
+        const int y = est_irand(&r, 2);
+        if (var == VAR_AVENTURERO && FORMA[f][2] == 2 && x < 0.5f) {
+            uint8_t e = y ? ESTX_DERIVA : ESTX_ETEREO;
+            if (e == su_estx[0] || e == su_estx[1]) e = e == ESTX_DERIVA ? ESTX_ETEREO : ESTX_DERIVA;
+            su_estx[3] = e;
+            su_n = 4;
+        }
+    }
 }
 static uint32_t est_mov_semilla(uint32_t sui, int m) /* la semilla del movimiento m */
 {
@@ -139,8 +153,9 @@ static uint32_t est_mov_semilla(uint32_t sui, int m) /* la semilla del movimient
 }
 static uint8_t est_mov_perfil(uint32_t sui, int m, int var) /* el perfil del movimiento m (con la variedad var) */
 {
-    est_suite_plan(sui);
-    return (uint8_t)ESC_PERFIL(su_estx[m % 3], var == VAR_CLASICO ? VAR_MEDIO : var);
+    if (var == VAR_CLASICO) var = VAR_MEDIO;
+    est_suite_plan(sui, var);
+    return (uint8_t)ESC_PERFIL(su_estx[m % 4], var);
 }
 /* el movimiento m de la suite sui, con el perfil p, en c. El primero deja el gancho; para otro, si el gancho no es
  * de esta suite (tras un viaje del historial o del Registro), antes se genera el primero en el mismo búfer */
@@ -148,14 +163,14 @@ static void est_gen_mov(uint32_t sui, int m, uint8_t p, esc_cancion *c)
 {
     if (m > 0 && su_tema_de != sui)
         est_gen_mov(sui, 0, est_mov_perfil(sui, 0, ESC_PERFIL_VAR(p)), c);
-    est_suite_plan(sui);
+    est_suite_plan(sui, ESC_PERFIL_VAR(p));
     esc_suite.mov = (uint8_t)m;
-    esc_suite.nmov = 3;
+    esc_suite.nmov = su_n;
     esc_suite.cumbre = (uint8_t)(m == su_cumbre ? 2 : ESC_ESTX_BASE(su_estx[m]) == EST_PULSO);   /* 2 cumbre, 1 rítmico enérgico */
     esc_suite.bpm = su_bpm;
     esc_suite.tonica_pc = (uint8_t)((su_ton + (m == 1 ? su_trans : 0)) % 12);
     esc_suite.modo = (uint8_t)(m == 1 && su_trans == 3 ? EST_JONICO : su_modo);
-    esc_suite.guino = (uint8_t)(m == 1 ? 1 : m == 2 ? 2 : 0);
+    esc_suite.guino = (uint8_t)(m == 1 ? 1 : m == su_n - 1 ? 2 : 0);   /* el gancho: en el puente del 2.º y al final del último */
     esc_suite.cb0 = su_cb0;
     esc_suite.tema = su_tema;
     esc_generar(est_mov_semilla(sui, m), p, EST_INV_A, c);

@@ -1,0 +1,2610 @@
+# ESTELA 0.4.3: suite de 4 (Aventura) 1CAE9C8A: Cantico, Pulso, cumbre Hipnotica, epilogo Deriva
+wait 2000
+cadena 1
+variedad 2
+algo 6
+suite 1CAE9C8A
+tap EDIT
+wait 500
+wav s4.wav
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wait 1000
+expect suite 999
+wavstop
