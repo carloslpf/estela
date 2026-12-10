@@ -65,6 +65,7 @@ static float vz_inc[VZ_N][STR_SB], vz_idt[VZ_N][STR_SB], vz_amp[VZ_N][STR_SB + 1
 static float vz_pa[VZ_N][STR_SB];               /* 0.2.27: el coeficiente del phaser */
 static float vz_wow, vz_wow2;                   /* 0.2.27: las fases del temblor de cinta */
 static uint8_t vz_azar = VC_THEREMIN;           /* 0.2.27: el color que sorteó la canción */
+volatile uint8_t en_cfase_nueva;                /* 0.4.1 (estudio): las cuerdas con fase, sin el batido */
 volatile uint8_t en_fase_suave;                 /* 0.4.1 (estudio; Carlos: la melodía con "un vaivén de un pico que sube y
                                                  * baja"): el phaser de los colores con fase, más suave: menos realimentación,
                                                  * menos mezcla y un recorrido de 1,3 octavas en vez de 3,3 */
@@ -427,9 +428,18 @@ EN_RAM static void voz_kernel(uint32_t n, int k, float g)
         } else if (color == VC_LFASE) {         /* 0.2.27: sierra por el filtro resonante (y luego el phaser) */
             x = 1.2f * vz_blep(ph, inc, idt);
         } else if (color == VC_CFASE) {         /* 0.2.27: tres sierras desafinadas (±6 cents) */
-            x = 0.8f * (vz_blep(ph, inc, idt) + vz_blep(ph2, inc, idt) + vz_blep(ph3, inc, idt));
-            ph2 += inc * 1.0035f;
-            ph3 += inc * 0.9965f;
+            if (en_cfase_nueva) {               /* 0.4.1 (estudio; Carlos: "un pico de volumen que sube cada segundo"):
+                                                 * las tres sierras a ±6 cents batían a ~1-2 Hz con toda su hondura. Ahora
+                                                 * las de los lados más flojas y menos desafinadas (+3 y -4 cents, que no
+                                                 * coinciden): el batido es lento y apenas se nota */
+                x = 1.05f * (vz_blep(ph, inc, idt) + 0.45f * (vz_blep(ph2, inc, idt) + vz_blep(ph3, inc, idt)));
+                ph2 += inc * 1.0017f;
+                ph3 += inc * 0.9977f;
+            } else {
+                x = 0.8f * (vz_blep(ph, inc, idt) + vz_blep(ph2, inc, idt) + vz_blep(ph3, inc, idt));
+                ph2 += inc * 1.0035f;
+                ph3 += inc * 0.9965f;
+            }
             if (ph3 >= 1.0f)
                 ph3 -= 1.0f;
         } else if (color == VC_CORO) {          /* 0.2.27: dos sierras (un poco desafinadas) por dos formantes, "aah" */
