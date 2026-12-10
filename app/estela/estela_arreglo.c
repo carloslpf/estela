@@ -636,6 +636,49 @@ static void gen_efectos(est_rng *r, esc_cancion *c)
     }
 }
 
+/* 0.4.1 (estudio; Carlos: "muchas canciones estan como vacias, creo que necesitarian algo mas de efectos"): más
+ * efectos, después de los de siempre y con su propio flujo (20): lo demás no cambia. Medido antes (Medio): un
+ * cósmico por minuto, y el 85-95 % del tiempo sin ningún efecto (salvo la Deriva). Ahora: cósmicos en cada sección
+ * (unos 2-3 por minuto, en compases sin melodía si los hay) y un lecho suave de olas en estrofas y estribillos de los
+ * tranquilos; en los rítmicos, la subida antes de cada estribillo y viento suave en el puente */
+int esc_mas_fx;
+static void gen_efectos_mas(esc_cancion *c)
+{
+    est_rng r;
+    const int etereo = c->estilo == EST_ETEREO, B = ESC_CB(c), car = c->caracter;
+    const float rate = car == CAR_DERIVA ? 3.0f : etereo ? 2.5f : 2.0f;   /* cósmicos por minuto */
+    const float paso_min = 15.0f / (float)(c->bpm ? c->bpm : 70) / 60.0f;
+    int s, k;
+    est_rng_init(&r, c->semilla, 20u);
+    for (s = 0; s < c->nsec; s++) {
+        const esc_seccion *se = &c->sec[s];
+        const int ini = se->ini, L = se->compases * B, fin = ini + L, tipo = se->tipo;
+        const float x = rate * (float)L * paso_min;
+        int n = (int)x + (est_frand(&r) < x - (float)(int)x);
+        for (k = 0; k < n; k++) {
+            static const float WE[FX_N] = {0, 0, 0, 0, 0.10f, 0.35f, 0.30f, 0.25f};
+            static const float WP[FX_N] = {0, 0, 0, 0, 0.40f, 0.20f, 0.30f, 0.10f};
+            const int tp = est_pick(&r, etereo ? WE : WP, FX_N);
+            int intento, t0 = ini;
+            for (intento = 0; intento < 8; intento++) {
+                t0 = ini + B * est_irand(&r, se->compases);
+                if (compas_libre(c, t0)) break;
+            }
+            poner_fx(c, tp, t0 + 4 * est_irand(&r, 3), tp == FX_SONDA ? 24 : tp == FX_METEORITOS ? 16 : 4 + 4 * est_irand(&r, 2),
+                     nota_cosmica(&r, c), (intento < 8 ? 60 : 45) + est_irand(&r, 25));
+        }
+        if (etereo && car != CAR_DERIVA && (tipo == SEC_ESTROFA || tipo == SEC_ESTRIBILLO))
+            for (k = ini + B * (1 + est_irand(&r, 2)); k < fin - 2 * B; k += B * (6 + est_irand(&r, 5)))
+                poner_fx(c, FX_OLAS, k, B * (2 + est_irand(&r, 2)), 0, 40 + est_irand(&r, 16));
+        if (!etereo) {
+            if (s + 1 < c->nsec && c->sec[s + 1].tipo == SEC_ESTRIBILLO)
+                poner_fx(c, FX_SUBIDA, fin - B, B, 0, 80);
+            if (tipo == SEC_PUENTE)
+                poner_fx(c, FX_VIENTO, ini, L, 0, 40);
+        }
+    }
+}
+
 /* ========================================================= el arreglo === */
 static void capa(esc_arreglo *a, int s, int cp, int desde, int hasta)
 {
@@ -979,6 +1022,7 @@ void esc_arreglar(esc_cancion *c)
     }
     if (c->crece) arreglo_crece(c, hay_arp, hay_seq);
     gen_efectos(&r, c);
+    if (esc_mas_fx) gen_efectos_mas(c);                 /* 0.4.1 (estudio) */
     gen_escalera(c);                                    /* 0.3.6 (flujo 15) */
     gen_poli(c);                                        /* 0.3.10 (flujo 17) */
     /* 0.3.4 preparaba la modulación con una subida y una caída de ruido; 0.3.5 (Carlos: el ruido sonaba dos veces y

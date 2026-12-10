@@ -164,7 +164,7 @@ enum { PERC_NO, PERC_LATIDO, PERC_DOBLE, PERC_CAJA, PERC_N };
 enum { GOLPE_BOMBO, GOLPE_CLAVES, GOLPE_MARACAS, GOLPE_CONGA, GOLPE_GUIRO, GOLPE_N };
 enum { FX_OLAS, FX_VIENTO, FX_SUBIDA, FX_CAIDA, FX_LASER, FX_GORJEO, FX_METEORITOS, FX_SONDA, FX_N };
 #define ESC_PASOS 16
-#define ESC_MAXFX 64          /* (0.3.13: máx. medido 37) */
+#define ESC_MAXFX 96          /* (0.3.13: 64, máx. medido 37; 0.4.1, con más efectos, 96) */
 
 typedef struct {
     uint8_t on;              /* suena en este paso */
@@ -310,6 +310,7 @@ typedef struct {
     esc_frase tema;          /* el gancho del primer movimiento (su estribillo) */
 } esc_suite_t;
 extern esc_suite_t esc_suite;
+extern int esc_mas_fx;           /* 0.4.1 (estudio): 1, más efectos */
 extern int esc_motivo;           /* 0.3.11: el simulador fuerza el desarrollo del tema (0: el de la canción; 1-4: MOT_* + 1) */
 void esc_generar(uint32_t semilla, int estilo, int inversion, esc_cancion *c);
 int esc_tonica_de(uint32_t semilla);            /* ESTELA 0.2.22: la tónica de esa semilla (0 = Do) */

@@ -145,6 +145,10 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
         en_set(atoi(a), atoi(b));
         return 1;
     }
+    if (!strcmp(cmd, "masfx")) {                 /* ESTELA 0.4.1 (estudio): masfx 0/1, más efectos */
+        esc_mas_fx = atoi(a);
+        return 1;
+    }
     if (!strcmp(cmd, "suite")) {                 /* ESTELA 0.4.0 (estudio): suite S, la siguiente empieza una suite (semilla S, hex) */
         est_suite_empezar((uint32_t)strtoul(a, 0, 16));
         if (est_lista && !est_esperando && !en_song_done)
