@@ -1,5 +1,5 @@
 # ESTELA 0.3.9: el compas. Forzado a 3/4 (compas 12), la Eterea de la cadena va en 3/4 y suena; sin forzar, la cadena
-# fija (perfil 0, sin el bit 7) sigue en 4/4
+# fija (perfil 0, sin el bit 7) sigue en 4/4. (La siguiente ya esta hecha: el compas forzado se nota en la de despues)
 wait 2000
 cadena 1
 algo 1
@@ -8,10 +8,14 @@ wait 2000
 expect compas 16
 compas 12
 tap EDIT
+wait 2000
+tap EDIT
 wait 20000
 expect compas 12
 expect playing 1
 compas 0
+tap EDIT
+wait 2000
 tap EDIT
 wait 2000
 expect compas 16
