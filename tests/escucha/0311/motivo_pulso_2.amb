@@ -1,6 +1,6 @@
 # ESTELA 0.3.11 (estudio): desarrollo del tema en el puente, modo 2 (0 lento, 1 invertido, 2 recortado, 3 en otra voz); la 8.a Pulso de la cadena (131D714C, Aventura, 96 bpm), de 60 a 97 s (puente 75-90)
 wait 2000
-motivo 2
+motivo 3
 variedad 2
 cadena 1
 algo 2

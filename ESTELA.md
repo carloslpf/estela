@@ -252,3 +252,4 @@ Compilar (la toolchain y el SDK de JieLi están en la copia de `compilacion/`, f
 - **0.3.10.1**: en 6/8 la percusión es solo el bombo en 1 y 4 (tras `gen_percusion`, sin cambiar el azar). Host `perc68 0|1|2` (solo bombo / la de la 0.3.9 / sin).
 - **0.3.10.2**: `gen_poli`: Pulso 0,55, Hipnótico 0,7 (antes 0,35 y 0,5).
 - **0.3.10.3**: `project_fresh` pone `proj.variedad = 0` (MEDIO) al encender (no en el simulador). Estudio 0.3.11 dentro, inactivo: `esc_motivo` (host `motivo N`, `expect temacm`, `comprobar_canciones -m N`).
+- **0.3.11**: `c->motivo` (`MOT_LENTO/INVERTIDO/RECORTADO/VOZ`), flujo 18, con `ESC_POLI` y fase2; `WM[3][4]`; MOT_VOZ pasa las notas del puente a `imi` (-12) tras `poner_contra` y ordena `imi`. Host `motivo N` (0 el de la canción, 1-4 forzado), `expect motivo`; `comprobar_canciones -m`.

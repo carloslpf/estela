@@ -1,6 +1,6 @@
 # ESTELA 0.3.11 (estudio): desarrollo del tema en el puente, modo 1 (0 lento, 1 invertido, 2 recortado, 3 en otra voz); la 1.a Eterea de la cadena (48DAB3E2, Aventura, 67 bpm), de 72 a 112 s (puente 86-107)
 wait 2000
-motivo 1
+motivo 2
 variedad 2
 cadena 1
 algo 1

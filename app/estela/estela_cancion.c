@@ -455,7 +455,7 @@ static int cb = 16, ft = 8, tp = 4, m68;      /* 0.3.9: tp, el tiempo (4; 6 en 6
 int esc_compas_forzado;
 /* 0.3.11 (estudio, el simulador): cómo se desarrolla el tema en el puente. 0 como hasta ahora (la pregunta de A, el
  * doble de lenta); 1 invertida; 2 recortada (la célula del gancho, en secuencia que baja); 3 el gancho en otra voz */
-int esc_motivo;
+int esc_motivo;                                 /* 0: el de la canción; 1-4, MOT_* + 1 */
 static int gancho_t0, gancho_t1;                /* el puente cuya melodía pasa a la otra voz (modo 3) */                         /* el simulador: 16, 12 (3/4) o 68 (6/8) fuerza el compás */
 
 /* el acorde del bucle en el instante t de una frase (el bucle se repite) */
@@ -1941,6 +1941,22 @@ void esc_generar(uint32_t semilla, int perfil, int inversion, esc_cancion *c)
         c->imitacion = 0;
         if (car == CAR_DERIVA) c->contra = 0;
     }
+    c->motivo = MOT_LENTO;                      /* 0.3.11 (Carlos: "cuantas mas opciones mas rica sera la melodia"): cómo
+                                                 * se desarrolla el tema en el puente; flujo propio (18), solo en las
+                                                 * canciones de la 0.3.10 en adelante (bit ESC_POLI): las de antes no cambian */
+    if (c->tema && (perfil & ESC_POLI) && fase2) {
+        static const float WM[3][MOT_N] = {{0.35f, 0.25f, 0.10f, 0.30f},   /* Etéreo: lenta, invertida, recortada, otra voz */
+                                           {0.20f, 0.20f, 0.35f, 0.25f},   /* Pulso e Hipnótico */
+                                           {0.25f, 0.25f, 0.25f, 0.25f}};  /* Cántico */
+        float w[MOT_N];
+        est_rng r5;
+        const int fila = car == CAR_CANTICO ? 2 : estilo == EST_ETEREO ? 0 : 1;
+        for (i = 0; i < MOT_N; i++) w[i] = WM[fila][i];
+        if (c->contra) w[MOT_VOZ] = 0.0f;       /* la otra voz es la de la contramelodía */
+        est_rng_init(&r5, semilla, 18);
+        c->motivo = (uint8_t)est_pick(&r5, w, MOT_N);
+    }
+    if (esc_motivo > 0 && esc_motivo <= MOT_N) c->motivo = (uint8_t)(esc_motivo - 1);   /* el simulador lo fuerza */
 
     /* secciones */
     for (s = 0; FORMAS[c->forma][s] != 255; s++) {
@@ -2080,7 +2096,7 @@ void esc_generar(uint32_t semilla, int perfil, int inversion, esc_cancion *c)
             sec->frases = (uint8_t)nf;
             break;
         case SEC_PUENTE:
-            if (c->tema && esc_motivo == 1) {       /* 0.3.11: la pregunta de A, invertida (espejo sobre su primera nota) */
+            if (c->tema && c->motivo == MOT_INVERTIDO) {       /* 0.3.11: la pregunta de A, invertida (espejo sobre su primera nota) */
                 esc_nota fr[ESC_MAXNF];
                 int k = 0;
                 const int g0 = c->per[0].nt[0].g;
@@ -2093,11 +2109,11 @@ void esc_generar(uint32_t semilla, int perfil, int inversion, esc_cancion *c)
                 }
                 poner_notas(c, fr, k, sec->ini, dg + dg_tema, &nfrase);
                 sec->frases = 1;
-            } else if (c->tema && (esc_motivo == 2 || esc_motivo == 3)) {
+            } else if (c->tema && (c->motivo == MOT_RECORTADO || c->motivo == MOT_VOZ)) {
                 esc_nota fr[ESC_MAXNF];
                 int k = 0, rep, j, nc = 0;
                 const esc_frase *b = &c->per[1];
-                if (esc_motivo == 2) {              /* 0.3.11: la célula del gancho (3 notas), cada 2 compases un grado
+                if (c->motivo == MOT_RECORTADO) {              /* 0.3.11: la célula del gancho (3 notas), cada 2 compases un grado
                                                      * más abajo; la última, larga */
                     for (j = 0; j < b->nq && nc < 3; j++) if (!(b->nt[j].orn & ORN_ESCALA)) nc++;
                     for (rep = 0; rep < 4 && (rep + 1) * 2 <= sec->compases; rep++)

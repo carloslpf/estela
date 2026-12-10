@@ -59,6 +59,8 @@ int app_expect(const char *what, int *got)
         g = est_buf[est_cur].respira;
     else if (!strcmp(what, "compas"))            /* ESTELA 0.3.9: el compás de la que suena (16 o 12) */
         g = est_buf[est_cur].metro == METRO_68 ? 68 : ESC_CB(&est_buf[est_cur]);   /* (68: el 6/8) */
+    else if (!strcmp(what, "motivo"))            /* ESTELA 0.3.11: MOT_* de la que suena (+10 si tiene tema) */
+        g = est_buf[est_cur].motivo + 10 * est_buf[est_cur].tema;
     else if (!strcmp(what, "temacm"))            /* ESTELA 0.3.11: el tema que vuelve, y la contramelodía (x100) */
         g = est_buf[est_cur].tema + 100 * est_buf[est_cur].contra;
     else if (!strcmp(what, "poli"))              /* ESTELA 0.3.10: los ciclos de la que suena, en cifras de dos (arpegio, grave, secuencia) */
@@ -198,7 +200,7 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
         esc_compas_forzado = atoi(a);   /* (0.3.9: 68, el 6/8) */
         return 1;
     }
-    if (!strcmp(cmd, "motivo")) {               /* ESTELA 0.3.11 (estudio): motivo N, el desarrollo del tema en el puente */
+    if (!strcmp(cmd, "motivo")) {               /* ESTELA 0.3.11: motivo N, fuerza el desarrollo del tema (0: el de la canción; 1 lento, 2 invertido, 3 recortado, 4 en otra voz) */
         esc_motivo = atoi(a);
         return 1;
     }

@@ -58,6 +58,7 @@ enum { VAR_CLASICO, VAR_MEDIO, VAR_AVENTURERO, VAR_N };
 #define ESC_COMPAS 0x80
 #define ESC_POLI 0x08                   /* 0.3.10: puede llevar polimetría (el estilo cabe en los bits 0-2) */
 enum { METRO_44, METRO_34, METRO_68 };
+enum { MOT_LENTO, MOT_INVERTIDO, MOT_RECORTADO, MOT_VOZ, MOT_N };
 #define ESC_CB(c) ((c)->cb ? (int)(c)->cb : 16)   /* el compás de una canción (16 si no lo dice) */
 #define ESC_PERFIL(estx, var) ((uint8_t)(((estx) & 15) | ((var) & 3) << 4 | ((var) & 3 ? ESC_FASE2 | ESC_COMPAS | ESC_POLI : 0)))
 #define ESC_PERFIL_ESTX(p) ((int)((p) & 7) < ESTX_N ? (int)((p) & 7) : ESTX_ETEREO)
@@ -259,6 +260,7 @@ typedef struct esc_cancion_s {
     uint8_t imi_retraso;     /* compases */
     int8_t imi_grados;       /* -7 octava, -4 quinta, -3 cuarta por debajo */
     uint8_t contra;          /* 1: contramelodía en los estribillos */
+    uint8_t motivo;          /* 0.3.11: MOT_*, cómo vuelve el tema en el puente */
     uint8_t pedal_cancion;   /* 1: toda la canción sobre una nota pedal (v5): los acordes se montan encima */
     uint8_t nsec;
     esc_seccion sec[ESC_MAXSEC];
@@ -293,7 +295,7 @@ extern const char *const ESC_NOMBRE_MARCA[MAR_N];
 extern int esc_compas_forzado;
 extern int esc_ciclo[3];         /* 0.3.10 (estudio): el ciclo del arpegio, el contra y la secuencia; 0, el del compás */   /* 0.3.9: el simulador: 12 o 16 fuerza el compás (0: el de la canción) */
 extern int esc_perc68;
-extern int esc_motivo;           /* 0.3.11 (estudio): el desarrollo del tema en el puente (0-3) */
+extern int esc_motivo;           /* 0.3.11: el simulador fuerza el desarrollo del tema (0: el de la canción; 1-4: MOT_* + 1) */
 void esc_generar(uint32_t semilla, int estilo, int inversion, esc_cancion *c);
 int esc_tonica_de(uint32_t semilla);            /* ESTELA 0.2.22: la tónica de esa semilla (0 = Do) */
 
