@@ -983,7 +983,7 @@ void esc_arreglar(esc_cancion *c)
             if (hay_arp) {
                 /* 0.2.13.1 (Carlos): si el arpegio ya sonaba al final del inicio, sigue; antes la primera estrofa
                  * podía dejarlo entrar a mitad y se oía callar y volver (la tirada se hace igual: el azar no cambia) */
-                const int tarde = primera_estrofa && est_frand(&r) < 0.5f;
+                const int tarde = primera_estrofa && est_frand(&r) < 0.5f && !c->cumbre;
                 const int ya = s > 0 && a->desde[s - 1][CAPA_ARP] >= 0 && a->hasta[s - 1][CAPA_ARP] == 0;
                 capa(a, s, CAPA_ARP, tarde && !ya ? h : 0, 0);
             }
@@ -1000,6 +1000,7 @@ void esc_arreglar(esc_cancion *c)
             break;
         case SEC_PUENTE:                                 /* respiro: sin percusión; la secuencia casi nunca */
             capa(a, s, CAPA_PAD, 0, 0); capa(a, s, CAPA_BAJO, 0, 0);
+            if (c->cumbre == 2 && a->perc) capa(a, s, CAPA_PERC, L / 2, 0);   /* 0.4.0: la cumbre no descansa del todo */
             if (hay_arp && (etereo || est_frand(&r) < 0.5f)) capa(a, s, CAPA_ARP, 0, 0);
             if (hay_seq && est_frand(&r) < 0.3f) seq_aqui = h;
             if (car == CAR_HIPNOTICO && hay_seq) seq_aqui = 0;   /* 0.3.0: la secuencia no para */

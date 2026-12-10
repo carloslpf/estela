@@ -1778,7 +1778,8 @@ void esc_generar(uint32_t semilla, int perfil, int inversion, esc_cancion *c)
         c->modo = esc_suite.modo;
         c->menor = (uint8_t)modo_menor(c->modo);
         c->cumbre = esc_suite.cumbre;
-        c->bpm = (uint8_t)(esc_suite.cumbre ? esc_suite.bpm * 3 / 2 : estilo == EST_PULSO ? esc_suite.bpm * 4 / 3 : esc_suite.bpm);
+        c->bpm = (uint8_t)(esc_suite.cumbre == 2 ? esc_suite.bpm * 5 / 3 : esc_suite.cumbre ? esc_suite.bpm * 3 / 2 : esc_suite.bpm);
+        if (c->bpm > 120) c->bpm = 120;
         if (car == CAR_DERIVA) c->bpm = (uint8_t)(esc_suite.bpm - 6);   /* la Deriva, algo más lenta */
     }
     {                                           /* 0.3.9: el compás, con su propio flujo (16): lo demás no cambia.

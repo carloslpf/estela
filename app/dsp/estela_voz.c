@@ -123,6 +123,13 @@ static void vz_song_load(void)
         while (c < VC_N - 1 && r >= (float)w[c])
             r -= (float)w[c++];
         vz_azar = (uint8_t)c;
+        if (song->suite_n) {                    /* 0.4.0 (estudio; Carlos: más contraste entre partes): en una suite, los
+                                                 * rítmicos con un lead brillante; los tranquilos, con uno suave */
+            static const uint8_t RIT[4] = {VC_LEAD, VC_METAL, VC_PWM, VC_SYNTHI};
+            static const uint8_t TRQ[5] = {VC_CORO, VC_FLAUTA, VC_THEREMIN, VC_CFASE, VC_CANTO};
+            const uint32_t h = song->semilla * 0x9E3779B1u >> 16;
+            vz_azar = song->cumbre ? RIT[h % 4u] : TRQ[h % 5u];
+        }
     }
     vz_color_set();
     vz[1].color = VC_THEREMIN;

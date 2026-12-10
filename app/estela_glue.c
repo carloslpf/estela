@@ -115,10 +115,10 @@ static void est_suite_empezar(uint32_t semilla)
     }
     su_ton = (uint8_t)est_irand(&r, 12);
     su_modo = MODOS[est_irand(&r, 3)];
-    su_bpm = (uint8_t)(62 + est_irand(&r, 11));         /* 62-72: los tranquilos; rítmicos 83-96; la cumbre 93-108 */
+    su_bpm = (uint8_t)(62 + est_irand(&r, 11));         /* 62-72: los tranquilos; rítmicos 93-108; la cumbre 103-120 */
     {
         const float x = est_frand(&r);
-        su_trans = (int8_t)(x < 0.3f && su_modo == EST_EOLICO ? 3 : x < 0.5f ? 7 : 0);
+        su_trans = (int8_t)(x < 0.35f && su_modo == EST_EOLICO ? 3 : x < 0.75f ? 7 : 0);   /* 0.4.0 (2): más a menudo */
     }
     est_suite_n = 3;
     est_suite_sig = 0;
@@ -129,7 +129,7 @@ static void est_generar(uint32_t s, uint8_t e, esc_cancion *c)
         const int m = est_suite_sig;
         esc_suite.mov = (uint8_t)m;
         esc_suite.nmov = est_suite_n;
-        esc_suite.cumbre = (uint8_t)(m == su_cumbre);
+        esc_suite.cumbre = (uint8_t)(m == su_cumbre ? 2 : ESC_ESTX_BASE(su_estx[m]) == EST_PULSO);   /* 2 cumbre, 1 rítmico enérgico */
         esc_suite.bpm = su_bpm;
         esc_suite.tonica_pc = (uint8_t)((su_ton + (m == 1 ? su_trans : 0)) % 12);
         esc_suite.modo = (uint8_t)(m == 1 && su_trans == 3 ? EST_JONICO : su_modo);
