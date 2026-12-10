@@ -1782,7 +1782,8 @@ void esc_generar(uint32_t semilla, int perfil, int inversion, esc_cancion *c)
             else if (c->bpm <= 72) cb = 12;
         }
         if (esc_compas_forzado == 12 || esc_compas_forzado == 16) cb = esc_compas_forzado, m68 = 0;
-        if (esc_compas_forzado == 68) cb = 12, m68 = 1;
+        if (esc_compas_forzado == 68 || esc_compas_forzado == 128) cb = 12, m68 = 1;
+        c->doce = (uint8_t)(esc_compas_forzado == 128);   /* 0.3.12 (estudio): 12/8, el 6/8 con la armonía el doble de lenta */
         ft = m68 ? 6 : cb == 12 ? 12 : 8;
         tp = m68 ? 6 : 4;
         DUR_E_V[0] = (uint8_t)cb;
@@ -1872,7 +1873,7 @@ void esc_generar(uint32_t semilla, int perfil, int inversion, esc_cancion *c)
         }
         c->v7 = (uint8_t)hecho;
     }
-    if (car == CAR_DERIVA)                      /* 0.3.0: la Deriva, acordes el doble de largos (8 o 16 compases) */
+    if (car == CAR_DERIVA || c->doce)           /* 0.3.0: la Deriva, acordes el doble de largos (8 o 16 compases); 0.3.12, el 12/8 */
         for (i = 0; i < 3; i++) {
             esc_bucle *b = &c->bucle[i];
             int k;

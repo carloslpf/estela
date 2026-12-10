@@ -243,6 +243,7 @@ typedef struct esc_cancion_s {
     uint8_t fase2;           /* 0.3.4: 1 si lleva las novedades de la fase 2 (ESC_FASE2 en el perfil) */
     uint8_t cb;              /* 0.3.9: el compás, en semicorcheas: 16 (4/4) o 12 (3/4 y 6/8) */
     uint8_t metro;           /* 0.3.9: METRO_* */
+    uint8_t doce;            /* 0.3.12: 12/8 (METRO_68 con la armonía el doble de lenta y el bombo en el 1 y el 3) */
     uint8_t modula;          /* 0.3.4: 1 si la modulación salió del presupuesto de sorpresa (c->zona la dice) */
     uint8_t respira;         /* 0.3.4: 1 si el tempo respira (sec[].resp) */
     uint8_t modo;            /* EST_EOLICO... */

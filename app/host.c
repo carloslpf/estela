@@ -58,7 +58,7 @@ int app_expect(const char *what, int *got)
     else if (!strcmp(what, "respira"))
         g = est_buf[est_cur].respira;
     else if (!strcmp(what, "compas"))            /* ESTELA 0.3.9: el compás de la que suena (16 o 12) */
-        g = est_buf[est_cur].metro == METRO_68 ? 68 : ESC_CB(&est_buf[est_cur]);   /* (68: el 6/8) */
+        g = est_buf[est_cur].doce ? 128 : est_buf[est_cur].metro == METRO_68 ? 68 : ESC_CB(&est_buf[est_cur]);   /* (68: el 6/8; 128: el 12/8) */
     else if (!strcmp(what, "motivo"))            /* ESTELA 0.3.11: MOT_* de la que suena (+10 si tiene tema) */
         g = est_buf[est_cur].motivo + 10 * est_buf[est_cur].tema;
     else if (!strcmp(what, "temacm"))            /* ESTELA 0.3.11: el tema que vuelve, y la contramelodía (x100) */

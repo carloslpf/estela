@@ -1,0 +1,19 @@
+# ESTELA 0.3.12 (estudio): la 4.a Pulso de la cadena (471603A2) en compas 128 (68: 6/8; 128: 12/8, armonia el doble de lenta y bombo en 1 y 3); 45 s desde el 30
+wait 2000
+compas 128
+cadena 1
+algo 2
+tap EDIT
+wait 500
+tap EDIT
+wait 500
+tap EDIT
+wait 500
+tap EDIT
+wait 500
+expect compas 128
+info
+wait 28000
+wav c128.wav
+wait 45000
+wavstop

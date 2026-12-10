@@ -884,6 +884,10 @@ void esc_arreglar(esc_cancion *c)
         a->golpes[GOLPE_BOMBO] = 1u | 1u << 6;
         a->acentos = 1u | 1u << 6;
     }
+    if (c->doce && a->perc != PERC_NO) {               /* 0.3.12: en 12/8, el bombo en el 1 y el 3 (una vez por medio compás) */
+        a->golpes[GOLPE_BOMBO] = 1u;
+        a->acentos = 1u;
+    }
     {   /* con qué empieza */
         float w[INI_N];
         w[INI_ACORDES] = etereo ? 0.30f : 0.15f;
