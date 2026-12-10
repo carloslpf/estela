@@ -196,7 +196,7 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
         esc_compas_forzado = atoi(a);   /* (0.3.9: 68, el 6/8) */
         return 1;
     }
-    if (!strcmp(cmd, "perc68")) {               /* ESTELA 0.3.10.1 (estudio): la percusión del 6/8 (0, 1 dos pulsos, 2 sin) */
+    if (!strcmp(cmd, "perc68")) {               /* ESTELA 0.3.10.1: la percusión del 6/8 (0 solo el bombo, 1 la de la 0.3.9, 2 sin) */
         esc_perc68 = atoi(a);
         return 1;
     }

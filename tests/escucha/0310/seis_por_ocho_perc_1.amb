@@ -1,4 +1,4 @@
-# ESTELA 0.3.10.1 (estudio): la 4.a Pulso de la cadena (471603A2) en 6/8; percusion 1 (0 como en la 0.3.9, 1 dos pulsos, 2 sin); 40 s
+# ESTELA 0.3.10.1 (estudio): la 4.a Pulso de la cadena (471603A2) en 6/8; dos pulsos con shaker (ya no existe: perc68 1 es la de la 0.3.9); 40 s
 wait 2000
 perc68 1
 compas 68

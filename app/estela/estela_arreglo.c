@@ -75,7 +75,7 @@ static int pn = 16, m68;
  * la secuencia grave dan la vuelta cada N pasos contados desde el principio de la sección, y se desfasan del compás
  * hasta que la sección siguiente los vuelve a alinear. esc_ciclo: el simulador lo fuerza (0: el de la canción) */
 int esc_ciclo[3];
-int esc_perc68;                 /* el simulador (estudio 0.3.10.1): la percusión del 6/8, 0 como está, 1 dos pulsos, 2 sin */
+int esc_perc68;                 /* el simulador: la percusión del 6/8; 0 solo el bombo (0.3.10.1), 1 la de la 0.3.9, 2 sin */
 static int ciclo_de(const esc_cancion *c, int k) { return esc_ciclo[k] ? esc_ciclo[k] : c->arr.ciclo[k]; }
 
 /* ============================================================ patrones === */
@@ -877,11 +877,12 @@ void esc_arreglar(esc_cancion *c)
         for (k = 0; k < GOLPE_N; k++) a->golpes[k] = 0;
         a->perc = PERC_NO;
     }
-    if (m68 && esc_perc68 == 1 && a->perc != PERC_NO) {  /* (estudio 0.3.10.1: dos pulsos, sin corcheas que cuenten 3) */
+    if (m68 && esc_perc68 != 1 && a->perc != PERC_NO) {  /* 0.3.10.1 (Carlos: el bombo con el shaker sonaba a vals):
+                                                     * en 6/8, solo el bombo, en el 1 y en el 4, igual de fuertes.
+                                                     * (El azar de antes se tira igual: lo demás no cambia) */
         for (k = 0; k < GOLPE_N; k++) a->golpes[k] = 0;
         a->golpes[GOLPE_BOMBO] = 1u | 1u << 6;
         a->acentos = 1u | 1u << 6;
-        a->golpes[GOLPE_MARACAS] = 0xFFFu;             /* las 12 semicorcheas, parejas */
     }
     {   /* con qué empieza */
         float w[INI_N];
