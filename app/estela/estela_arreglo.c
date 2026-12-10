@@ -251,7 +251,7 @@ static void gen_poli(esc_cancion *c)
     a->ciclo[0] = a->ciclo[1] = a->ciclo[2] = 0;
     if (!(c->perfil & ESC_POLI) || !c->fase2 || c->estilo == EST_ETEREO || ESC_CB(c) != 16) return;
     est_rng_init(&r, c->semilla, 17);
-    if (est_frand(&r) >= (c->caracter == CAR_HIPNOTICO ? 0.5f : 0.35f)) return;
+    if (est_frand(&r) >= (c->caracter == CAR_HIPNOTICO ? 0.7f : 0.55f)) return;   /* 0.3.10.2: más (antes 0,5 y 0,35) */
     arp = a->arp[0].estilo != ARP_NO;
     grave = a->seq.estilo != ARP_NO ? 2 : (a->escalera || a->contra_en != CONTRA_NO) ? 1 : -1;
     {
