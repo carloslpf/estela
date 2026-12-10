@@ -19,6 +19,11 @@ enum { V_GARDEN, V_PAD, V_BELLS, V_BASS, V_PULSE, V_SPACE, V_SETUP, V_REG, NVIEW
 static const char *const VIEW_NAME[NVIEWS] = {"Viaje", "Mezcla", "Arpegios", "Bajo", "Secuencia", "Atmosfera", "Ajustes", "Registro"};   /* ESTELA */
 static const uint8_t VIEW_BTN[NVIEWS] = {B_HOME, B_ENV, B_ARP, B_LFO, B_SEQ, B_FX, B_GLO, NB};   /* Registro: SAVE */
 /* the four knobs of each page: a parameter, or one of these; and what the knob is called there */
+/* ESTELA 0.4.5 (Carlos: "en glo hay que quitar las mediciones de cpu y cue esp y las demas"): los medidores de
+ * desarrollo (la CPU arriba y en la voz, el reparto por partes en Ajustes, POLI en el Viaje) solo con esto a 1 */
+#ifndef EN_MEDIDORES
+#define EN_MEDIDORES 0
+#endif
 enum { K_LEDS = 100, K_CPU, K_NONE, K_VAR };      /* ESTELA 0.3.0: K_VAR, la variedad del generador */
 static const uint8_t VIEW_KNOB[NVIEWS][4] = {
     {P_BRIGHT, P_DENSITY, P_MOTION, P_REVERB},  /* ESTELA 0.2.5: Brillo, Densidad, Deriva, Espacio (§11) */
@@ -1046,7 +1051,7 @@ static void draw_header(void)
     int msg = plat_ms() < ui.msg_until;
     uint32_t h = hash(hash(hash(2166136261u, proj.piece | (uint32_t)proj.par[P_ROOT] << 8 | (uint32_t)proj.pool << 12),
                            en_playing | ui.dirty << 4 | (uint32_t)msg << 5 | (uint32_t)en_ext << 6 | (uint32_t)proj.par[P_MODE] << 8),
-                      (uint32_t)proj.par[P_TEMPO] | (ui.view == V_SETUP ? plat_cpu_pct() << 8 : 0u) |
+                      (uint32_t)proj.par[P_TEMPO] | (EN_MEDIDORES && ui.view == V_SETUP ? plat_cpu_pct() << 8 : 0u) |
                       ((uint32_t)(batt() + 1) << 24 ^ est_semilla));   /* ESTELA: la semilla */
     h = hash(h, ui.view | (uint32_t)arp_patron(&est_buf[est_cur])->estilo << 8 | (uint32_t)proj.nfav << 16);   /* 0.2.3 */
     if (ui.view == V_SPACE)
@@ -1080,7 +1085,7 @@ static void draw_header(void)
             cv_round(x - 5, 12, 5, 5, 2, K_DIM);
             x -= 11;
         }
-        if (ui.view == V_SETUP) {                 /* Setup: the audio load too */
+        if (EN_MEDIDORES && ui.view == V_SETUP) {   /* Setup: the audio load too */
             char c[12] = "CPU ";
             itoa_u(plat_cpu_pct(), c + 4);
             x -= text_w(&FONT_XS, c);
@@ -1536,9 +1541,9 @@ static void draw_viaje(void)
         } else
             itoa_u((uint32_t)proj.par[P_TEMPO], t);
         x = cv_text(x + 6, 0, &FONT_XS, t, en_playing ? K_TEXT : K_DIM);
-        if (c->metro == METRO_68 || c->metro == METRO_34)   /* 0.3.9.1 (provisional, para comparar): el compás */
+        if (c->metro == METRO_68 || c->metro == METRO_34)   /* 0.3.9.1: el compás (0.4.5: Carlos lo deja, "lo veo util") */
             x = cv_text(x + 6, 0, &FONT_XS, c->doce ? "12/8" : c->metro == METRO_68 ? "6/8" : "3/4", K_ACC);
-        if (c->arr.ciclo[0] || c->arr.ciclo[1] || c->arr.ciclo[2])   /* 0.3.10 (provisional): la polimetría */
+        if (EN_MEDIDORES && (c->arr.ciclo[0] || c->arr.ciclo[1] || c->arr.ciclo[2]))   /* 0.3.10: la polimetría */
             x = cv_text(x + 6, 0, &FONT_XS, "POLI", K_ACC);
         if (c->suite_n) {                       /* 0.4.2: la suite, el movimiento */
             char u[12] = "SUITE 1/3";
@@ -2319,7 +2324,7 @@ static void draw_knobs(void)
         h = hash(h, (uint32_t)knob_get(view_knob(ui.view, (int)i)));
     h = hash(h, ui.view == V_PAD ? ui.mix_sel : 0u);   /* ESTELA 0.2.15: los mandos de ENV siguen a la capa */
     h = hash(h, (uint32_t)now_touch);
-    if (ui.view == V_SETUP)                     /* ESTELA 0.1.2: el medidor por partes */
+    if (EN_MEDIDORES && ui.view == V_SETUP)     /* ESTELA 0.1.2: el medidor por partes */
         h = hash(hash(h, (uint32_t)en_prof[0] | (uint32_t)en_prof[1] << 8 | (uint32_t)en_prof[2] << 16 | (uint32_t)en_prof[3] << 24), en_shed);
     if (h == ui.sig[2])
         return;
@@ -2330,7 +2335,7 @@ static void draw_knobs(void)
         int32_t xd = 241, xt;                     /* ESTELA 0.2.20: sin los puntos de página (SELECT ya no pasa de página) */
         caps(t, VIEW_NAME[ui.view], sizeof t);
         xt = xd - 5 - text_w(&FONT_XS, t);
-        if (ui.view == V_SETUP) {               /* ESTELA: cuerdas, espacio, melodía, eco y placa (%), y el guardián */
+        if (EN_MEDIDORES && ui.view == V_SETUP) {   /* ESTELA: cuerdas, espacio, melodía, eco y placa (%), y el guardián */
             char m[40], *p = m;
             const char *lab[4] = {"CUE ", " ESP ", " MEL ", " ECO "};
             int q;
@@ -2549,7 +2554,7 @@ static void sp_page(int all)
     sp_cat(sp_tp.playing ? ", growing" : ", resting");
     if (ui.dirty)
         sp_cat(", not saved yet");
-    if (ui.view == V_SETUP) {
+    if (EN_MEDIDORES && ui.view == V_SETUP) {
         sp_cat(". CPU ");
         sp_int(plat_cpu_pct());
         sp_cat("%");
