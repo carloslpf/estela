@@ -452,7 +452,11 @@ static int cb = 16, ft = 8, tp = 4, m68;      /* 0.3.9: tp, el tiempo (4; 6 en 6
 #undef ESC_MITAD
 #define ESC_FRASE (8 * cb)
 #define ESC_MITAD (4 * cb)
-int esc_compas_forzado;                         /* el simulador: 16, 12 (3/4) o 68 (6/8) fuerza el compás */
+int esc_compas_forzado;
+/* 0.3.11 (estudio, el simulador): cómo se desarrolla el tema en el puente. 0 como hasta ahora (la pregunta de A, el
+ * doble de lenta); 1 invertida; 2 recortada (la célula del gancho, en secuencia que baja); 3 el gancho en otra voz */
+int esc_motivo;
+static int gancho_t0, gancho_t1;                /* el puente cuya melodía pasa a la otra voz (modo 3) */                         /* el simulador: 16, 12 (3/4) o 68 (6/8) fuerza el compás */
 
 /* el acorde del bucle en el instante t de una frase (el bucle se repite) */
 static esc_acorde acorde_bucle(const esc_bucle *b, int t, int *ini_acorde)
@@ -2076,7 +2080,48 @@ void esc_generar(uint32_t semilla, int perfil, int inversion, esc_cancion *c)
             sec->frases = (uint8_t)nf;
             break;
         case SEC_PUENTE:
-            if (c->tema) {                          /* 0.3.0: el desarrollo: la pregunta de A, el doble de lenta y en otro grado */
+            if (c->tema && esc_motivo == 1) {       /* 0.3.11: la pregunta de A, invertida (espejo sobre su primera nota) */
+                esc_nota fr[ESC_MAXNF];
+                int k = 0;
+                const int g0 = c->per[0].nt[0].g;
+                for (i = 0; i < c->per[0].nq && k < ESC_MAXNF; i++) {
+                    fr[k] = c->per[0].nt[i];
+                    fr[k].ini = (int16_t)(fr[k].ini + cb);
+                    fr[k].g = (int8_t)(2 * g0 - fr[k].g);
+                    fr[k].liga = 0;
+                    k++;
+                }
+                poner_notas(c, fr, k, sec->ini, dg + dg_tema, &nfrase);
+                sec->frases = 1;
+            } else if (c->tema && (esc_motivo == 2 || esc_motivo == 3)) {
+                esc_nota fr[ESC_MAXNF];
+                int k = 0, rep, j, nc = 0;
+                const esc_frase *b = &c->per[1];
+                if (esc_motivo == 2) {              /* 0.3.11: la célula del gancho (3 notas), cada 2 compases un grado
+                                                     * más abajo; la última, larga */
+                    for (j = 0; j < b->nq && nc < 3; j++) if (!(b->nt[j].orn & ORN_ESCALA)) nc++;
+                    for (rep = 0; rep < 4 && (rep + 1) * 2 <= sec->compases; rep++)
+                        for (j = 0, i = 0; j < b->nq && i < nc && k < ESC_MAXNF; j++) {
+                            if (b->nt[j].orn & ORN_ESCALA) continue;
+                            fr[k] = b->nt[j];
+                            fr[k].ini = (int16_t)(b->nt[j].ini - b->nt[0].ini + rep * 2 * cb);
+                            fr[k].g = (int8_t)(fr[k].g - rep);
+                            fr[k].liga = 0;
+                            if (++i == nc) fr[k].dur = (uint8_t)(cb > fr[k].dur ? cb : fr[k].dur);
+                            k++;
+                        }
+                } else {                            /* 0.3.11: el gancho (la primera mitad de B), en la otra voz */
+                    for (j = 0; j < b->nq && k < ESC_MAXNF; j++) {
+                        fr[k] = b->nt[j];
+                        fr[k].liga = 0;
+                        k++;
+                    }
+                    gancho_t0 = sec->ini;
+                    gancho_t1 = fin_seccion(c, s);
+                }
+                poner_notas(c, fr, k, sec->ini, dg, &nfrase);
+                sec->frases = 1;
+            } else if (c->tema) {                          /* 0.3.0: el desarrollo: la pregunta de A, el doble de lenta y en otro grado */
                 esc_nota fr[ESC_MAXNF];
                 int k = 0;
                 for (i = 0; i < c->per[0].nq && k < ESC_MAXNF; i++) {
@@ -2165,6 +2210,27 @@ void esc_generar(uint32_t semilla, int perfil, int inversion, esc_cancion *c)
     poner_escalas(&r, c);
     if (c->imitacion) poner_imitacion(c);
     if (c->contra) poner_contra(&r, c);
+    if (gancho_t1 > gancho_t0 && !c->contra) {  /* 0.3.11: el gancho del puente lo toca la otra voz, una octava abajo */
+        int j = 0;
+        for (i = 0; i < c->nmel; i++) {
+            const esc_nota *m = &c->mel[i];
+            if (m->ini >= gancho_t0 && m->ini < gancho_t1 && c->nimi < ESC_MAXIMI) {
+                esc_nota *a = &c->imi[c->nimi++];
+                *a = *m;
+                if ((int)c->tonica + m->semi - 12 >= 40) {
+                    a->g = (int8_t)(m->g - 7);
+                    a->semi = (int8_t)(m->semi - 12);
+                }
+                a->orn = 0;
+                continue;
+            }
+            c->mel[j++] = *m;
+        }
+        if (j < c->nmel) marca(c, MAR_IMITACION, gancho_t0);
+        c->nmel = j;
+        ordenar(c->imi, c->nimi);
+    }
+    gancho_t0 = gancho_t1 = 0;
     poner_retardos(&r, c);
     {   /* ¿el clímax del estribillo cae en un acorde de Luz? */
         const esc_frase *b = &c->per[1];
