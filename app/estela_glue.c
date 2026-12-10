@@ -56,7 +56,7 @@ static uint8_t est_estilo_de(uint32_t s, uint8_t anterior)
     est_rng r;
     const int var = est_variedad();
     int e;
-    if (est_pref)
+    if (est_pref && est_pref <= ESTX_N)
         return ESC_PERFIL(est_pref - 1, var);
     if (ESC_PERFIL_BASE(anterior) == EST_PULSO) {
         e = ESTX_ETEREO;
@@ -87,16 +87,22 @@ static void est_rehacer_pedir(void)
     est_rehacer_t = plat_ms();
 }
 
-/* ESTELA 0.4.0 (estudio, ESTUDIO_suites.md; Carlos: "homogeneo ... pero que haya contrastes entre una parte y otra").
- * Una suite de 3 movimientos: cada uno con su estilo (siempre uno tranquilo y uno rítmico), su melodía y su
- * estribillo; uno de los rítmicos es la cumbre. La unen la tonalidad (el central, a veces en la relativa o la
+/* ESTELA 0.4.2 (ESTUDIO_suites.md; Carlos: "homogeneo ... pero que haya contrastes entre una parte y otra"). Una suite
+ * de 3 movimientos: cada uno con su estilo (siempre uno tranquilo y uno rítmico), su melodía y su estribillo; los
+ * rítmicos, enérgicos, y uno de ellos la cumbre. La unen la tonalidad (el central, a menudo en la relativa o la
  * dominante), los tempos emparentados y el gancho del primero, que vuelve como guiño en el puente del segundo y al
- * final del tercero. Todo sale de la semilla de la suite (flujo 19) */
-static uint8_t est_suite_sig, est_suite_n;      /* el movimiento que se prepara; cuántos (0: no hay suite) */
+ * final del tercero. Todo sale de la semilla de la suite (flujo 19): la semilla del primer movimiento es la de la
+ * suite y la de los demás sale de ella, así que la misma suite suena siempre igual (favoritos, historial).
+ * ALGO elige: AL AZAR (en Medio, 1 de cada 10 canciones empieza una suite; en Aventura, 1 de cada 4), SUITES (todo
+ * suites), SIN SUITES, o un estilo fijo (sin suites). En Clásico, nunca */
+#define PREF_SUITE (ESTX_N + 1)
+#define PREF_SIN (ESTX_N + 2)
+static uint32_t est_sui, est_sui_sig;           /* la suite de la que suena y de la siguiente (0: canción suelta) */
 static uint8_t su_estx[3], su_cumbre, su_ton, su_modo, su_bpm, su_cb0;
 static int8_t su_trans;                         /* el central: 0, +3 (relativa mayor) o +7 (dominante) */
+static uint32_t su_tema_de;                     /* de qué suite es su_tema (el gancho del primero) */
 static esc_frase su_tema;
-static void est_suite_empezar(uint32_t semilla)
+static void est_suite_plan(uint32_t semilla)
 {
     /* las formas: sube (T T R*), escalera (T R R*), baja (R* T T), valle (R T R*), cumbre en medio (T R* T) */
     static const uint8_t FORMA[5][3] = {{0, 0, 2}, {0, 1, 2}, {2, 0, 0}, {1, 0, 2}, {0, 2, 0}};   /* 0 tranquilo, 1 rítmico, 2 cumbre */
@@ -118,49 +124,86 @@ static void est_suite_empezar(uint32_t semilla)
     su_bpm = (uint8_t)(62 + est_irand(&r, 11));         /* 62-72: los tranquilos; rítmicos 93-108; la cumbre 103-120 */
     {
         const float x = est_frand(&r);
-        su_trans = (int8_t)(x < 0.35f && su_modo == EST_EOLICO ? 3 : x < 0.75f ? 7 : 0);   /* 0.4.0 (2): más a menudo */
+        su_trans = (int8_t)(x < 0.35f && su_modo == EST_EOLICO ? 3 : x < 0.75f ? 7 : 0);
     }
-    est_suite_n = 3;
-    est_suite_sig = 0;
 }
-static void est_generar(uint32_t s, uint8_t e, esc_cancion *c)
+static uint32_t est_mov_semilla(uint32_t sui, int m) /* la semilla del movimiento m */
 {
-    if (est_suite_n && est_suite_sig < est_suite_n) {
-        const int m = est_suite_sig;
-        esc_suite.mov = (uint8_t)m;
-        esc_suite.nmov = est_suite_n;
-        esc_suite.cumbre = (uint8_t)(m == su_cumbre ? 2 : ESC_ESTX_BASE(su_estx[m]) == EST_PULSO);   /* 2 cumbre, 1 rítmico enérgico */
-        esc_suite.bpm = su_bpm;
-        esc_suite.tonica_pc = (uint8_t)((su_ton + (m == 1 ? su_trans : 0)) % 12);
-        esc_suite.modo = (uint8_t)(m == 1 && su_trans == 3 ? EST_JONICO : su_modo);
-        esc_suite.guino = (uint8_t)(m == 1 ? 1 : m == 2 ? 2 : 0);
-        esc_suite.cb0 = su_cb0;
-        esc_suite.tema = su_tema;
-        esc_generar(s, e, EST_INV_A, c);
-        if (m == 0) {
-            su_tema = c->per[1];
-            su_cb0 = c->cb;
-        }
-        est_suite_sig++;
-        esc_suite.nmov = 0;
-        esc_suite.cumbre = 0;
-        return;
+    uint32_t z = sui + 0x9E3779B9u * (uint32_t)m;
+    if (!m)
+        return sui;
+    z = (z ^ (z >> 16)) * 0x85EBCA6Bu;
+    z = (z ^ (z >> 13)) * 0xC2B2AE35u;
+    return z ^ (z >> 16);
+}
+static uint8_t est_mov_perfil(uint32_t sui, int m, int var) /* el perfil del movimiento m (con la variedad var) */
+{
+    est_suite_plan(sui);
+    return (uint8_t)ESC_PERFIL(su_estx[m % 3], var == VAR_CLASICO ? VAR_MEDIO : var);
+}
+/* el movimiento m de la suite sui, con el perfil p, en c. El primero deja el gancho; para otro, si el gancho no es
+ * de esta suite (tras un viaje del historial o del Registro), antes se genera el primero en el mismo búfer */
+static void est_gen_mov(uint32_t sui, int m, uint8_t p, esc_cancion *c)
+{
+    if (m > 0 && su_tema_de != sui)
+        est_gen_mov(sui, 0, est_mov_perfil(sui, 0, ESC_PERFIL_VAR(p)), c);
+    est_suite_plan(sui);
+    esc_suite.mov = (uint8_t)m;
+    esc_suite.nmov = 3;
+    esc_suite.cumbre = (uint8_t)(m == su_cumbre ? 2 : ESC_ESTX_BASE(su_estx[m]) == EST_PULSO);   /* 2 cumbre, 1 rítmico enérgico */
+    esc_suite.bpm = su_bpm;
+    esc_suite.tonica_pc = (uint8_t)((su_ton + (m == 1 ? su_trans : 0)) % 12);
+    esc_suite.modo = (uint8_t)(m == 1 && su_trans == 3 ? EST_JONICO : su_modo);
+    esc_suite.guino = (uint8_t)(m == 1 ? 1 : m == 2 ? 2 : 0);
+    esc_suite.cb0 = su_cb0;
+    esc_suite.tema = su_tema;
+    esc_generar(est_mov_semilla(sui, m), p, EST_INV_A, c);
+    if (m == 0) {
+        su_tema = c->per[1];
+        su_cb0 = c->cb;
+        su_tema_de = sui;
     }
-    est_suite_n = 0;
-    esc_generar(s, e, EST_INV_A, c);
+    esc_suite.nmov = 0;
+    esc_suite.cumbre = 0;
 }
-static uint8_t est_suite_estilo(uint8_t def)    /* el perfil del movimiento que toca */
+/* ¿empieza una suite con la semilla s? */
+static int est_suite_toca(uint32_t s)
 {
-    if (!est_suite_n || est_suite_sig >= est_suite_n)
-        return def;
-    return (uint8_t)ESC_PERFIL(su_estx[est_suite_sig], VAR_MEDIO);
+    est_rng r;
+    const int var = est_variedad();
+    if (var == VAR_CLASICO || (est_pref && est_pref != PREF_SUITE))
+        return 0;
+    if (est_pref == PREF_SUITE)
+        return 1;
+    if (est_cadena)                             /* (el simulador: la cadena fija no cambia; "algo 6" las fuerza) */
+        return 0;
+    est_rng_init(&r, s, 21u);
+    return est_frand(&r) < (var == VAR_MEDIO ? 0.10f : 0.25f);
 }
 
 static void est_preparar(void)                  /* la siguiente, en el otro búfer */
 {
-    est_semilla_sig = est_siguiente(est_semilla);
-    est_estilo_sig = est_suite_estilo(est_estilo_de(est_semilla_sig, est_estilo));
-    est_generar(est_semilla_sig, est_estilo_sig, &est_buf[est_cur ^ 1]);
+    const esc_cancion *c = &est_buf[est_cur];
+    esc_cancion *n = &est_buf[est_cur ^ 1];
+    if (est_sui && c->suite_n && c->suite_mov + 1 < c->suite_n && est_variedad() != VAR_CLASICO &&
+        (!est_pref || est_pref == PREF_SUITE)) {   /* el movimiento siguiente */
+        const int m = c->suite_mov + 1;
+        est_sui_sig = est_sui;
+        est_semilla_sig = est_mov_semilla(est_sui, m);
+        est_estilo_sig = est_mov_perfil(est_sui, m, ESC_PERFIL_VAR(c->perfil));
+        est_gen_mov(est_sui, m, est_estilo_sig, n);
+    } else {
+        est_semilla_sig = est_siguiente(est_semilla);
+        if (est_suite_toca(est_semilla_sig)) {  /* empieza una suite */
+            est_sui_sig = est_semilla_sig;
+            est_estilo_sig = est_mov_perfil(est_sui_sig, 0, est_variedad());
+            est_gen_mov(est_sui_sig, 0, est_estilo_sig, n);
+        } else {
+            est_sui_sig = 0;
+            est_estilo_sig = est_estilo_de(est_semilla_sig, est_estilo);
+            esc_generar(est_semilla_sig, est_estilo_sig, EST_INV_A, n);
+        }
+    }
     est_lista = 1;
 }
 
@@ -210,26 +253,38 @@ static uint32_t est_carga(void) { return plat_cpu_pct(); }
 /* ESTELA 0.2.8: el Registro. Viajar a una canción: se genera en el búfer de la siguiente (que el render no lee) y se
  * pasa a ella como con EDIT; desde ella sigue la cadena de siguientes. -1: todavía se está entregando la anterior */
 static int8_t hs_ir = -1;                       /* 0.2.20: el historial: a qué fila se viaja (-1: a una nueva) */
-static int est_viajar(uint32_t s, uint8_t estilo)
+static int est_viajar_mov(uint32_t s, uint8_t estilo, uint32_t sui, int m)   /* 0.4.2: sui, la suite (0: suelta) */
 {
     if (est_esperando)
         return -1;
     hs_ir = -1;
     est_fijada = 1;
-    est_semilla_sig = s;
+    est_sui_sig = sui;
+    est_semilla_sig = sui ? est_mov_semilla(sui, m) : s;
     est_estilo_sig = estilo;
-    esc_generar(s, estilo, EST_INV_A, &est_buf[est_cur ^ 1]);
+    if (sui)
+        est_gen_mov(sui, m, estilo, &est_buf[est_cur ^ 1]);
+    else
+        esc_generar(s, estilo, EST_INV_A, &est_buf[est_cur ^ 1]);
     est_lista = 1;
     en_next();
     return 0;
+}
+static int est_viajar(uint32_t s, uint8_t estilo) { return est_viajar_mov(s, estilo, 0, 0); }
+/* una canción nueva desde la semilla s (EDIT): suelta o, si toca, el primer movimiento de una suite */
+static int est_nueva(uint32_t s)
+{
+    if (est_suite_toca(s))
+        return est_viajar_mov(s, est_mov_perfil(s, 0, est_variedad()), s, 0);
+    return est_viajar(s, est_estilo_de(s, est_estilo));
 }
 
 /* ESTELA 0.2.20 (Carlos): el historial. Las últimas 8 canciones que han sonado; OCT- vuelve a la anterior, OCT+
  * avanza (y desde la última, una nueva, como EDIT). Volver no añade filas; una canción nueva desde en medio corta
  * las de delante, como el "atrás" de un navegador. */
 #define HS_N 8
-static uint32_t hs_sem[HS_N];
-static uint8_t hs_est[HS_N], hs_n, hs_pos;
+static uint32_t hs_sem[HS_N], hs_sui[HS_N];    /* 0.4.2: y su suite (0: suelta) y el movimiento */
+static uint8_t hs_est[HS_N], hs_mov[HS_N], hs_n, hs_pos;
 static void hs_poner(uint32_t s, uint8_t e)
 {
     int i;
@@ -237,11 +292,13 @@ static void hs_poner(uint32_t s, uint8_t e)
         hs_n = (uint8_t)(hs_pos + 1);
     if (hs_n == HS_N) {
         for (i = 1; i < HS_N; i++)
-            hs_sem[i - 1] = hs_sem[i], hs_est[i - 1] = hs_est[i];
+            hs_sem[i - 1] = hs_sem[i], hs_est[i - 1] = hs_est[i], hs_sui[i - 1] = hs_sui[i], hs_mov[i - 1] = hs_mov[i];
         hs_n--;
     }
     hs_sem[hs_n] = s;
     hs_est[hs_n] = e;
+    hs_sui[hs_n] = est_sui;
+    hs_mov[hs_n] = est_sui ? est_buf[est_cur].suite_mov : 0;
     hs_pos = hs_n++;
 }
 static int est_historial(int d)                 /* d -1 o +1: la fila (>= 0), -1 un momento, -2 no hay */
@@ -249,7 +306,7 @@ static int est_historial(int d)                 /* d -1 o +1: la fila (>= 0), -1
     int t = (int)hs_pos + d;
     if (t < 0 || t >= hs_n)
         return -2;
-    if (est_viajar(hs_sem[t], hs_est[t]))
+    if (est_viajar_mov(hs_sem[t], hs_est[t], hs_sui[t], hs_mov[t]))
         return -1;
     hs_ir = (int8_t)t;
     return t;
@@ -284,6 +341,7 @@ static void estela_frame(void)                  /* cada cuadro del hilo principa
         est_semilla_ant = est_semilla;
         est_semilla = est_semilla_sig;
         est_estilo = est_estilo_sig;
+        est_sui = est_sui_sig;
         if (hs_ir >= 0)                         /* 0.2.20: una del historial: no se añade */
             hs_pos = (uint8_t)hs_ir;
         else

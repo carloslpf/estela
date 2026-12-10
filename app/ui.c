@@ -350,8 +350,14 @@ static uint16_t estx_color(int ex)              /* 0.3.0: el color de cada estil
 
 static void estilo_elegir(int d)                /* ESTELA 0.2.22 (Carlos): ALGO, el estilo de las canciones que vienen */
 {                                               /* 0.3.0: y los tres nuevos */
-    static const char *const NOM[ESTX_N + 1] = {"AL AZAR", "ETEREO", "PULSO", "HIPNOTICO", "DERIVA", "CANTICO"};
-    est_pref = (uint8_t)((est_pref + ESTX_N + 1 + (d > 0 ? 1 : -1)) % (ESTX_N + 1));
+    /* 0.4.2: y las suites (ESTUDIO_suites.md): AL AZAR (alguna suite, en Medio y Aventura), SUITES, SIN SUITES */
+    static const char *const NOM[ESTX_N + 3] = {"AL AZAR", "ETEREO", "PULSO", "HIPNOTICO", "DERIVA", "CANTICO", "SUITES", "SIN SUITES"};
+    static const uint8_t ORDEN[ESTX_N + 3] = {0, 1, 2, 3, 4, 5, PREF_SIN, PREF_SUITE};   /* (a la izquierda de AL AZAR, SUITES) */
+    int i = 0;
+    while (i < ESTX_N + 3 && ORDEN[i] != est_pref)
+        i++;
+    i = (i + ESTX_N + 3 + (d > 0 ? 1 : -1)) % (ESTX_N + 3);
+    est_pref = ORDEN[i];
     est_rehacer_pedir();                        /* la siguiente, otra vez con el estilo nuevo (0.3.0.1: al parar de girar) */
     say("ESTILO", NOM[est_pref]);
 }
@@ -389,14 +395,17 @@ static void fav_mandos(fav_t *f)
     f->mandos = 1;
 }
 
+/* ESTELA 0.4.2: un favorito de suite guarda la suite entera (su semilla y rsv[0] bit 0); se carga desde el primero */
+static uint32_t fav_id(void) { return est_sui ? est_sui : est_semilla; }
+static int fav_es(const fav_t *f) { return f->semilla == fav_id() && (f->rsv[0] & 1u) == (est_sui != 0); }
 static void reg_guardar(void)
 {
     const esc_cancion *c = &est_buf[est_cur];
     char t[12];
     int i;
-    hex8(est_semilla, t);
+    hex8(fav_id(), t);
     for (i = 0; i < proj.nfav; i++)
-        if (proj.fav[i].semilla == est_semilla) {
+        if (fav_es(&proj.fav[i])) {
             fav_mandos(&proj.fav[i]);           /* 0.2.16: ya estaba: se actualizan sus mandos */
             if (project_save() == 0) {          /* ESTELA 0.2.14.1: SAVE mantenido guarda los mandos igualmente */
                 ui.dirty = 0;
@@ -417,12 +426,20 @@ static void reg_guardar(void)
         f->tonica_pc = c->tonica_pc;
         f->modo = c->modo;
         f->dur_s = (uint16_t)(c->bpm ? (uint32_t)c->total * 15u / c->bpm : 0u);
+        if (est_sui) {                           /* 0.4.2: la suite entera */
+            f->semilla = est_sui;
+            f->estilo = est_mov_perfil(est_sui, 0, ESC_PERFIL_VAR(c->perfil));
+            f->tonica_pc = su_ton;
+            f->modo = su_modo;
+            f->dur_s = 0;
+            f->rsv[0] = 1;
+        }
         fav_mandos(f);
         proj.nfav++;
     }
     if (project_save() == 0) {
         ui.dirty = 0;
-        say("FAVORITO", t);
+        say(est_sui ? "SUITE GUARDADA" : "FAVORITO", t);
     } else
         warn("NO GUARDADO", "ERROR DE MEMORIA");
 }
@@ -500,7 +517,7 @@ static void nom_letra(int e)
 
 static void reg_viajar(void)
 {
-    uint32_t s;
+    uint32_t s, sui = 0;
     uint8_t e;
     char t[12];
     if (ui.reg_sel > 0 && ui.reg_sel <= proj.nfav) {
@@ -508,6 +525,8 @@ static void reg_viajar(void)
         int p;
         s = f->semilla;
         e = f->estilo;
+        if (f->rsv[0] & 1u)                      /* 0.4.2: una suite, desde el primer movimiento */
+            sui = s;
         if (f->mandos) {                         /* 0.2.16: el favorito trae sus mandos */
             for (p = 0; p < P_NPARAMS && p < FAV_NPAR; p++)
                 if (!fav_global(p))
@@ -518,8 +537,8 @@ static void reg_viajar(void)
         e = ESC_PERFIL(ESTX_ETEREO, est_variedad());   /* como al encender: la primera, Etérea */
     }
     hex8(s, t);
-    if (est_viajar(s, e) == 0)
-        say("VIAJE A", t);
+    if (est_viajar_mov(s, e, sui, 0) == 0)
+        say(sui ? "VIAJE A LA SUITE" : "VIAJE A", t);
     else
         say("UN MOMENTO", 0);
 }
@@ -552,7 +571,7 @@ static void reg_abrir(void)                     /* ESTELA 0.2.14.1: SAVE (corto)
     set_view(V_REG);
     ui.reg_sel = 0;                              /* la que suena, si es favorita */
     for (i = 0; i < proj.nfav; i++)
-        if (proj.fav[i].semilla == est_semilla)
+        if (fav_es(&proj.fav[i]))
             ui.reg_sel = (int8_t)(i + 1);
 }
 
@@ -574,7 +593,7 @@ static void cancion_nueva(int tonica)
     s = est_semilla_nueva(plat_ms() ^ (est_cadena ? 0u : plat_ticks24() << 5));
     for (i = 0; tonica >= 0 && i < 400 && esc_tonica_de(s) != tonica; i++)
         s = s * 0x9E3779B1u + 0x7F4A7C15u;
-    if (est_viajar(s, est_estilo_de(s, est_estilo)) != 0) {
+    if ((tonica >= 0 ? est_viajar(s, est_estilo_de(s, est_estilo)) : est_nueva(s)) != 0) {   /* 0.4.2: o una suite */
         say("UN MOMENTO", 0);
         return;
     }
@@ -1468,6 +1487,12 @@ static void draw_viaje(void)
             x = cv_text(x + 6, 0, &FONT_XS, c->doce ? "12/8" : c->metro == METRO_68 ? "6/8" : "3/4", K_ACC);
         if (c->arr.ciclo[0] || c->arr.ciclo[1] || c->arr.ciclo[2])   /* 0.3.10 (provisional): la polimetría */
             x = cv_text(x + 6, 0, &FONT_XS, "POLI", K_ACC);
+        if (c->suite_n) {                       /* 0.4.2: la suite, el movimiento */
+            char u[12] = "SUITE 1/3";
+            u[6] = (char)('1' + c->suite_mov % 9);
+            u[8] = (char)('0' + c->suite_n % 10);
+            x = cv_text(x + 6, 0, &FONT_XS, u, K_ACC);
+        }
         /* 0.3.0: las novedades del v2 que lleva: la forma nueva y el tema que vuelve */
         if (c->forma == FORMA_ARCO || c->forma == FORMA_CRECE)
             x = cv_text(x + 6, 0, &FONT_XS, c->forma == FORMA_ARCO ? "ARCO" : "CRECE", K_DIM);
@@ -1626,7 +1651,7 @@ static void draw_registro(void)
             cv_rect(10, cy, 9, 1, mix(K_BG, c, 6));      /* una estrella en cruz */
             cv_rect(14, cy - 4, 1, 9, mix(K_BG, c, 6));
             cv_disc(14, cy, 2, c);
-            if (f->semilla == est_semilla)       /* la que suena */
+            if (fav_es(f))                       /* la que suena */
                 cv_rect(0, cy - 3, 2, 7, en_playing ? K_ACC : K_DIM);
             if (sel && ui.nom_edit) {            /* ESTELA 0.2.16: escribiendo su nombre, con el cursor */
                 int32_t x = 26;
@@ -1659,7 +1684,9 @@ static void draw_registro(void)
                 *p = 0;
             }
             cv_text(118, y + 6, &FONT_XS, t, sel ? K_TEXT : K_DIM);
-            {
+            if (f->rsv[0] & 1u) {                /* 0.4.2: una suite */
+                t[0] = 'S', t[1] = 'U', t[2] = 'I', t[3] = 'T', t[4] = 'E', t[5] = 0;
+            } else {
                 uint32_t m = f->dur_s / 60u, sg = f->dur_s % 60u;
                 char *p;
                 itoa_u(m, t);

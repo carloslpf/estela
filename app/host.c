@@ -23,6 +23,14 @@ int app_expect(const char *what, int *got)
         g = (int)((uint8_t)proj.fav[0].nombre[0] | (uint8_t)proj.fav[0].nombre[1] << 8);
     else if (!strcmp(what, "fav0_estilo"))       /* ESTELA 0.3.0: el perfil del primer favorito */
         g = proj.fav[0].estilo;
+    else if (!strcmp(what, "suite_mov"))         /* ESTELA 0.4.2: el movimiento de la que suena (-1: suelta) */
+        g = est_buf[est_cur].suite_n ? est_buf[est_cur].suite_mov : -1;
+    else if (!strcmp(what, "suite_n"))
+        g = est_buf[est_cur].suite_n;
+    else if (!strcmp(what, "fav0_suite"))        /* ESTELA 0.4.2: 1 si el primer favorito es una suite */
+        g = proj.nfav ? proj.fav[0].rsv[0] & 1 : -1;
+    else if (!strcmp(what, "sui_lo"))            /* ESTELA 0.4.2: la suite de la que suena (16 bits bajos; 0 suelta) */
+        g = (int)(est_sui & 0xFFFFu);
     else if (!strcmp(what, "fav0_mandos"))
         g = proj.fav[0].mandos;
     else if (!strcmp(what, "nfav"))              /* ESTELA 0.2.8: favoritos en el Registro */
@@ -159,10 +167,15 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
         esc_mas_fx = atoi(a);
         return 1;
     }
-    if (!strcmp(cmd, "suite")) {                 /* ESTELA 0.4.0 (estudio): suite S, la siguiente empieza una suite (semilla S, hex) */
-        est_suite_empezar((uint32_t)strtoul(a, 0, 16));
-        if (est_lista && !est_esperando && !en_song_done)
-            est_preparar();
+    if (!strcmp(cmd, "suite")) {                 /* ESTELA 0.4.0 (estudio): suite S, la siguiente es la suite S (hex), primer movimiento */
+        const uint32_t su = (uint32_t)strtoul(a, 0, 16);      /* 0.4.2: la siguiente, el primer movimiento */
+        if (est_lista && !est_esperando && !en_song_done) {
+            est_sui_sig = su;
+            est_semilla_sig = su;
+            est_estilo_sig = est_mov_perfil(su, 0, est_variedad());
+            est_gen_mov(su, 0, est_estilo_sig, &est_buf[est_cur ^ 1]);
+            est_fijada = 1;
+        }
         return 1;
     }
     if (!strcmp(cmd, "cadena")) {                /* ESTELA 0.2.19: cadena 1, las siguientes de siempre; 0, al azar */
@@ -180,7 +193,7 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
         return 1;
     }
     if (!strcmp(cmd, "algo")) {                 /* ESTELA 0.3.0: algo N, el estilo de las siguientes (0 al azar, 1-5) */
-        est_pref = (uint8_t)(atoi(a) % (ESTX_N + 1));
+        est_pref = (uint8_t)(atoi(a) % (ESTX_N + 3));
         if (est_lista && !est_esperando && !est_fijada && !en_song_done)
             est_preparar();
         return 1;

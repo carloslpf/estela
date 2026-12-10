@@ -128,7 +128,7 @@ static void vz_song_load(void)
             static const uint8_t RIT[4] = {VC_LEAD, VC_METAL, VC_PWM, VC_SYNTHI};
             static const uint8_t TRQ[5] = {VC_CORO, VC_FLAUTA, VC_THEREMIN, VC_CFASE, VC_CANTO};
             const uint32_t h = song->semilla * 0x9E3779B1u >> 16;
-            vz_azar = song->cumbre ? RIT[h % 4u] : TRQ[h % 5u];
+            vz_azar = song->cumbre ? RIT[(h + song->suite_mov) % 4u] : TRQ[(h + song->suite_mov) % 5u];   /* (cada movimiento, otro) */
         }
     }
     vz_color_set();

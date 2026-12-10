@@ -1,0 +1,46 @@
+# ESTELA 0.4.2: las suites. ALGO a la izquierda de AL AZAR: SUITES. EDIT empieza una; los movimientos siguen solos
+# (en el simulador EDIT pasa a la siguiente: el movimiento 2); SAVE mantenido guarda la suite entera; el historial y
+# el Registro vuelven a ella (el Registro, al primer movimiento); un estilo fijo la corta
+wait 3000
+tap GLO
+turn K1 1
+expect variedad 1
+turn ALGO -1
+expect algo 6
+tap EDIT
+wait 3000
+expect suite_mov 0
+expect suite_n 3
+expect sui_lo 46050
+press SAVE
+wait 1700
+release SAVE
+wait 200
+expect nfav 1
+expect fav0_suite 1
+tap EDIT
+wait 3000
+expect suite_mov 1
+expect sui_lo 46050
+tap OCT-
+wait 3000
+expect suite_mov 0
+expect seed_lo 46050
+tap OCT+
+wait 3000
+expect suite_mov 1
+expect seed_lo 11978
+tap SAVE
+wait 100
+tap SEL
+wait 3000
+expect suite_mov 0
+expect sui_lo 46050
+tap HOME
+turn ALGO 2
+wait 1500
+tap EDIT
+wait 3000
+expect suite_n 0
+expect sui_lo 0
+expect algo 1

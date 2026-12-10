@@ -258,3 +258,4 @@ Compilar (la toolchain y el SDK de JieLi están en la copia de `compilacion/`, f
 - **0.3.13.1**: `ar_haas_d` limitado a `HAAS_N - 2`.
 - **0.4.0 (estudio)**: suites (`esc_suite`, host `suite S`, `expect suite`/`tonmodo`); sin activar en el aparato.
 - **0.4.1**: `gen_efectos_mas` (flujo 20, `esc_mas_fx`, solo gen 2); `ESC_MAXFX` 96; `en_cfase_nueva` (cuerdas con fase sin batido). Estudio sin usar: `en_fase_suave`.
+- **0.4.2**: suites en el aparato: `est_sui`/`est_sui_sig`, `est_suite_plan` (flujo 19), `est_mov_semilla`, `est_gen_mov` (regenera el 1.º si hace falta el gancho), `est_suite_toca` (flujo 21; no en la cadena del simulador), ALGO `PREF_SUITE`/`PREF_SIN`; favorito de suite: `rsv[0]` bit 0; historial `hs_sui`/`hs_mov`. Host: `suite S`, `algo 6`, expects `suite_mov`, `suite_n`, `sui_lo`, `fav0_suite`.
