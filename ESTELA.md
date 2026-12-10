@@ -269,3 +269,4 @@ Compilar (la toolchain y el SDK de JieLi están en la copia de `compilacion/`, f
 - **0.4.4.2**: `draw_astro` monocromo (K_ACC/K_DIM), formas por silueta.
 - **0.4.5**: `EN_MEDIDORES` (0) en ui.c oculta CPU, medidor por partes y POLI.
 - **0.4.6**: textos de pantalla en inglés (ui.c, amb.c, ESC_NOMBRE_ESTX); ES_NOTA/ES_MODO ahora nombres ingleses.
+- **0.4.6.1**: cósmicos largos (CZ_FILTRO..CZ_ARMONICOS) sobre la tónica de la zona (`sp_tonica_en`); armónicos sin 5.º y 7.º; filtro menos resonante.

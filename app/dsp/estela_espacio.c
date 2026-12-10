@@ -125,6 +125,16 @@ volatile uint8_t en_sp_pal[4], en_eco_tipo, en_rv_tipo;
 static float hz2inc(float hz) { return hz * (1.0f / EN_SR); }
 static float svf_f(float hz) { return 2.0f * fm_sin_pi(FM_PI * fm_minf(hz * (1.0f / EN_SR), 0.15f)); }
 static float note_hz(float n) { return 440.0f * fm_exp2f((n - 69.0f) * (1.0f / 12.0f)); }   /* sin Tune: van libres */
+static int sp_tonica_en(const esc_cancion *c, int t)   /* 0.4.6.1: la tónica de la zona en t (con su transporte) */
+{
+    int i, tr = 0;
+    if (!c)
+        return 48;
+    for (i = 0; i < c->nacs; i++)
+        if (c->acs[i].ini <= t)
+            tr = c->acs[i].ac.trans;
+    return c->tonica + tr;
+}
 
 static float lvl_of(int fuerza) { return fm_clampf((float)fuerza * 0.01f, 0.3f, 1.0f); }
 
@@ -235,7 +245,16 @@ static void sp_fx_start(const esc_fx *f)
             break;
         default:                                /* CZ_SONDA: una baliza lejana que sube una octava (0.3.5: lenta) */
             if (cz.tipo >= CZ_FILTRO) {         /* 0.3.7: los nuevos, sobre una nota grave (55-130 Hz) */
-                cz.base = fm_clampf(hz * 0.125f, 55.0f * cos_alt, 130.0f * cos_alt);
+                /* 0.4.6.1 (Carlos: el filtro y los armónicos, "solidos largos", desafinan): la nota del generador es
+                 * libre (cualquiera de las 12) y se recortaba al rango, así que el sonido largo quedaba fuera de la
+                 * escala. Ahora suenan sobre la tónica de la zona que suena (la del acorde en ese momento), bajada
+                 * por octavas a 55-110 Hz, y con la afinación del aparato */
+                float t = note_hz((float)sp_tonica_en(song, f->ini)) * tunefac;
+                while (t > 110.0f)
+                    t *= 0.5f;
+                while (t < 55.0f)
+                    t *= 2.0f;
+                cz.base = t * cos_alt;
                 cz.inc = hz2inc(cz.base * (cz.tipo == CZ_PLANEO ? 4.0f : 1.0f));
                 cz.ratio = sp_frand() < 0.5f ? 0.75f : 0.5f;   /* planeo: baja una 4ª o una 8ª */
                 cz.lfo_inc = (sp_frand() < 0.5f ? 1.0f : 1.5f) / (float)cz.len;   /* se abre y se cierra 1 o 1,5 veces */
@@ -732,13 +751,14 @@ static void render_space(uint32_t n)
                     }
                     a = (2.0f * cz.ph - 1.0f) + (2.0f * cz.mph - 1.0f);
                     cz.ph += cz.inc;
-                    cz.mph += cz.inc * 1.006f;
+                    cz.mph += cz.inc * 2.0f;    /* 0.4.6.1: la segunda, la octava exacta (a 10 cents batía) */
                     if (cz.mph >= 1.0f)
                         cz.mph -= 1.0f;
                     cz.s2 += cz.fc * cz.s1;
-                    hp = a - cz.s2 - 0.35f * cz.s1;
+                    hp = a - cz.s2 - 0.8f * cz.s1;   /* 0.4.6.1: menos resonancia (0,35): ya no canta cada armónico,
+                                                      * también el 5.º y el 7.º, al pasar */
                     cz.s1 += cz.fc * hp;
-                    x = 0.32f * cz.s2;
+                    x = 0.36f * cz.s2;
                     break;
                 }
                 if (cz.tipo == CZ_VOCES) {          /* VOCES: una sierra por dos formantes que pasan de "u" a "a" y vuelven */
@@ -779,8 +799,12 @@ static void render_space(uint32_t n)
                     float acc = 0.0f;
                     int k;
                     const float pos = 1.0f + 7.0f * (0.5f - 0.5f * fm_cosf(FM_TWO_PI * cz.lfo_inc * 0.5f * (float)cz.t));
+                    /* 0.4.6.1: sin el 5.º y el 7.º armónico (una 3ª mayor, que choca en las canciones menores, y una
+                     * 7ª baja, fuera de toda escala): solo octavas y quintas, que caben en cualquier modo */
                     for (k = 1; k <= 8; k++) {
                         float d = (float)k - pos, ph = cz.ph * (float)k;
+                        if (k == 5 || k == 7)
+                            continue;
                         ph -= (float)(int)ph;
                         d = 1.0f - 0.45f * d * d;
                         if (d > 0.0f)
