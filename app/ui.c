@@ -1698,7 +1698,7 @@ static int capa_entra(const esc_cancion *c, int k, int dentro)   /* en cuántos 
     if (esc_capa_activa(c, k, t))
         return 0;
     for (b = 1; b <= dentro; b++) {
-        int u = (t / 16 + b) * 16;
+        int u = (t / ESC_CB(c) + b) * ESC_CB(c);
         if (esc_capa_activa(c, k, u))
             return b;
     }
@@ -1796,15 +1796,16 @@ static const esc_patron *arp_patron(const esc_cancion *c)   /* el del arpegio qu
 
 #define RD_CX 120
 #define RD_CY 62
+static int rd_n = ESC_PASOS;                    /* 0.3.9: los pasos del radar: los del compás (16, o 12 en 3/4) */
 static void radar_anillo(const esc_patron *pt, float r, uint16_t col, int activo, int paso)
 {
     int i;
     circulo(r, K_LINE, activo ? 14u : 7u, 0);
     if (pt->estilo == ARP_NO)
         return;
-    for (i = 0; i < ESC_PASOS; i++) {
+    for (i = 0; i < rd_n; i++) {
         const esc_paso *ps = &pt->p[i];
-        float x, y, a = (float)i / (float)ESC_PASOS, rr = r + (ps->oct > 0 ? 6.0f : ps->oct < 0 ? -6.0f : 0.0f);
+        float x, y, a = (float)i / (float)rd_n, rr = r + (ps->oct > 0 ? 6.0f : ps->oct < 0 ? -6.0f : 0.0f);
         float px = (float)RD_CX + fm_sinf(a * FM_TWO_PI) * rr, py = (float)RD_CY - fm_cosf(a * FM_TWO_PI) * rr;
         uint16_t c = activo ? col : mix(K_BG, col, 6);
         (void)x, (void)y;
@@ -1815,7 +1816,7 @@ static void radar_anillo(const esc_patron *pt, float r, uint16_t col, int activo
         if (ps->slide) {                        /* ligada: un arco hasta la siguiente */
             int j;
             for (j = 1; j < 6; j++) {
-                float b = (a + (float)j / (6.0f * ESC_PASOS)) * FM_TWO_PI;
+                float b = (a + (float)j / (6.0f * rd_n)) * FM_TWO_PI;
                 px_blend(RD_CX + (int32_t)(fm_sinf(b) * (r + 4.0f)), RD_CY - (int32_t)(fm_cosf(b) * (r + 4.0f)), c, 10u);
             }
         }
@@ -1830,14 +1831,15 @@ static void draw_radar(void)
 {
     const esc_cancion *c = &est_buf[est_cur];
     const esc_patron *ap = arp_patron(c), *sq = &c->arr.seq;
-    const int paso = ((en_song_pos % 16) + 16) % 16;
+    const int paso = ((en_song_pos % ESC_CB(c)) + ESC_CB(c)) % ESC_CB(c);
     const int a_on = ap->estilo != ARP_NO && esc_capa_activa(c, CAPA_ARP, en_song_pos);
     const int s_on = sq->estilo != ARP_NO && esc_capa_activa(c, CAPA_SEQ, en_song_pos);
     int i;
+    rd_n = ESC_CB(c) ? ESC_CB(c) : ESC_PASOS;
     draw_estrellas();
     if (en_playing) {                           /* el barrido, con su estela */
         for (i = 0; i < 6; i++) {
-            float a = ((float)paso - (float)i * 0.25f) / (float)ESC_PASOS * FM_TWO_PI;
+            float a = ((float)paso - (float)i * 0.25f) / (float)rd_n * FM_TWO_PI;
             cv_line(RD_CX + (int32_t)(fm_sinf(a) * 16.0f), RD_CY - (int32_t)(fm_cosf(a) * 16.0f),
                     RD_CX + (int32_t)(fm_sinf(a) * 54.0f), RD_CY - (int32_t)(fm_cosf(a) * 54.0f),
                     mix(K_BG, K_ARP, 7 - i));
@@ -1866,7 +1868,7 @@ static void draw_radar(void)
         static const char *const TONO[4] = {"R", "3", "5", "8"};
         char t[16], nm[16];
         int u = 0, k;
-        for (i = 0; i < ESC_PASOS; i++)
+        for (i = 0; i < rd_n; i++)
             if (ap->p[i].on)
                 u |= 1 << (ap->p[i].tono & 3);
         t[0] = 0;

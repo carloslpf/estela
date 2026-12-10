@@ -1169,6 +1169,8 @@ static void echo_time(void)
         return;                                  /* not yet (en_init applies in order) */
     beat = 60.0f / (float)par[P_TEMPO];
     t = ETIME_BEATS[i] * beat;
+    if (song && ESC_CB(song) == 12 && ETIME_BEATS[i] >= 4.0f)   /* ESTELA 0.3.9: en 3/4, el compás son tres tiempos */
+        t *= 0.75f;
     while (t * TAPE_SR > (float)(TAPE_N - 8) && i > 0)
         t = ETIME_BEATS[--i] * beat;             /* too long for the tape: the next shorter */
     if (t * TAPE_SR > (float)(TAPE_N - 8))

@@ -54,7 +54,10 @@ enum { VAR_CLASICO, VAR_MEDIO, VAR_AVENTURERO, VAR_N };
 /* 0.3.4 (fase 2): el bit 6, que la canción lleva las novedades de la fase 2 (modulaciones y tempo que respira). Lo
  * ponen las canciones nuevas con MEDIO o AVENTURERO; los favoritos guardados antes no lo tienen y suenan igual */
 #define ESC_FASE2 0x40
-#define ESC_PERFIL(estx, var) ((uint8_t)(((estx) & 15) | ((var) & 3) << 4 | ((var) & 3 ? ESC_FASE2 : 0)))
+/* 0.3.9: el bit 7, que la canción puede ir en 3/4 (las nuevas con MEDIO o AVENTURERO; las guardadas antes, en 4/4) */
+#define ESC_COMPAS 0x80
+#define ESC_CB(c) ((c)->cb ? (int)(c)->cb : 16)   /* el compás de una canción (16 si no lo dice) */
+#define ESC_PERFIL(estx, var) ((uint8_t)(((estx) & 15) | ((var) & 3) << 4 | ((var) & 3 ? ESC_FASE2 | ESC_COMPAS : 0)))
 #define ESC_PERFIL_ESTX(p) ((int)((p) & 15) < ESTX_N ? (int)((p) & 15) : ESTX_ETEREO)
 #define ESC_PERFIL_VAR(p) ((int)((p) >> 4 & 3) < VAR_N ? (int)((p) >> 4 & 3) : VAR_CLASICO)
 #define ESC_ESTX_BASE(e) ((e) == ESTX_PULSO || (e) == ESTX_HIPNOTICO ? EST_PULSO : EST_ETEREO)
@@ -232,6 +235,7 @@ typedef struct esc_cancion_s {
     uint8_t tema;            /* 0.3.0: el tema vuelve (el puente lo desarrolla, el final lo recuerda) */
     uint8_t crece;           /* 0.3.0: forma que crece: una capa más en cada sección */
     uint8_t fase2;           /* 0.3.4: 1 si lleva las novedades de la fase 2 (ESC_FASE2 en el perfil) */
+    uint8_t cb;              /* 0.3.9: el compás, en semicorcheas: 16 (4/4) o 12 (3/4) */
     uint8_t modula;          /* 0.3.4: 1 si la modulación salió del presupuesto de sorpresa (c->zona la dice) */
     uint8_t respira;         /* 0.3.4: 1 si el tempo respira (sec[].resp) */
     uint8_t modo;            /* EST_EOLICO... */
@@ -280,6 +284,7 @@ extern const char *const ESC_NOMBRE_MARCA[MAR_N];
 
 /* Genera la canción entera de la semilla (flujo de azar 0). estilo: el perfil (ESC_PERFIL; 0 Etéreo y 1 Pulso, del
  * v1, como antes). inversion: A o B. */
+extern int esc_compas_forzado;   /* 0.3.9: el simulador: 12 o 16 fuerza el compás (0: el de la canción) */
 void esc_generar(uint32_t semilla, int estilo, int inversion, esc_cancion *c);
 int esc_tonica_de(uint32_t semilla);            /* ESTELA 0.2.22: la tónica de esa semilla (0 = Do) */
 

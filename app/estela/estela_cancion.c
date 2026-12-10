@@ -443,13 +443,24 @@ static int gen_lamento(est_rng *r, const esc_cancion *c, esc_bucle *b)
     return 1;
 }
 
+/* ======================================================== el compás (0.3.9) === */
+/* 0.3.9 (Carlos: probar 3/4 y 6/8): el compás de la canción que se está generando, en semicorcheas (16 el 4/4, 12 el
+ * 3/4), y cada cuánto cae un tiempo fuerte (8 en 4/4: el 1 y el 3; 12 en 3/4: solo el 1). Las frases siguen siendo de
+ * 8 compases (4 + 4). Se fijan al principio de esc_generar; la generación no es reentrante (como el azar) */
+static int cb = 16, ft = 8;
+#undef ESC_FRASE
+#undef ESC_MITAD
+#define ESC_FRASE (8 * cb)
+#define ESC_MITAD (4 * cb)
+int esc_compas_forzado;                         /* el simulador: 12 o 16 fuerza el compás de las canciones nuevas */
+
 /* el acorde del bucle en el instante t de una frase (el bucle se repite) */
 static esc_acorde acorde_bucle(const esc_bucle *b, int t, int *ini_acorde)
 {
-    int L = b->total * 16, tt, i, a = 0;
+    int L = b->total * cb, tt, i, a = 0;
     tt = ((t % L) + L) % L;
     for (i = 0; i < b->n; i++) {
-        int d = b->compases[i] * 16;
+        int d = b->compases[i] * cb;
         if (tt < a + d) {
             if (ini_acorde) *ini_acorde = t - (tt - a);
             return b->ac[i];
@@ -461,7 +472,7 @@ static esc_acorde acorde_bucle(const esc_bucle *b, int t, int *ini_acorde)
 }
 
 /* ================================================================ ritmo === */
-static const uint8_t DUR_E_V[5] = {16, 8, 6, 4, 2};
+static uint8_t DUR_E_V[5] = {16, 8, 6, 4, 2};   /* (0.3.9: la primera, un compás: 16 o 12) */
 static const float DUR_E_ESTROFA[5] = {0.20f, 0.40f, 0.15f, 0.20f, 0.05f};
 static const float DUR_E_ESTRIB[5] = {0.10f, 0.30f, 0.20f, 0.30f, 0.10f};
 static const uint8_t DUR_P_V[4] = {8, 6, 4, 2};
@@ -578,7 +589,7 @@ typedef struct {
 #define MIDI_HI 84
 
 static int larga(int dur) { return dur >= 8; }
-static int fuerte(int ini) { return ini >= 0 && ini % 8 == 0; }
+static int fuerte(int ini) { return ini >= 0 && ini % ft == 0; }
 
 /* Alturas para el ritmo dado. prev: la nota anterior (o NULL). cel/ncel: alturas fijas de la célula (respuesta
  * de célula repetida), con el acorde de la pregunta para transportarlas. Devuelve 1 si salió. */
@@ -947,8 +958,8 @@ static int gen_secuencia(est_rng *r, const ctx_mitad *x, const esc_nota *q, int 
         if (ia == t) pos[np++] = t;
     }
     if (np == 1) {                                       /* un solo acorde: repeticiones seguidas */
-        int P = ((lcel + 7) / 8) * 8;
-        if (P < 8) P = 8;
+        int P = ((lcel + ft - 1) / ft) * ft;
+        if (P < ft) P = ft;
         while (np < 3 && ESC_MITAD + np * P + lcel <= tfa) { pos[np] = ESC_MITAD + np * P; np++; }
     }
     for (i = 0; i < np; i++) {
@@ -1028,7 +1039,7 @@ static void gen_frase(est_rng *r, const esc_cancion *c, const esc_bucle *b, int 
         uint8_t dur[ESC_MAXNF];
         int nq, na, ncel = 0, elision, tfq, dfq, tfa, dfa, w0q, ultimo_ini, i, puntq, reps = 0;
         esc_acorde ult = acorde_bucle(b, ESC_FRASE - 1, &ultimo_ini);
-        static const uint8_t DFE[3] = {16, 8, 12};
+        const uint8_t DFE[3] = {(uint8_t)cb, 8, 12};
         static const float DFE_P[3] = {0.45f, 0.35f, 0.20f};
         static const uint8_t DFP[3] = {8, 6, 4};
         static const float DFP_P[3] = {0.4f, 0.2f, 0.4f};
@@ -1048,17 +1059,17 @@ static void gen_frase(est_rng *r, const esc_cancion *c, const esc_bucle *b, int 
         cand.elision = (uint8_t)elision;
         if (elision) {
             tfa = ESC_FRASE;
-            dfa = c->estilo == EST_PULSO ? 8 : (est_frand(r) < 0.5f ? 16 : 8);
+            dfa = c->estilo == EST_PULSO ? 8 : (est_frand(r) < 0.5f ? cb : 8);
         } else {
-            tfa = ultimo_ini > 96 ? ultimo_ini : 96;
-            tfa -= tfa % 8;
+            tfa = ultimo_ini > 6 * cb ? ultimo_ini : 6 * cb;
+            tfa -= tfa % ft;
             dfa = ESC_FRASE - tfa;
-            if (dfa > 32) { tfa = 96; dfa = 32; }
+            if (dfa > 2 * cb) { tfa = 6 * cb; dfa = 2 * cb; }
         }
         if (c->estilo == EST_PULSO) dfq = DFP[est_pick(r, DFP_P, 3)];
         else dfq = DFE[est_pick(r, DFE_P, 3)];
         tfq = ESC_MITAD - dfq;
-        tfq -= tfq % 8;
+        tfq -= tfq % ft;
         w0q = c->estilo == EST_PULSO ? 4 : 8;
         if (elision && dfa > w0q) w0q = dfa;
         if (tfq - w0q < 8) continue;
@@ -1119,7 +1130,7 @@ static void gen_frase(est_rng *r, const esc_cancion *c, const esc_bucle *b, int 
                 int ia;
                 esc_nota *a = &cand.nt[i], *pv = &cand.nt[i - 1];
                 acorde_bucle(b, a->ini, &ia);
-                if (ia != a->ini || a->liga || pv->dur < 4 || pv->ini + pv->dur != a->ini || a->ini % 8 != 0) continue;
+                if (ia != a->ini || a->liga || pv->dur < 4 || pv->ini + pv->dur != a->ini || a->ini % ft != 0) continue;
                 if (a->ini == ESC_MITAD || a->ini == ESC_FRASE) continue;
                 if (est_frand(r) < 0.2f) {
                     uint8_t pcs[4];
@@ -1174,7 +1185,7 @@ static void gen_frase(est_rng *r, const esc_cancion *c, const esc_bucle *b, int 
     } else {                                  /* reserva: casi imposible; una nota larga de la tónica */
         out->n = 1; out->nq = 0; out->tipo = FRASE_OPUESTA; out->elision = 0; out->puntos = -100.0f;
         out->gancho_rep = 0; out->reps = 0;
-        out->nt[0].ini = 96; out->nt[0].dur = 32; out->nt[0].g = 7; out->nt[0].semi = 12;
+        out->nt[0].ini = (int16_t)(6 * cb); out->nt[0].dur = (uint8_t)(2 * cb); out->nt[0].g = 7; out->nt[0].semi = 12;
         out->nt[0].liga = 0; out->nt[0].mitad = 1; out->nt[0].orn = 0; out->nt[0].frase = 0;
     }
 }
@@ -1238,7 +1249,7 @@ int esc_resp_en(const esc_cancion *c, int t)
         ;
     a = s > 0 ? c->sec[s - 1].resp : 0;
     b = c->sec[s].resp;
-    L = c->sec[s].compases * 16;
+    L = c->sec[s].compases * cb;
     t -= c->sec[s].ini;
     if (L <= 0 || t >= L) return b;
     if (t <= 0) return a;
@@ -1355,7 +1366,7 @@ static int seccion_de(const esc_cancion *c, int t)
     for (s = 0; s < c->nsec; s++) if (c->sec[s].ini <= t) k = s;
     return k;
 }
-static int fin_seccion(const esc_cancion *c, int s) { return c->sec[s].ini + c->sec[s].compases * 16; }
+static int fin_seccion(const esc_cancion *c, int s) { return c->sec[s].ini + c->sec[s].compases * ESC_CB(c); }
 
 /* Impulsos de escala (§7.14.5): 4-8 semicorcheas por grado conjunto, dentro de la escala local, que llevan a la
  * primera nota de la respuesta o a la entrada del estribillo. Nunca en dos frases seguidas. */
@@ -1377,7 +1388,7 @@ static void poner_escalas(est_rng *r, esc_cancion *c)
             if (c->mel[i].frase != f) continue;
             {
                 int s = seccion_de(c, c->mel[i].ini);
-                if (c->sec[s].tipo == SEC_ESTRIBILLO && c->mel[i].ini - c->sec[s].ini < 64 && no < 2) objetivos[no++] = i;
+                if (c->sec[s].tipo == SEC_ESTRIBILLO && c->mel[i].ini - c->sec[s].ini < 4 * ESC_CB(c) && no < 2) objetivos[no++] = i;
             }
             break;
         }
@@ -1429,7 +1440,7 @@ static int choque(int a, int b)           /* segunda menor (o 7ª mayor) o trito
  * ajustada a los acordes. Se corta (apagándose 1 compás) si en un tiempo fuerte choca con la melodía. */
 static void poner_imitacion(esc_cancion *c)
 {
-    int s, d = c->imi_retraso * 16;
+    int s, d = c->imi_retraso * ESC_CB(c);
     for (s = 0; s < c->nsec; s++) {
         int fin, i, primera = 1, corte = -1, n0 = c->nimi;
         if (c->sec[s].tipo != SEC_ESTRIBILLO) continue;
@@ -1472,10 +1483,10 @@ static void poner_imitacion(esc_cancion *c)
         /* choques en tiempo fuerte con la melodía */
         for (i = n0; i < c->nimi && corte < 0; i++) {
             const esc_nota *a = &c->imi[i];
-            int b0 = ((a->ini + 7) / 8) * 8, t;
+            int b0 = ((a->ini + ft - 1) / ft) * ft, t;
             for (t = b0; t < a->ini + a->dur && corte < 0; t += 8) {
                 const esc_nota *m = mel_en(c, t);
-                if (m && choque(m->semi, a->semi)) corte = t - t % 16;
+                if (m && choque(m->semi, a->semi)) corte = t - t % ESC_CB(c);
             }
         }
         if (corte >= 0) {
@@ -1484,7 +1495,7 @@ static void poner_imitacion(esc_cancion *c)
                 esc_nota *a = &c->imi[i];
                 if (a->ini >= corte) continue;
                 if (a->ini + a->dur > corte) a->dur = (uint8_t)(corte - a->ini);
-                if (a->ini + a->dur > corte - 16) a->orn |= ORN_FADE;
+                if (a->ini + a->dur > corte - ESC_CB(c)) a->orn |= ORN_FADE;
                 c->imi[j++] = *a;
             }
             c->nimi = j;
@@ -1530,7 +1541,7 @@ static void poner_contra(est_rng *r, esc_cancion *c)
         t = c->sec[s].ini;
         while (t < fin && c->ncm < ESC_MAXCM - 2) {
             const esc_evento_acorde *ea = esc_acorde_en(c, t);
-            int slot = c->estilo == EST_ETEREO ? 16 : (est_frand(r) < 0.5f ? 8 : 16), end = t + slot, len, g;
+            int slot = c->estilo == EST_ETEREO ? ESC_CB(c) : (est_frand(r) < 0.5f ? 8 : ESC_CB(c)), end = t + slot, len, g;
             int hay;
             float w[NG], med;
             if (end > ea->ini + ea->dur) end = ea->ini + ea->dur;
@@ -1579,7 +1590,7 @@ static void poner_contra(est_rng *r, esc_cancion *c)
             if (g >= 0) {
                 int gg = g + GMIN - 7, sm = esc_semi_grado(c, t, gg);
                 if (c->ncm > 0 && gg == pg && sm == ps && c->cm[c->ncm - 1].ini + c->cm[c->ncm - 1].dur == t &&
-                    !(c->cm[c->ncm - 1].orn & ORN_RETARDO) && c->cm[c->ncm - 1].dur + len <= 64) {
+                    !(c->cm[c->ncm - 1].orn & ORN_RETARDO) && c->cm[c->ncm - 1].dur + len <= 4 * ESC_CB(c)) {
                     c->cm[c->ncm - 1].dur = (uint8_t)(c->cm[c->ncm - 1].dur + len);   /* nota común: se mantiene */
                 } else {
                     esc_nota *a = &c->cm[c->ncm++];
@@ -1722,6 +1733,20 @@ void esc_generar(uint32_t semilla, int perfil, int inversion, esc_cancion *c)
     c->estilo = (uint8_t)estilo;
     c->perfil = (uint8_t)((estx & 15) | variedad << 4 | (fase2 ? ESC_FASE2 : 0));
     c->fase2 = (uint8_t)fase2;
+    {                                           /* 0.3.9: el compás, con su propio flujo (16): lo demás no cambia */
+        est_rng r4;
+        est_rng_init(&r4, semilla, 16);
+        cb = 16;
+        if ((perfil & ESC_COMPAS) && fase2 && estilo == EST_ETEREO && est_frand(&r4) < 0.3f)
+            cb = 12;
+        if (esc_compas_forzado == 12 || esc_compas_forzado == 16)
+            cb = esc_compas_forzado;
+        ft = cb == 12 ? 12 : 8;
+        DUR_E_V[0] = (uint8_t)cb;
+        c->cb = (uint8_t)cb;
+        if (fase2 && (perfil & ESC_COMPAS))
+            c->perfil |= ESC_COMPAS;
+    }
     c->caracter = (uint8_t)car;
     c->gen = (uint8_t)(v2 ? 2 : 1);
     if (v2) {
@@ -1929,7 +1954,7 @@ void esc_generar(uint32_t semilla, int perfil, int inversion, esc_cancion *c)
     t = 0;
     for (s = 0; s < c->nsec; s++) {
         esc_seccion *sec = &c->sec[s];
-        int fin = t + sec->compases * 16, tr = sec->zona == ZONA_TONO ? 2 : 0;
+        int fin = t + sec->compases * cb, tr = sec->zona == ZONA_TONO ? 2 : 0;
         sec->ini = (int16_t)t;
         if (sec->zona) marca(c, MAR_ZONA, t);
         if (sec->tipo == SEC_INICIO) {
@@ -1943,8 +1968,8 @@ void esc_generar(uint32_t semilla, int perfil, int inversion, esc_cancion *c)
                         esc_acorde a = c->bucle[0].ac[i];
                         if (a.color == COL_SEPT) a = acorde(c->menor ? A_v : A_vM, COL_NADA, c->modo, 0);
                         if (c->menor && a.id == A_V) a.id = A_v;   /* sobre el pedal, sin sensible */
-                        poner_acorde(c, u, c->bucle[0].compases[i] * 16, a, PEDAL_TONICA);
-                        u += c->bucle[0].compases[i] * 16;
+                        poner_acorde(c, u, c->bucle[0].compases[i] * cb, a, PEDAL_TONICA);
+                        u += c->bucle[0].compases[i] * cb;
                     }
                 }
             }
@@ -1961,7 +1986,7 @@ void esc_generar(uint32_t semilla, int perfil, int inversion, esc_cancion *c)
             if (sec->pedal == PEDAL_DOMINANTE) marca(c, MAR_PEDAL_DOM, t);
             if (b->lamento) marca(c, MAR_LAMENTO, t);
             while (u < fin) {
-                int ultima_vuelta = u + b->total * 16 >= fin;
+                int ultima_vuelta = u + b->total * cb >= fin;
                 for (i = 0; i < b->n && u < fin; i++) {
                     esc_acorde a = b->ac[i];
                     esc_evento_acorde *e;
@@ -1987,13 +2012,13 @@ void esc_generar(uint32_t semilla, int perfil, int inversion, esc_cancion *c)
                         if (!casa_sig) a.color = COL_NADA;
                     }
                     a.trans = (uint8_t)(a.trans + tr);
-                    e = poner_acorde(c, u, b->compases[i] * 16, a, sec->pedal);
+                    e = poner_acorde(c, u, b->compases[i] * cb, a, sec->pedal);
                     if (a.color == COL_SEPT && !sec->pedal) marca(c, MAR_V7, u);
                     if (b->lamento && b->bajo[i] >= 0 && !(sec->variante && ultima_vuelta)) {
                         e->bajo = (int8_t)mod12(b->bajo[i] + a.trans);
                         e->inv = (uint8_t)(e->bajo == mod12(ESC_VOCAB[a.id].raiz + a.trans) ? 0 : 1);
                     }
-                    u += b->compases[i] * 16;
+                    u += b->compases[i] * cb;
                 }
             }
         }
@@ -2044,7 +2069,7 @@ void esc_generar(uint32_t semilla, int perfil, int inversion, esc_cancion *c)
                 int k = 0;
                 for (i = 0; i < c->per[0].nq && k < ESC_MAXNF; i++) {
                     const int ini = c->per[0].nt[i].ini * 2;
-                    if (ini < 0 || ini >= sec->compases * 16) continue;
+                    if (ini < 0 || ini >= sec->compases * cb) continue;
                     fr[k] = c->per[0].nt[i];
                     fr[k].ini = (int16_t)ini;
                     fr[k].dur = (uint8_t)(fr[k].dur * 2 > 64 ? 64 : fr[k].dur * 2);
@@ -2055,7 +2080,7 @@ void esc_generar(uint32_t semilla, int perfil, int inversion, esc_cancion *c)
                 sec->frases = 1;
             } else if (c->puente_mel == PUENTE_FRAG_A) {   /* las 3 primeras notas de A, con duraciones × 2 */
                 esc_nota fr[3];
-                int k = c->per[0].nq < 3 ? c->per[0].nq : 3, u = 16;
+                int k = c->per[0].nq < 3 ? c->per[0].nq : 3, u = cb;
                 for (i = 0; i < k; i++) {
                     fr[i] = c->per[0].nt[i];
                     fr[i].dur = (uint8_t)(fr[i].dur * 2 > 64 ? 64 : fr[i].dur * 2);
@@ -2076,7 +2101,7 @@ void esc_generar(uint32_t semilla, int perfil, int inversion, esc_cancion *c)
                 int k = 0;
                 for (i = 0; i < c->per[0].nq && k < ESC_MAXNF; i++) {
                     fr[k] = c->per[0].nt[i];
-                    fr[k].ini = (int16_t)(fr[k].ini + 16);
+                    fr[k].ini = (int16_t)(fr[k].ini + cb);
                     if (fr[k].ini < 0) continue;
                     k++;
                 }
@@ -2084,7 +2109,7 @@ void esc_generar(uint32_t semilla, int perfil, int inversion, esc_cancion *c)
                 sec->frases = 1;
             } else if (c->final_mel) {                      /* las 3 últimas notas de B, más lentas */
                 esc_nota fr[3];
-                int k = c->per[1].n - c->per[1].nq, u = 16, j0;
+                int k = c->per[1].n - c->per[1].nq, u = cb, j0;
                 if (k > 3) k = 3;
                 j0 = c->per[1].n - k;
                 for (i = 0; i < k; i++) {
@@ -2115,14 +2140,14 @@ void esc_generar(uint32_t semilla, int perfil, int inversion, esc_cancion *c)
         esc_seccion *ult = &c->sec[c->nsec - 1];
         esc_nota *u = &c->mel[c->nmel - 1];     /* la última nota, como mucho ~4 s (o un compás): antes, hasta 15 s */
         const int paso_ms = 15000 / (c->bpm ? c->bpm : 70), tope = (4000 + paso_ms - 1) / paso_ms;
-        if (u->dur > (tope > 16 ? tope : 16)) u->dur = (uint8_t)(tope > 16 ? tope : 16);
+        if (u->dur > (tope > cb ? tope : cb)) u->dur = (uint8_t)(tope > cb ? tope : cb);
         const int fm = c->mel[c->nmel - 1].ini + c->mel[c->nmel - 1].dur;
-        const int bar_ms = 240000 / (c->bpm ? c->bpm : 70), cola = (6000 + bar_ms - 1) / bar_ms;
-        int nuevo = ((fm + 15) / 16 + (cola < 1 ? 1 : cola)) * 16;
-        if (nuevo < ult->ini + 16) nuevo = ult->ini + 16;
+        const int bar_ms = 15000 * cb / (c->bpm ? c->bpm : 70), cola = (6000 + bar_ms - 1) / bar_ms;
+        int nuevo = ((fm + cb - 1) / cb + (cola < 1 ? 1 : cola)) * cb;
+        if (nuevo < ult->ini + cb) nuevo = ult->ini + cb;
         if (nuevo < c->total) {
             c->total = (int16_t)nuevo;
-            ult->compases = (uint8_t)((nuevo - ult->ini) / 16);
+            ult->compases = (uint8_t)((nuevo - ult->ini) / cb);
         }
     }
     poner_escalas(&r, c);

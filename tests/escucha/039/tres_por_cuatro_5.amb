@@ -1,0 +1,21 @@
+# ESTELA 0.3.9: una Eterea de la cadena fija (la 5.a) en 3/4, 60 s desde el segundo 20
+wait 2000
+compas 12
+cadena 1
+algo 1
+tap EDIT
+wait 500
+tap EDIT
+wait 500
+tap EDIT
+wait 500
+tap EDIT
+wait 500
+tap EDIT
+wait 500
+expect compas 12
+info
+wait 20000
+wav c5.wav
+wait 60000
+wavstop
