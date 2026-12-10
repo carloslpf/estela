@@ -455,6 +455,7 @@ static int cb = 16, ft = 8, tp = 4, m68;      /* 0.3.9: tp, el tiempo (4; 6 en 6
 int esc_compas_forzado;
 /* 0.3.11 (estudio, el simulador): cómo se desarrolla el tema en el puente. 0 como hasta ahora (la pregunta de A, el
  * doble de lenta); 1 invertida; 2 recortada (la célula del gancho, en secuencia que baja); 3 el gancho en otra voz */
+esc_suite_t esc_suite;                          /* 0.4.0 (estudio) */
 int esc_motivo;                                 /* 0: el de la canción; 1-4, MOT_* + 1 */
 static int gancho_t0, gancho_t1;                /* el puente cuya melodía pasa a la otra voz (modo 3) */                         /* el simulador: 16, 12 (3/4) o 68 (6/8) fuerza el compás */
 
@@ -1769,6 +1770,15 @@ void esc_generar(uint32_t semilla, int perfil, int inversion, esc_cancion *c)
         if (nov_forma) c->forma = (uint8_t)(x < P_CRECE[car] ? FORMA_CRECE : FORMA_ARCO);
         c->crece = (uint8_t)(c->forma == FORMA_CRECE);
     }
+    c->suite_mov = esc_suite.mov;               /* 0.4.0 (estudio): la suite; las tiradas de arriba no cambian */
+    c->suite_n = esc_suite.nmov;
+    if (esc_suite.nmov && esc_suite.hay) {
+        c->tonica_pc = esc_suite.tonica_pc;
+        c->tonica = (uint8_t)(55 + (c->tonica_pc + 5) % 12);
+        c->modo = esc_suite.modo;
+        c->menor = (uint8_t)modo_menor(c->modo);
+        c->bpm = (uint8_t)(estilo == EST_PULSO ? esc_suite.bpm * 3 / 2 : esc_suite.bpm);
+    }
     {                                           /* 0.3.9: el compás, con su propio flujo (16): lo demás no cambia.
                                                  * Las Etéreas lentas (hasta 72 bpm), 3/4 (flota, sin sonar a vals);
                                                  * Pulso e Hipnótico, 6/8 (dos pulsos de tres corcheas: rueda) */
@@ -1781,6 +1791,7 @@ void esc_generar(uint32_t semilla, int perfil, int inversion, esc_cancion *c)
             if (estilo == EST_PULSO) cb = 12, m68 = 1;
             else if (c->bpm <= 72) cb = 12;
         }
+        if (esc_suite.nmov) cb = 16, m68 = 0;      /* 0.4.0 (estudio): la suite, en 4/4 (el gancho pasa tal cual) */
         if (esc_compas_forzado == 12 || esc_compas_forzado == 16) cb = esc_compas_forzado, m68 = 0;
         if (esc_compas_forzado == 68 || esc_compas_forzado == 128) cb = 12, m68 = 1;
         /* 0.3.12 (Carlos: "12/8 si lo podriamos poner"): parte de las canciones en 6/8 van en 12/8, el 6/8 con la
@@ -1880,6 +1891,8 @@ void esc_generar(uint32_t semilla, int perfil, int inversion, esc_cancion *c)
         }
         c->v7 = (uint8_t)hecho;
     }
+    if (esc_suite.nmov && esc_suite.hay)        /* 0.4.0 (estudio): el estribillo del primer movimiento */
+        c->bucle[1] = esc_suite.bucle;
     if (car == CAR_DERIVA || c->doce)           /* 0.3.0: la Deriva, acordes el doble de largos (8 o 16 compases); 0.3.12, el 12/8 */
         for (i = 0; i < 3; i++) {
             esc_bucle *b = &c->bucle[i];
@@ -1915,6 +1928,7 @@ void esc_generar(uint32_t semilla, int perfil, int inversion, esc_cancion *c)
     centroB = centroA + 2 + est_irand(&r, 3);
     gen_frase(&r, c, &c->bucle[0], 0, centroA, 0, &c->per[0]);
     gen_frase(&r, c, &c->bucle[1], 1, centroB, &c->per[0], &c->per[1]);
+    if (esc_suite.nmov && esc_suite.hay) c->per[1] = esc_suite.tema;   /* 0.4.0 (estudio): su gancho */
     {
         float x = est_frand(&r);
         c->puente_mel = (uint8_t)(x < 0.4f ? PUENTE_SIN : x < 0.7f ? PUENTE_FRAG_A : PUENTE_C);

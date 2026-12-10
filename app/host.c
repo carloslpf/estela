@@ -37,6 +37,8 @@ int app_expect(const char *what, int *got)
         g = ui.dirty;
     else if (!strcmp(what, "seed_lo"))           /* ESTELA: la semilla que suena (16 bits bajos) y el guardián */
         g = (int)(est_semilla & 0xFFFFu);
+    else if (!strcmp(what, "suite"))             /* 0.4.0 (estudio): movimiento*10 + movimientos de la que suena */
+        g = est_buf[est_cur].suite_mov * 10 + est_buf[est_cur].suite_n;
     else if (!strcmp(what, "estilo"))            /* ESTELA 0.2.22: el estilo de la que suena (EST_*; 0.3.0: el perfil) */
         g = est_estilo;
     else if (!strcmp(what, "caracter"))          /* ESTELA 0.3.0: el generador v2: CAR_*, la forma, el tema, crece, gen */
@@ -139,6 +141,14 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
     if (!strcmp(cmd, "par")) {                  /* ESTELA: par N V, el parámetro N a V (como una pieza vieja) */
         proj.par[atoi(a)] = (int16_t)atoi(b);
         en_set(atoi(a), atoi(b));
+        return 1;
+    }
+    if (!strcmp(cmd, "suite")) {                 /* ESTELA 0.4.0 (estudio): suite R, la siguiente empieza una suite (recorrido R 0-3) */
+        est_suite_rec = (uint8_t)(atoi(a) & 3);
+        est_suite_n = 3;
+        est_suite_sig = 0;
+        if (est_lista && !est_esperando && !en_song_done)
+            est_preparar();
         return 1;
     }
     if (!strcmp(cmd, "cadena")) {                /* ESTELA 0.2.19: cadena 1, las siguientes de siempre; 0, al azar */

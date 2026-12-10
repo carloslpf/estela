@@ -1,0 +1,159 @@
+# ESTELA 0.4.0 (estudio): suite "viaje" (Eterea, Pulso, Cantico): tonica, modo, tempo (x1,5 en la Pulso) y estribillo heredados del primer movimiento
+wait 2000
+cadena 1
+variedad 1
+suite 1
+tap EDIT
+wait 500
+wav suite.wav
+wait 15000
+expect suite 999
+wait 15000
+expect suite 999
+wait 15000
+expect suite 999
+wait 15000
+expect suite 999
+wait 15000
+expect suite 999
+wait 15000
+expect suite 999
+wait 15000
+expect suite 999
+wait 15000
+expect suite 999
+wait 15000
+expect suite 999
+wait 15000
+expect suite 999
+wait 15000
+expect suite 999
+wait 15000
+expect suite 999
+wait 15000
+expect suite 999
+wait 15000
+expect suite 999
+wait 15000
+expect suite 999
+wait 15000
+expect suite 999
+wait 15000
+expect suite 999
+wait 15000
+expect suite 999
+wait 15000
+expect suite 999
+wait 15000
+expect suite 999
+wait 15000
+expect suite 999
+wait 15000
+expect suite 999
+wait 15000
+expect suite 999
+wait 15000
+expect suite 999
+wait 15000
+expect suite 999
+wait 15000
+expect suite 999
+wait 15000
+expect suite 999
+wait 15000
+expect suite 999
+wait 15000
+expect suite 999
+wait 15000
+expect suite 999
+wait 15000
+expect suite 999
+wait 15000
+expect suite 999
+wait 15000
+expect suite 999
+wait 15000
+expect suite 999
+wait 15000
+expect suite 999
+wait 15000
+expect suite 999
+wait 15000
+expect suite 999
+wait 15000
+expect suite 999
+wait 15000
+expect suite 999
+wait 15000
+expect suite 999
+wait 15000
+expect suite 999
+wait 15000
+expect suite 999
+wait 15000
+expect suite 999
+wait 15000
+expect suite 999
+wait 15000
+expect suite 999
+wait 15000
+expect suite 999
+wait 15000
+expect suite 999
+wait 15000
+expect suite 999
+wait 15000
+expect suite 999
+wait 15000
+expect suite 999
+wait 15000
+expect suite 999
+wait 15000
+expect suite 999
+wait 15000
+expect suite 999
+wait 15000
+expect suite 999
+wait 15000
+expect suite 999
+wait 15000
+expect suite 999
+wait 15000
+expect suite 999
+wait 15000
+expect suite 999
+wait 15000
+expect suite 999
+wait 15000
+expect suite 999
+wait 15000
+expect suite 999
+wait 15000
+expect suite 999
+wait 15000
+expect suite 999
+wait 15000
+expect suite 999
+wait 15000
+expect suite 999
+wait 15000
+expect suite 999
+wait 15000
+expect suite 999
+wait 15000
+expect suite 999
+wait 15000
+expect suite 999
+wait 15000
+expect suite 999
+wait 15000
+expect suite 999
+wait 15000
+expect suite 999
+wait 15000
+expect suite 999
+wait 15000
+expect suite 999
+wait 15000
+expect suite 999
+wavstop

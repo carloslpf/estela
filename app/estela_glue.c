@@ -87,11 +87,48 @@ static void est_rehacer_pedir(void)
     est_rehacer_t = plat_ms();
 }
 
+/* ESTELA 0.4.0 (estudio, ESTUDIO_suites.md): la suite. Recorridos de 3 movimientos (los estilos, ESTX_*); el primero
+ * se genera libre y deja su herencia (tónica, modo, tempo, estribillo); los demás la usan */
+static const uint8_t SUITE_REC[4][3] = {
+    {ESTX_DERIVA, ESTX_ETEREO, ESTX_PULSO},      /* despertar */
+    {ESTX_ETEREO, ESTX_PULSO, ESTX_CANTICO},     /* viaje */
+    {ESTX_PULSO, ESTX_ETEREO, ESTX_PULSO},       /* órbita */
+    {ESTX_HIPNOTICO, ESTX_ETEREO, ESTX_DERIVA},  /* descenso */
+};
+static uint8_t est_suite_rec, est_suite_sig, est_suite_n;   /* el recorrido; el movimiento que se prepara; cuántos */
+static void est_generar(uint32_t s, uint8_t e, esc_cancion *c)
+{
+    if (est_suite_n && est_suite_sig < est_suite_n) {
+        esc_suite.mov = est_suite_sig;
+        esc_suite.nmov = est_suite_n;
+        esc_suite.hay = (uint8_t)(est_suite_sig > 0);
+        esc_generar(s, e, EST_INV_A, c);
+        if (est_suite_sig == 0) {
+            esc_suite.tonica_pc = c->tonica_pc;
+            esc_suite.modo = c->modo;
+            esc_suite.bpm = (uint8_t)(c->estilo == EST_PULSO ? c->bpm * 2 / 3 : c->bpm);
+            esc_suite.bucle = c->bucle[1];
+            esc_suite.tema = c->per[1];
+        }
+        est_suite_sig++;
+        esc_suite.nmov = 0;
+        return;
+    }
+    est_suite_n = 0;
+    esc_generar(s, e, EST_INV_A, c);
+}
+static uint8_t est_suite_estilo(uint8_t def)    /* el perfil del movimiento que toca */
+{
+    if (!est_suite_n || est_suite_sig >= est_suite_n)
+        return def;
+    return (uint8_t)ESC_PERFIL(SUITE_REC[est_suite_rec][est_suite_sig], VAR_MEDIO);
+}
+
 static void est_preparar(void)                  /* la siguiente, en el otro búfer */
 {
     est_semilla_sig = est_siguiente(est_semilla);
-    est_estilo_sig = est_estilo_de(est_semilla_sig, est_estilo);
-    esc_generar(est_semilla_sig, est_estilo_sig, EST_INV_A, &est_buf[est_cur ^ 1]);
+    est_estilo_sig = est_suite_estilo(est_estilo_de(est_semilla_sig, est_estilo));
+    est_generar(est_semilla_sig, est_estilo_sig, &est_buf[est_cur ^ 1]);
     est_lista = 1;
 }
 

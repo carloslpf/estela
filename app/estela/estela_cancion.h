@@ -262,6 +262,7 @@ typedef struct esc_cancion_s {
     int8_t imi_grados;       /* -7 octava, -4 quinta, -3 cuarta por debajo */
     uint8_t contra;          /* 1: contramelodía en los estribillos */
     uint8_t motivo;          /* 0.3.11: MOT_*, cómo vuelve el tema en el puente */
+    uint8_t suite_mov, suite_n; /* 0.4.0 (estudio): movimiento de una suite (suite_n 0: canción suelta) */
     uint8_t pedal_cancion;   /* 1: toda la canción sobre una nota pedal (v5): los acordes se montan encima */
     uint8_t nsec;
     esc_seccion sec[ESC_MAXSEC];
@@ -296,6 +297,16 @@ extern const char *const ESC_NOMBRE_MARCA[MAR_N];
 extern int esc_compas_forzado;
 extern int esc_ciclo[3];         /* 0.3.10 (estudio): el ciclo del arpegio, el contra y la secuencia; 0, el del compás */   /* 0.3.9: el simulador: 12 o 16 fuerza el compás (0: el de la canción) */
 extern int esc_perc68;
+/* 0.4.0 (estudio, ESTUDIO_suites.md): la suite. Lo que un movimiento hereda del primero: tónica, modo, tempo y el
+ * estribillo (acordes y gancho). nmov 0: canción suelta (lo de siempre) */
+typedef struct {
+    uint8_t mov, nmov;
+    uint8_t hay;             /* 1: hereda (del primer movimiento) */
+    uint8_t tonica_pc, modo, bpm;
+    esc_bucle bucle;         /* el estribillo del primero */
+    esc_frase tema;          /* su gancho */
+} esc_suite_t;
+extern esc_suite_t esc_suite;
 extern int esc_motivo;           /* 0.3.11: el simulador fuerza el desarrollo del tema (0: el de la canción; 1-4: MOT_* + 1) */
 void esc_generar(uint32_t semilla, int estilo, int inversion, esc_cancion *c);
 int esc_tonica_de(uint32_t semilla);            /* ESTELA 0.2.22: la tónica de esa semilla (0 = Do) */
