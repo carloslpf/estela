@@ -447,7 +447,7 @@ static int gen_lamento(est_rng *r, const esc_cancion *c, esc_bucle *b)
 /* 0.3.9 (Carlos: probar 3/4 y 6/8): el compás de la canción que se está generando, en semicorcheas (16 el 4/4, 12 el
  * 3/4), y cada cuánto cae un tiempo fuerte (8 en 4/4: el 1 y el 3; 12 en 3/4: solo el 1). Las frases siguen siendo de
  * 8 compases (4 + 4). Se fijan al principio de esc_generar; la generación no es reentrante (como el azar) */
-static int cb = 16, ft = 8, tp = 4, m68;      /* 0.3.9: tp, el tiempo (4; 6 en 6/8); m68, el 6/8 */
+static int cb = 16, ft = 8, tp = 4, m68, m54;   /* 0.3.12: m54, el 5/4 (3+2: fuertes el 1 y el 4) */      /* 0.3.9: tp, el tiempo (4; 6 en 6/8); m68, el 6/8 */
 #undef ESC_FRASE
 #undef ESC_MITAD
 #define ESC_FRASE (8 * cb)
@@ -593,7 +593,7 @@ typedef struct {
 #define MIDI_HI 84
 
 static int larga(int dur) { return dur >= 8; }
-static int fuerte(int ini) { return ini >= 0 && ini % ft == 0; }
+static int fuerte(int ini) { return ini >= 0 && (ini % ft == 0 || (m54 && ini % 20 == 12)); }
 
 /* Alturas para el ritmo dado. prev: la nota anterior (o NULL). cel/ncel: alturas fijas de la célula (respuesta
  * de célula repetida), con el acorde de la pregunta para transportarlas. Devuelve 1 si salió. */
@@ -1487,9 +1487,11 @@ static void poner_imitacion(esc_cancion *c)
         /* choques en tiempo fuerte con la melodía */
         for (i = n0; i < c->nimi && corte < 0; i++) {
             const esc_nota *a = &c->imi[i];
-            int b0 = ((a->ini + ft - 1) / ft) * ft, t;
-            for (t = b0; t < a->ini + a->dur && corte < 0; t += ft) {
+            const int q = m54 ? 4 : ft;         /* (0.3.12: en 5/4, el 1 y el 4) */
+            int b0 = ((a->ini + q - 1) / q) * q, t;
+            for (t = b0; t < a->ini + a->dur && corte < 0; t += q) {
                 const esc_nota *m = mel_en(c, t);
+                if (!fuerte(t)) continue;
                 if (m && choque(m->semi, a->semi)) corte = t - t % ESC_CB(c);
             }
         }
@@ -1776,20 +1778,21 @@ void esc_generar(uint32_t semilla, int perfil, int inversion, esc_cancion *c)
         float x;
         est_rng_init(&r4, semilla, 16);
         x = est_frand(&r4);
-        cb = 16, m68 = 0;
+        cb = 16, m68 = 0, m54 = 0;
         if ((perfil & ESC_COMPAS) && fase2 && x < 0.3f) {
             if (estilo == EST_PULSO) cb = 12, m68 = 1;
             else if (c->bpm <= 72) cb = 12;
         }
         if (esc_compas_forzado == 12 || esc_compas_forzado == 16) cb = esc_compas_forzado, m68 = 0;
         if (esc_compas_forzado == 68 || esc_compas_forzado == 128) cb = 12, m68 = 1;
-        c->doce = (uint8_t)(esc_compas_forzado == 128);   /* 0.3.12 (estudio): 12/8, el 6/8 con la armonía el doble de lenta */
-        ft = m68 ? 6 : cb == 12 ? 12 : 8;
+        c->doce = (uint8_t)(esc_compas_forzado == 128);
+        if (esc_compas_forzado == 20) cb = 20, m68 = 0, m54 = 1;   /* 0.3.12 (estudio): 5/4 */   /* 0.3.12 (estudio): 12/8, el 6/8 con la armonía el doble de lenta */
+        ft = m68 ? 6 : m54 ? 20 : cb == 12 ? 12 : 8;
         tp = m68 ? 6 : 4;
         DUR_E_V[0] = (uint8_t)cb;
         DUR_P_V[0] = (uint8_t)(m68 ? 12 : 8);
         c->cb = (uint8_t)cb;
-        c->metro = (uint8_t)(m68 ? METRO_68 : cb == 12 ? METRO_34 : METRO_44);
+        c->metro = (uint8_t)(m54 ? METRO_54 : m68 ? METRO_68 : cb == 12 ? METRO_34 : METRO_44);
         if (fase2 && (perfil & ESC_COMPAS))
             c->perfil |= ESC_COMPAS;
         if (fase2 && (perfil & ESC_POLI))       /* 0.3.10 */

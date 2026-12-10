@@ -1,0 +1,13 @@
+# ESTELA 0.3.12 (estudio): la 1.a Eterea de la cadena en 5/4 (3+2); 60 s desde el 36 (la estrofa)
+wait 2000
+compas 20
+cadena 1
+algo 1
+tap EDIT
+wait 500
+expect compas 20
+info
+wait 34000
+wav eterea_54.wav
+wait 60000
+wavstop

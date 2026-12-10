@@ -1464,8 +1464,8 @@ static void draw_viaje(void)
         } else
             itoa_u((uint32_t)proj.par[P_TEMPO], t);
         x = cv_text(x + 6, 0, &FONT_XS, t, en_playing ? K_TEXT : K_DIM);
-        if (c->metro == METRO_68 || c->metro == METRO_34)   /* 0.3.9.1 (provisional, para comparar): el compás */
-            x = cv_text(x + 6, 0, &FONT_XS, c->doce ? "12/8" : c->metro == METRO_68 ? "6/8" : "3/4", K_ACC);
+        if (c->metro != METRO_44)               /* 0.3.9.1 (provisional, para comparar): el compás */
+            x = cv_text(x + 6, 0, &FONT_XS, c->doce ? "12/8" : c->metro == METRO_68 ? "6/8" : c->metro == METRO_54 ? "5/4" : "3/4", K_ACC);
         if (c->arr.ciclo[0] || c->arr.ciclo[1] || c->arr.ciclo[2])   /* 0.3.10 (provisional): la polimetría */
             x = cv_text(x + 6, 0, &FONT_XS, "POLI", K_ACC);
         /* 0.3.0: las novedades del v2 que lleva: la forma nueva y el tema que vuelve */

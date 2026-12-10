@@ -1,0 +1,19 @@
+# ESTELA 0.3.12 (estudio): la 4.a Pulso de la cadena en 5/4 (3+2); 45 s desde el 30
+wait 2000
+compas 20
+cadena 1
+algo 2
+tap EDIT
+wait 500
+tap EDIT
+wait 500
+tap EDIT
+wait 500
+tap EDIT
+wait 500
+expect compas 20
+info
+wait 28000
+wav pulso_54.wav
+wait 45000
+wavstop
