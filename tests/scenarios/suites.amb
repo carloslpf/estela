@@ -44,3 +44,11 @@ wait 3000
 expect suite_n 0
 expect sui_lo 0
 expect algo 1
+# 0.4.2.1: AL AZAR, sin suites; dos pasos a la izquierda, A VECES SUITE (en la cadena fija del simulador, ninguna)
+turn ALGO -1
+expect algo 0
+tap EDIT
+wait 3000
+expect suite_n 0
+turn ALGO -2
+expect algo 7

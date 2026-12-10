@@ -350,9 +350,9 @@ static uint16_t estx_color(int ex)              /* 0.3.0: el color de cada estil
 
 static void estilo_elegir(int d)                /* ESTELA 0.2.22 (Carlos): ALGO, el estilo de las canciones que vienen */
 {                                               /* 0.3.0: y los tres nuevos */
-    /* 0.4.2: y las suites (ESTUDIO_suites.md): AL AZAR (alguna suite, en Medio y Aventura), SUITES, SIN SUITES */
-    static const char *const NOM[ESTX_N + 3] = {"AL AZAR", "ETEREO", "PULSO", "HIPNOTICO", "DERIVA", "CANTICO", "SUITES", "SIN SUITES"};
-    static const uint8_t ORDEN[ESTX_N + 3] = {0, 1, 2, 3, 4, 5, PREF_SIN, PREF_SUITE};   /* (a la izquierda de AL AZAR, SUITES) */
+    /* 0.4.2: y las suites (ESTUDIO_suites.md): AL AZAR (sin suites), SUITES, A VECES SUITE (0.4.2.1) */
+    static const char *const NOM[ESTX_N + 3] = {"AL AZAR", "ETEREO", "PULSO", "HIPNOTICO", "DERIVA", "CANTICO", "SUITES", "A VECES SUITE"};
+    static const uint8_t ORDEN[ESTX_N + 3] = {0, 1, 2, 3, 4, 5, PREF_AVECES, PREF_SUITE};   /* (a la izquierda de AL AZAR, SUITES) */
     int i = 0;
     while (i < ESTX_N + 3 && ORDEN[i] != est_pref)
         i++;

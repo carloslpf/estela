@@ -93,10 +93,11 @@ static void est_rehacer_pedir(void)
  * dominante), los tempos emparentados y el gancho del primero, que vuelve como guiño en el puente del segundo y al
  * final del tercero. Todo sale de la semilla de la suite (flujo 19): la semilla del primer movimiento es la de la
  * suite y la de los demás sale de ella, así que la misma suite suena siempre igual (favoritos, historial).
- * ALGO elige: AL AZAR (en Medio, 1 de cada 10 canciones empieza una suite; en Aventura, 1 de cada 4), SUITES (todo
- * suites), SIN SUITES, o un estilo fijo (sin suites). En Clásico, nunca */
+ * ALGO elige (0.4.2.1, Carlos: "seria mejor poner NO de entrada"): AL AZAR, sin suites (lo de siempre); SUITES, todo
+ * suites; A VECES SUITE (en Medio, 1 de cada 10 canciones empieza una suite; en Aventura, 1 de cada 4); o un estilo
+ * fijo (sin suites). En Clásico, nunca */
 #define PREF_SUITE (ESTX_N + 1)
-#define PREF_SIN (ESTX_N + 2)
+#define PREF_AVECES (ESTX_N + 2)
 static uint32_t est_sui, est_sui_sig;           /* la suite de la que suena y de la siguiente (0: canción suelta) */
 static uint8_t su_estx[3], su_cumbre, su_ton, su_modo, su_bpm, su_cb0;
 static int8_t su_trans;                         /* el central: 0, +3 (relativa mayor) o +7 (dominante) */
@@ -171,7 +172,7 @@ static int est_suite_toca(uint32_t s)
 {
     est_rng r;
     const int var = est_variedad();
-    if (var == VAR_CLASICO || (est_pref && est_pref != PREF_SUITE))
+    if (var == VAR_CLASICO || (est_pref != PREF_SUITE && est_pref != PREF_AVECES))
         return 0;
     if (est_pref == PREF_SUITE)
         return 1;
@@ -186,7 +187,7 @@ static void est_preparar(void)                  /* la siguiente, en el otro búf
     const esc_cancion *c = &est_buf[est_cur];
     esc_cancion *n = &est_buf[est_cur ^ 1];
     if (est_sui && c->suite_n && c->suite_mov + 1 < c->suite_n && est_variedad() != VAR_CLASICO &&
-        (!est_pref || est_pref == PREF_SUITE)) {   /* el movimiento siguiente */
+        (est_pref == PREF_SUITE || est_pref == PREF_AVECES)) {   /* el movimiento siguiente */
         const int m = c->suite_mov + 1;
         est_sui_sig = est_sui;
         est_semilla_sig = est_mov_semilla(est_sui, m);
