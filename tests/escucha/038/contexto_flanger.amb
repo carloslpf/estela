@@ -1,0 +1,11 @@
+# ESTELA 0.3.8: el color flanger de la melodia en una cancion completa (Eterea de la cadena fija, la 1.a)
+wait 2000
+cadena 1
+algo 1
+tap EDIT
+wait 500
+par 38 9
+wait 30000
+wav flanger.wav
+wait 35000
+wavstop

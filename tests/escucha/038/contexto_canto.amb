@@ -1,0 +1,15 @@
+# ESTELA 0.3.8: el color canto de la melodia en una cancion completa (Eterea de la cadena fija, la 3.a)
+wait 2000
+cadena 1
+algo 1
+tap EDIT
+wait 500
+tap EDIT
+wait 500
+tap EDIT
+wait 500
+par 38 11
+wait 30000
+wav canto.wav
+wait 35000
+wavstop

@@ -1111,9 +1111,10 @@ static void draw_header(void)
             static const char *const EX[ESTX_N] = {"Etereo", "Pulso", "Hipnotico", "Deriva", "Cantico"};
             const char *a = EX[ESC_PERFIL_ESTX(est_buf[est_cur].perfil)], *r[6];
             int q = 0, nr = 0, i;
-            static const char *const COLOR[8] = {"theremin", "lead", "flauta", "lead fase", "cuerdas", "coro", "synthi", "metal"};
+            static const char *const COLOR[11] = {"theremin", "lead", "flauta", "lead fase", "cuerdas", "coro", "synthi", "metal",
+                                                  "flanger", "pwm", "canto"};
             static const char *const TKS[4] = {"sierra", "organo", "suave", "pulso"};
-            if (ui.mix_sel == 1) r[nr++] = COLOR[en_mel_color < 8 ? en_mel_color : 0];   /* 0.2.27: la melodía */
+            if (ui.mix_sel == 1) r[nr++] = COLOR[en_mel_color < 11 ? en_mel_color : 0];   /* 0.2.27: la melodía */
             else if (ui.mix_sel == MIX_TECLADO) r[nr++] = TKS[proj.par[P_TKSON] & 3];   /* 0.2.30 */
             else if (en_cc_r4) r[nr++] = "con 4'";   /* 0.2.30 */
             else if (en_cc_vel == 3) r[nr++] = "remolino";

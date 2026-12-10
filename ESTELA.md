@@ -245,3 +245,4 @@ Compilar (la toolchain y el SDK de JieLi están en la copia de `compilacion/`, f
 - **0.3.6.1**: la sonda fuera de la paleta (`W` con peso 0; el sorteo nunca elige un cósmico sin peso).
 - **0.3.7**: `CZ_FILTRO/VOCES/PLANEO/ARMONICOS` (7-10), `CZ_N` 11; pesos `W` con la sonda a 0; `fxprobar 16-19`; `ui.c` nombres y dibujos 7-10; host `paleta` con dos cifras por cósmico.
 - **0.3.7.1**: cuerdas como en la 0.3.3 (`pad_hs` 4/10, 12-20 ms, `HS_MUEVE 0`, `HS_CORO 1`); `ENS_K` 4096 (con 16384 recortaba a 2) y el retardo de la melodía también a 4096.
+- **0.3.8**: `VC_FLANGER/VC_PWM/VC_CANTO` (8-10), `VC_N` 11; synthi nuevo (sierra + pulso, `fenv`); `vz_fl` int16[512] (flanger), `vz_pwm`; `GN[VC_N]` (sonoridad igualada, LUFS); `PESO[4]` (los nuevos solo con `fase2`); P_MELSON 0-11.

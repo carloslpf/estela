@@ -38,7 +38,7 @@ static const en_param_t PARAMS[P_NPARAMS] = {
     {"Melody", 0, 100, 70},   {"Arp mid", 0, 100, 70},  {"Arp low", 0, 100, 70},  {"Arp high", 0, 100, 70},   /* ESTELA 0.2.14 */
     {"Pad bright", 0, 100, 50}, {"Mel bright", 0, 100, 50}, {"Mel echo", 0, 100, 50}, {"Vibrato", 0, 100, 50},
     {"Seq filter", 0, 100, 50}, {"Seq echo", 0, 100, 50},   /* ESTELA 0.2.15: 50 = como sonaba */
-    {"Mel sound", 0, 8, 0},   /* ESTELA 0.2.27: 0 al azar, 1-8 un color (0.2.30: y el metal) */
+    {"Mel sound", 0, 11, 0},   /* ESTELA 0.2.27: 0 al azar, 1-8 un color (0.2.30: y el metal) */
     {"Keys", 0, 100, 70},     {"Keys sound", 0, 3, 0},  {"Keys bright", 0, 100, 50}, {"Keys echo", 0, 100, 50},   /* 0.2.30 */
     {"Arp timbre", 0, 6, 0},  {"Seq timbre", 0, 4, 0},
     {"Noise", 0, 100, 70},    {"Cosmic", 0, 100, 70},   /* ESTELA 0.3.1: 70 = como sonaba */
@@ -115,9 +115,9 @@ void en_param_text(int i, int v, char *b)
     else if (i == P_ROOT)
         s = EN_NOTE_NAME[(unsigned)v < 12u ? v : 0];
     else if (i == P_MELSON) {                   /* ESTELA 0.2.27 */
-        static const char *const SON[9] = {"Al azar", "Theremin", "Lead", "Flauta", "Lead fase", "Cuerdas", "Coro",
-                                           "Synthi", "Metal"};
-        s = SON[(unsigned)v < 9u ? v : 0];
+        static const char *const SON[12] = {"Al azar", "Theremin", "Lead", "Flauta", "Lead fase", "Cuerdas", "Coro",
+                                            "Synthi", "Metal", "Flanger", "PWM", "Canto"};   /* 0.3.8 */
+        s = SON[(unsigned)v < 12u ? v : 0];
     } else if (i == P_TKSON) {                  /* ESTELA 0.2.30 */
         static const char *const TS[4] = {"Sierra", "Organo", "Suave", "Pulso"};
         s = TS[(unsigned)v < 4u ? v : 0];
