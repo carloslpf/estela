@@ -65,6 +65,9 @@ static float vz_inc[VZ_N][STR_SB], vz_idt[VZ_N][STR_SB], vz_amp[VZ_N][STR_SB + 1
 static float vz_pa[VZ_N][STR_SB];               /* 0.2.27: el coeficiente del phaser */
 static float vz_wow, vz_wow2;                   /* 0.2.27: las fases del temblor de cinta */
 static uint8_t vz_azar = VC_THEREMIN;           /* 0.2.27: el color que sorteó la canción */
+volatile uint8_t en_fase_suave;                 /* 0.4.1 (estudio; Carlos: la melodía con "un vaivén de un pico que sube y
+                                                 * baja"): el phaser de los colores con fase, más suave: menos realimentación,
+                                                 * menos mezcla y un recorrido de 1,3 octavas en vez de 3,3 */
 volatile uint8_t en_mel_color;                  /* 0.2.27: el color que suena (para la pantalla) */
 
 static uint32_t vz_rnd(void)
@@ -473,7 +476,7 @@ EN_RAM static void voz_kernel(uint32_t n, int k, float g)
         s1 += f * hp;
         lp = s2;
         if (color == VC_LFASE || color == VC_CFASE) {   /* 0.2.27: el phaser, 4 etapas paso todo con realimentación */
-            float y = lp + (color == VC_CFASE ? 0.55f : 0.4f) * v->apfb;
+            float y = lp + (en_fase_suave ? 0.2f : color == VC_CFASE ? 0.55f : 0.4f) * v->apfb;
             int q;
             for (q = 0; q < 4; q++) {
                 float o = pa * y + v->ap[q];
@@ -481,7 +484,7 @@ EN_RAM static void voz_kernel(uint32_t n, int k, float g)
                 y = o;
             }
             v->apfb = y;
-            lp = 0.5f * (lp + y);
+            lp = en_fase_suave ? 0.7f * lp + 0.3f * y : 0.5f * (lp + y);
         }
         if (color == VC_FLANGER && !k) {        /* 0.3.8: el flanger: una copia 1-4 ms más tarde que va y viene */
             float d, fr, y, w;
@@ -620,7 +623,8 @@ static void render_voices(uint32_t n)
                 v->alfo += (v->color == VC_LFASE ? 0.16f : 0.09f) * (float)len / EN_SR;
                 if (v->alfo >= 1.0f)
                     v->alfo -= 1.0f;
-                fc = 300.0f * fm_exp2f(3.3f * (0.5f + 0.5f * sine(v->alfo)));
+                fc = en_fase_suave ? 600.0f * fm_exp2f(1.3f * (0.5f + 0.5f * sine(v->alfo)))
+                                   : 300.0f * fm_exp2f(3.3f * (0.5f + 0.5f * sine(v->alfo)));
                 t = fm_tanf(FM_PI * fc * (1.0f / EN_SR));
                 vz_pa[k][sb] = (t - 1.0f) / (t + 1.0f);
             }

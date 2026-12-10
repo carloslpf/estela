@@ -145,6 +145,11 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
         en_set(atoi(a), atoi(b));
         return 1;
     }
+    if (!strcmp(cmd, "fasesuave")) {             /* ESTELA 0.4.1 (estudio): fasesuave 0/1 */
+        extern volatile uint8_t en_fase_suave;
+        en_fase_suave = (uint8_t)atoi(a);
+        return 1;
+    }
     if (!strcmp(cmd, "masfx")) {                 /* ESTELA 0.4.1 (estudio): masfx 0/1, más efectos */
         esc_mas_fx = atoi(a);
         return 1;
