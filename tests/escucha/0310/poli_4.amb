@@ -1,0 +1,17 @@
+# ESTELA 0.3.10 (estudio): polimetria, la 4.a Pulso de la cadena (471603A2) en 4/4; ciclo 14 0 12 (arpegio, contra, secuencia)
+wait 2000
+ciclo 14 0 12
+cadena 1
+algo 2
+tap EDIT
+wait 500
+tap EDIT
+wait 500
+tap EDIT
+wait 500
+tap EDIT
+wait 500
+wait 55500
+wav p4.wav
+wait 38000
+wavstop

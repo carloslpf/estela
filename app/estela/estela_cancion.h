@@ -286,7 +286,8 @@ extern const char *const ESC_NOMBRE_MARCA[MAR_N];
 
 /* Genera la canción entera de la semilla (flujo de azar 0). estilo: el perfil (ESC_PERFIL; 0 Etéreo y 1 Pulso, del
  * v1, como antes). inversion: A o B. */
-extern int esc_compas_forzado;   /* 0.3.9: el simulador: 12 o 16 fuerza el compás (0: el de la canción) */
+extern int esc_compas_forzado;
+extern int esc_ciclo[3];         /* 0.3.10 (estudio): el ciclo del arpegio, el contra y la secuencia; 0, el del compás */   /* 0.3.9: el simulador: 12 o 16 fuerza el compás (0: el de la canción) */
 void esc_generar(uint32_t semilla, int estilo, int inversion, esc_cancion *c);
 int esc_tonica_de(uint32_t semilla);            /* ESTELA 0.2.22: la tónica de esa semilla (0 = Do) */
 

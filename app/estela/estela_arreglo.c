@@ -71,6 +71,11 @@ int esc_capa_activa(const esc_cancion *c, int capa, int t)
  * de tres corcheas). Se fijan al principio de esc_arreglar; en 4/4 todo sale como antes */
 static int pn = 16, m68;
 
+/* 0.3.10 (estudio, en el simulador): polimetría. El ciclo de cada capa en pasos (0: el del compás): el arpegio, el
+ * contra-arpegio y la secuencia grave dan la vuelta cada N pasos contados desde el principio de la sección, y se
+ * desfasan del compás hasta que la sección siguiente los vuelve a alinear */
+int esc_ciclo[3];
+
 /* ============================================================ patrones === */
 static void paso(esc_paso *p, int on, int tono, int oct, int acento, int largo)
 {
@@ -418,7 +423,8 @@ int esc_nota_arreglo(const esc_cancion *c, int voz, int t, int *vel, int *dur, i
     if (voz == 2 && c->arr.escalera) {                  /* 0.3.6: el grave de la escalera: un bajo con la nota del bajo */
         static const int ALTG[3] = {0, 3, 2};
         if (t < c->arr.esc_g) return 0;
-        ps = &c->arr.contra.p[((t % ESC_CB(c)) + ESC_CB(c)) % ESC_CB(c)];
+        ps = &c->arr.contra.p[esc_ciclo[1] ? (t - c->sec[seccion_de(c, t)].ini) % esc_ciclo[1]
+                                           : ((t % ESC_CB(c)) + ESC_CB(c)) % ESC_CB(c)];
         if (!ps->on) return 0;
         *dur = ps->largo;
         if (t + *dur > c->total) *dur = c->total - t;
@@ -440,7 +446,8 @@ int esc_nota_arreglo(const esc_cancion *c, int voz, int t, int *vel, int *dur, i
         if (c->arr.contra_en == CONTRA_NO || !esc_capa_activa(c, CAPA_ARP, t)) return 0;
         s = seccion_de(c, t);
         if (c->arr.contra_en == CONTRA_ESTRIBILLOS && c->sec[s].tipo != SEC_ESTRIBILLO) return 0;
-        ps = &c->arr.contra.p[((t % ESC_CB(c)) + ESC_CB(c)) % ESC_CB(c)];
+        ps = &c->arr.contra.p[esc_ciclo[1] ? (t - c->sec[s].ini) % esc_ciclo[1]
+                                           : ((t % ESC_CB(c)) + ESC_CB(c)) % ESC_CB(c)];
         if (!ps->on) return 0;
         *dur = 1;
         *slide = 0;
@@ -460,13 +467,16 @@ int esc_nota_arreglo(const esc_cancion *c, int voz, int t, int *vel, int *dur, i
     if (pt->estilo == ARP_NO) return 0;
     {
         const int largo = voz && c->arr.seq15 ? 15 : 16;   /* 0.2.28: la secuencia, cada 15 pasos desde la sección */
-        i = largo == 15 ? (t - c->sec[s].ini) % 15 : ((t % ESC_CB(c)) + ESC_CB(c)) % ESC_CB(c);   /* 0.3.9: o 12, en 3/4 */
+        const int cy = esc_ciclo[voz ? 2 : 0];
+        i = cy ? (t - c->sec[s].ini) % cy
+            : largo == 15 ? (t - c->sec[s].ini) % 15 : ((t % ESC_CB(c)) + ESC_CB(c)) % ESC_CB(c);   /* 0.3.9: o 12, en 3/4 */
     }
     compas = (t - c->sec[s].ini) / ESC_CB(c);
     ps = &pt->p[i];
     /* cada 4 compases, el último tiempo repite el anterior una octava arriba (variación de relleno) */
     oct = ps->oct;
-    if (compas % 4 == 3 && i >= ESC_CB(c) - (c->metro == METRO_68 ? 6 : 4) && pt->estilo != ARP_ECO && !(voz && c->arr.seq15)) {
+    if (compas % 4 == 3 && i >= ESC_CB(c) - (c->metro == METRO_68 ? 6 : 4) && pt->estilo != ARP_ECO && !(voz && c->arr.seq15) &&
+        !esc_ciclo[voz ? 2 : 0]) {
         ps = &pt->p[i - (c->metro == METRO_68 ? 6 : 4)];   /* (0.3.9: en 6/8, el último tiempo repite el anterior) */
         if (!voz) oct = ps->oct + 1 > 1 ? 1 : ps->oct + 1;
     }

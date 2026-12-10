@@ -194,6 +194,13 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
         esc_compas_forzado = atoi(a);   /* (0.3.9: 68, el 6/8) */
         return 1;
     }
+    if (!strcmp(cmd, "ciclo")) {                /* ESTELA 0.3.10 (estudio): ciclo A C S, los pasos del arpegio, el contra y
+                                                 * la secuencia (0: el compás) */
+        esc_ciclo[0] = a ? atoi(a) : 0;
+        esc_ciclo[1] = b ? atoi(b) : 0;
+        esc_ciclo[2] = c ? atoi(c) : 0;
+        return 1;
+    }
     if (!strcmp(cmd, "haas_ms")) {              /* ESTELA 0.3.6: haas_ms N, el retardo de las cuerdas (0: el de la canción) */
         en_haas_ms = atoi(a);
         return 1;
