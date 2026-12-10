@@ -478,8 +478,10 @@ EN_RAM static void voz_kernel(uint32_t n, int k, float g)
         } else if (color == VC_CANTO) {         /* 0.3.8: dos sierras, una 7 cents más alta */
             /* 0.4.3.1 (Carlos: "bombeo" en el canto): las dos sierras iguales a 7 cents batían a ~1-2 Hz con toda su
              * hondura; ahora la segunda más floja (0,45) y a 3 cents: como las cuerdas con fase (0.4.1) */
-            x = 0.76f * (vz_blep(ph, inc, idt) + 0.45f * vz_blep(ph2, inc * 1.0017f, idt * (1.0f / 1.0017f)));
-            ph2 += inc * 1.0017f;
+            /* 0.4.3.2 (Carlos: "todavia lo tiene pero minimamente"): sin desafinar nada: la segunda sierra, una octava
+             * arriba exacta y suave; ya no hay batido (el movimiento lo pone el vibrato) */
+            x = 0.75f * (vz_blep(ph, inc, idt) + 0.22f * vz_blep(ph2, inc * 2.0f, idt * 0.5f));
+            ph2 += inc * 2.0f;
         } else {                                /* flauta (0.2.27: de cinta): triángulo, soplo al empezar y siempre un poco */
             float tri = ph < 0.5f ? 4.0f * ph - 1.0f : 3.0f - 4.0f * ph;
             vz_nz = vz_nz * 1664525u + 1013904223u;
