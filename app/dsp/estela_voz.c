@@ -476,8 +476,10 @@ EN_RAM static void voz_kernel(uint32_t n, int k, float g)
             if (color == VC_PWM)
                 x += 0.25f * sine(ph2), ph2 += 0.5f * inc;   /* y una suboctava suave */
         } else if (color == VC_CANTO) {         /* 0.3.8: dos sierras, una 7 cents más alta */
-            x = 0.55f * (vz_blep(ph, inc, idt) + vz_blep(ph2, inc * 1.004f, idt * (1.0f / 1.004f)));
-            ph2 += inc * 1.004f;
+            /* 0.4.3.1 (Carlos: "bombeo" en el canto): las dos sierras iguales a 7 cents batían a ~1-2 Hz con toda su
+             * hondura; ahora la segunda más floja (0,45) y a 3 cents: como las cuerdas con fase (0.4.1) */
+            x = 0.76f * (vz_blep(ph, inc, idt) + 0.45f * vz_blep(ph2, inc * 1.0017f, idt * (1.0f / 1.0017f)));
+            ph2 += inc * 1.0017f;
         } else {                                /* flauta (0.2.27: de cinta): triángulo, soplo al empezar y siempre un poco */
             float tri = ph < 0.5f ? 4.0f * ph - 1.0f : 3.0f - 4.0f * ph;
             vz_nz = vz_nz * 1664525u + 1013904223u;
@@ -513,10 +515,12 @@ EN_RAM static void voz_kernel(uint32_t n, int k, float g)
             fr = d - (float)i0;
             i0 &= VZ_FLN - 1;
             y = ((float)vz_fl[i0] + (float)(vz_fl[(i0 + 1) & (VZ_FLN - 1)] - vz_fl[i0]) * fr) * (1.0f / 4096.0f);
-            w = (lp + 0.55f * y) * 4096.0f;     /* con realimentación: el silbido del flanger */
+            /* 0.4.3.1 (Carlos: el flanger "tiene un pico, satura y baja"): con realimentación 0,55 el peine resonaba al
+             * pasar por un armónico; ahora 0,25, la copia más baja en la mezcla y el barrido más corto (2-3,5 ms) */
+            w = (lp + 0.25f * y) * 4096.0f;     /* con realimentación: el silbido del flanger */
             vz_fl[fw] = (int16_t)(w > 32767.0f ? 32767.0f : w < -32767.0f ? -32767.0f : w);
             fw = (fw + 1) & (VZ_FLN - 1);
-            lp = 0.65f * (lp + y);
+            lp = 0.8f * lp + 0.45f * y;
         }
         x = lp * a0 * g;
         a0 += da;
@@ -630,7 +634,7 @@ static void render_voices(uint32_t n)
                 vz_fll += 0.2f * (float)len / EN_SR;
                 if (vz_fll >= 1.0f)
                     vz_fll -= 1.0f;
-                vz_fld = (0.0025f + 0.0015f * sine(vz_fll)) * EN_SR;
+                vz_fld = (0.00275f + 0.00075f * sine(vz_fll)) * EN_SR;
                 vz_pwm += 0.6f * (float)len / EN_SR;
                 if (vz_pwm >= 1.0f)
                     vz_pwm -= 1.0f;

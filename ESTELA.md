@@ -261,3 +261,4 @@ Compilar (la toolchain y el SDK de JieLi están en la copia de `compilacion/`, f
 - **0.4.2**: suites en el aparato: `est_sui`/`est_sui_sig`, `est_suite_plan` (flujo 19), `est_mov_semilla`, `est_gen_mov` (regenera el 1.º si hace falta el gancho), `est_suite_toca` (flujo 21; no en la cadena del simulador), ALGO `PREF_SUITE`/`PREF_SIN`; favorito de suite: `rsv[0]` bit 0; historial `hs_sui`/`hs_mov`. Host: `suite S`, `algo 6`, expects `suite_mov`, `suite_n`, `sui_lo`, `fav0_suite`.
 - **0.4.2.1**: AL AZAR sin suites; `PREF_AVECES` (A VECES SUITE) sustituye a `PREF_SIN`.
 - **0.4.3**: `su_n` 3 o 4 (Aventura, forma acabada en cumbre, P 0,5; tiradas al final del flujo 19); `est_suite_plan(semilla, var)`; el guiño final, en el último movimiento.
+- **0.4.3.1**: VC_CANTO segunda sierra 0,45 a +3 cents; VC_FLANGER realimentación 0,25, mezcla 0,8/0,45, barrido 2-3,5 ms.
