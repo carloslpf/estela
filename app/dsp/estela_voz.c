@@ -65,7 +65,7 @@ static float vz_inc[VZ_N][STR_SB], vz_idt[VZ_N][STR_SB], vz_amp[VZ_N][STR_SB + 1
 static float vz_pa[VZ_N][STR_SB];               /* 0.2.27: el coeficiente del phaser */
 static float vz_wow, vz_wow2;                   /* 0.2.27: las fases del temblor de cinta */
 static uint8_t vz_azar = VC_THEREMIN;           /* 0.2.27: el color que sorteó la canción */
-volatile uint8_t en_cfase_nueva;                /* 0.4.1 (estudio): las cuerdas con fase, sin el batido */
+volatile uint8_t en_cfase_nueva = 1;              /* 0.4.1 (estudio): las cuerdas con fase, sin el batido */
 volatile uint8_t en_fase_suave;                 /* 0.4.1 (estudio; Carlos: la melodía con "un vaivén de un pico que sube y
                                                  * baja"): el phaser de los colores con fase, más suave: menos realimentación,
                                                  * menos mezcla y un recorrido de 1,3 octavas en vez de 3,3 */

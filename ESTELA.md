@@ -256,3 +256,5 @@ Compilar (la toolchain y el SDK de JieLi están en la copia de `compilacion/`, f
 - **0.3.12**: `c->doce` (12/8): 40 % de las 6/8 con `ESC_POLI` (segunda tirada del flujo 16); acordes ×2 como la Deriva; bombo solo en el paso 0. Host `compas 128`. El 5/4 se probó (commit 053a58c) y se revirtió.
 - **0.3.13**: RAM: `ESC_MAXMEL` 240, `ESC_MAXIMI` 140, `ESC_MAXACS` 150, `ESC_MAXMARCAS` 80, `ESC_MAXFX` 64 (máximos medidos 163/91/105/55/37 en 120 000 canciones); `vz_hbuf` y `vz_fl` con `EN_POOL`. El pool debe dejar 8 KB libres (comprobación del build). Pendiente: `ar_haas_d` llega a 1058 > `HAAS_N` 1024.
 - **0.3.13.1**: `ar_haas_d` limitado a `HAAS_N - 2`.
+- **0.4.0 (estudio)**: suites (`esc_suite`, host `suite S`, `expect suite`/`tonmodo`); sin activar en el aparato.
+- **0.4.1**: `gen_efectos_mas` (flujo 20, `esc_mas_fx`, solo gen 2); `ESC_MAXFX` 96; `en_cfase_nueva` (cuerdas con fase sin batido). Estudio sin usar: `en_fase_suave`.

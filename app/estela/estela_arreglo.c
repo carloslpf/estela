@@ -641,7 +641,7 @@ static void gen_efectos(est_rng *r, esc_cancion *c)
  * cósmico por minuto, y el 85-95 % del tiempo sin ningún efecto (salvo la Deriva). Ahora: cósmicos en cada sección
  * (unos 2-3 por minuto, en compases sin melodía si los hay) y un lecho suave de olas en estrofas y estribillos de los
  * tranquilos; en los rítmicos, la subida antes de cada estribillo y viento suave en el puente */
-int esc_mas_fx;
+int esc_mas_fx = 1;                             /* 0.4.1: activado (Carlos lo prueba en el aparato) */
 static void gen_efectos_mas(esc_cancion *c)
 {
     est_rng r;
@@ -1022,7 +1022,7 @@ void esc_arreglar(esc_cancion *c)
     }
     if (c->crece) arreglo_crece(c, hay_arp, hay_seq);
     gen_efectos(&r, c);
-    if (esc_mas_fx) gen_efectos_mas(c);                 /* 0.4.1 (estudio) */
+    if (esc_mas_fx && c->gen == 2) gen_efectos_mas(c);  /* 0.4.1: solo el generador v2 (Clásico no cambia) */
     gen_escalera(c);                                    /* 0.3.6 (flujo 15) */
     gen_poli(c);                                        /* 0.3.10 (flujo 17) */
     /* 0.3.4 preparaba la modulación con una subida y una caída de ruido; 0.3.5 (Carlos: el ruido sonaba dos veces y
