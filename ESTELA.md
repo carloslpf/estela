@@ -251,3 +251,4 @@ Compilar (la toolchain y el SDK de JieLi están en la copia de `compilacion/`, f
 - **0.3.10**: polimetría: `arr.ciclo[3]` (arpegio, grave contra/escalera, secuencia), `gen_poli` (flujo 17), bit de perfil `ESC_POLI` 0x08 (el estilo pasa a los bits 0-2); `ciclo_de` en `esc_nota_arreglo` (también el eco). Pantalla "POLI" (provisional). Host `ciclo A C S`, `expect poli`. `generador_v2.amb` con el perfil +8.
 - **0.3.10.1**: en 6/8 la percusión es solo el bombo en 1 y 4 (tras `gen_percusion`, sin cambiar el azar). Host `perc68 0|1|2` (solo bombo / la de la 0.3.9 / sin).
 - **0.3.10.2**: `gen_poli`: Pulso 0,55, Hipnótico 0,7 (antes 0,35 y 0,5).
+- **0.3.10.3**: `project_fresh` pone `proj.variedad = 0` (MEDIO) al encender (no en el simulador). Estudio 0.3.11 dentro, inactivo: `esc_motivo` (host `motivo N`, `expect temacm`, `comprobar_canciones -m N`).
