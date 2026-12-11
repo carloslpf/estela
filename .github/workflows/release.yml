@@ -4,9 +4,9 @@
 # (charlesvestal/fm1-x0x#25, by Kerem Kilic) and Melodee's (keremimo/melodee 4f5fb6d).
 name: Build and attest firmware
 
+# ESTELA 1.0.0: only by hand for now (no build on a tag): `repo` and `install` in app/fm1.toml are still to be set,
+# and ESTELA's packages are attached to its releases by hand (BUILDING.md, Publishing a release).
 on:
-  push:
-    tags: ['v[0-9]*']
   workflow_dispatch:
 
 permissions:

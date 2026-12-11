@@ -45,6 +45,18 @@ On Linux x86-64 the toolchain runs natively and no container is needed.
 web/app/build.sh              # the web app (the engine alone, for phone and desktop): app/build/app/
 ```
 
+### Language
+
+The screen text in the source is in Spanish (ESTELA was written in Spanish). The English firmware, the one
+published, is built from a translated copy of the tree:
+
+```
+cp -r app tools tests build.sh firmware.json /some/copy/ && ln -s "$PWD/base" /some/copy/base
+cd /some/copy && python3 tools/ingles.py app && ./build.sh
+```
+
+`tools/ingles.py` replaces every screen string with its English one, and names any it no longer finds.
+
 `JIELI_TOOLCHAIN` and `AC79_SDK` override the default locations (`~/.jieli/toolchain`, `~/fw-AC79_AIoT_SDK`),
 `PYTHON` the Python that runs the build. The build also checks the image, RAM and pool sizes, that register access
 stays in felucca-bsp, and that no double-precision code is linked.
@@ -78,8 +90,9 @@ firmware back from a Mac. Holding REC while switching on also opens the update m
 
 ## Publishing a release
 
-*This section is AMB-1's process, kept for when ESTELA has its own public repository: the repository, the
-site and `repo` and `install` in `app/fm1.toml` are still to be set.*
+*ESTELA 1.0.0 was released by hand: the English package built as above, attached to a GitHub release. The process
+below is AMB-1's, kept for later: `repo` and `install` in `app/fm1.toml` are still to be set, and the workflow
+runs only by hand until then.*
 
 A release is built on GitHub from its tag, so anyone can check that the package came from this source:
 `.github/workflows/release.yml` calls the shared FM-1 builder,

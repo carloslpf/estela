@@ -6,7 +6,7 @@ está en `../../DISENO.md`; las pruebas, en `../PRUEBAS.md`.
 
 Compilar (la toolchain y el SDK de JieLi están en la copia de `compilacion/`, fuera de este árbol):
 
-    T="/home/carlos/Mi Firmware Mvave Fm1/compilacion/fm1-amb/base/.toolchain"
+    T=<la carpeta de la toolchain>/.toolchain
     JIELI_TOOLCHAIN="$T/jieli/toolchain" AC79_SDK="$T/ac79-sdk" ./build.sh       # app/build/estela.fwsc
     JIELI_TOOLCHAIN="$T/jieli/toolchain" AC79_SDK="$T/ac79-sdk" sh tests/run_tests.sh
     app/build/host/estela_host tests/escucha/escucha.amb ../escuchas/X.Y.Z    # 4 min a WAV en el simulador
@@ -278,3 +278,4 @@ Compilar (la toolchain y el SDK de JieLi están en la copia de `compilacion/`, f
 - **0.4.7.2**: autor Carlos Lopez-Paez en las cabeceras; sonido de melodía 7 "Modular" (antes "Synthi").
 - **0.4.8**: barra del teclado en la Mezcla (`en_tk_nivel`), P_TKOCT, 8 sonidos de teclado (TK_SOLISTA con 4 polos y phaser), timbre de la secuencia en el mando 1; PROJ_FORMAT 12.
 - **0.4.9**: Sonido de la melodía "Tu" (P_MELSON 12, en_tu, proj.PROJ_TU = rsv[0]): el teclado toca la melodía.
+- **1.0.0**: la primera publicada. En inglés con `tools/ingles.py` (BUILDING.md, Language); también en castellano. El remoto de AMB-1 pasa a `upstream`; el workflow de release, solo a mano.
