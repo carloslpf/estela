@@ -141,6 +141,7 @@ extern volatile uint8_t en_tk_n;
 /* 0.2.3: el nivel de cada capa de la canción (0..1, en el orden de CAPA_*: pad, melodía, bajo, arpegio, secuencia,
  * ruido, cósmicos, percusión) */
 extern volatile float en_capa[8];
+extern volatile uint8_t en_tu;                  /* ESTELA 0.4.9: la melodía la tocas tú */
 extern volatile float en_tk_nivel;              /* ESTELA 0.4.8: el nivel del teclado, para su barra */
 /* 0.2.4: la atmósfera: bruma, viento, olas, barrido y el brillo del viento; el cósmico que suena (1 láser, 2 gorjeo,
  * 3 meteoritos, 4 sonda; 0 ninguno), su envolvente, paneo (-1..1) y progreso (0..1) */

@@ -265,7 +265,7 @@ static void capas_publicar(uint32_t n)
     for (i = 0; i < NSTR; i++)
         if (sv[i].on == 1)
             v[CAPA_PAD] = fm_maxf(v[CAPA_PAD], sv[i].amp);
-    v[CAPA_MEL] = vz[0].env;
+    v[CAPA_MEL] = en_tu ? en_tk_nivel : vz[0].env;   /* 0.4.9: con "Tu", lo que tocas */
     v[CAPA_BAJO] = bass.rest || !en_playing ? 0.0f : fm_minf(bass.amp * 1.5f, 1.0f);
     v[CAPA_ARP] = ar[0].env * ar[0].gain;
     v[CAPA_SEQ] = ar[1].env * ar[1].gain;

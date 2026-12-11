@@ -106,6 +106,8 @@ int app_expect(const char *what, int *got)
         g = en_cc_r4;
     else if (!strcmp(what, "mel_color"))         /* ESTELA 0.2.27: el sonido de la melodía (VC_*) */
         g = en_mel_color;
+    else if (!strcmp(what, "tu"))                /* ESTELA 0.4.9: la melodía la tocas tú (motor) y guardado (x10) */
+        g = en_tu + 10 * proj.PROJ_TU;
     else if (!strcmp(what, "teclado"))           /* ESTELA 0.2.21: las voces del teclado que suenan */
         g = en_tk_n;
     else if (!strcmp(what, "seed_azar")) {       /* ESTELA 0.2.19: 1 si la que suena no es la siguiente de la cadena fija */

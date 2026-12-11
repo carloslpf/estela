@@ -38,7 +38,7 @@ static const en_param_t PARAMS[P_NPARAMS] = {
     {"Melody", 0, 100, 70},   {"Arp mid", 0, 100, 70},  {"Arp low", 0, 100, 70},  {"Arp high", 0, 100, 70},   /* ESTELA 0.2.14 */
     {"Pad bright", 0, 100, 50}, {"Mel bright", 0, 100, 50}, {"Mel echo", 0, 100, 50}, {"Vibrato", 0, 100, 50},
     {"Seq filter", 0, 100, 50}, {"Seq echo", 0, 100, 50},   /* ESTELA 0.2.15: 50 = como sonaba */
-    {"Mel sound", 0, 11, 0},   /* ESTELA 0.2.27: 0 al azar, 1-8 un color (0.2.30: y el metal) */
+    {"Mel sound", 0, 12, 0},   /* ESTELA 0.2.27: 0 al azar, 1-8 un color (0.2.30: y el metal; 0.4.9: 12, "Tu") */
     {"Keys", 0, 100, 70},     {"Keys sound", 0, 7, 0},  {"Keys bright", 0, 100, 50}, {"Keys echo", 0, 100, 50},   /* 0.2.30 */
     {"Arp timbre", 0, 6, 0},  {"Seq timbre", 0, 4, 0},
     {"Noise", 0, 100, 70},    {"Cosmic", 0, 100, 70},   /* ESTELA 0.3.1: 70 = como sonaba */
@@ -116,9 +116,9 @@ void en_param_text(int i, int v, char *b)
     else if (i == P_ROOT)
         s = EN_NOTE_NAME[(unsigned)v < 12u ? v : 0];
     else if (i == P_MELSON) {                   /* ESTELA 0.2.27 */
-        static const char *const SON[12] = {"Al azar", "Theremin", "Lead", "Flauta", "Lead fase", "Cuerdas", "Coro",
-                                            "Modular", "Metal", "Flanger", "PWM", "Canto"};   /* 0.3.8 */
-        s = SON[(unsigned)v < 12u ? v : 0];
+        static const char *const SON[13] = {"Al azar", "Theremin", "Lead", "Flauta", "Lead fase", "Cuerdas", "Coro",
+                                            "Modular", "Metal", "Flanger", "PWM", "Canto", "Tu"};   /* 0.3.8; 0.4.9: Tu */
+        s = SON[(unsigned)v < 13u ? v : 0];
     } else if (i == P_TKSON) {                  /* ESTELA 0.2.30 */
         static const char *const TS[8] = {"Sierra", "Organo", "Suave", "Pulso", "Solista", "Piano", "Cuerdas", "Flauta"};
         s = TS[(unsigned)v < 8u ? v : 0];
@@ -467,6 +467,7 @@ static float arp_lv = 1.0f, arp_fk = 1.0f, arp_eco = 1.0f, seq_lv = 1.0f, perc_l
              mel_lv = 1.0f, arpm_lv = 1.0f, arpg_lv = 1.0f, arpa_lv = 1.0f,   /* 0.2.14: la Mezcla */
              pad_bri = 0.0f, mel_bk = 1.0f, mel_eco = 1.0f, mel_vib = 1.0f, seq_fk = 1.0f, seq_eco = 1.0f;   /* 0.2.15 */
 static uint8_t mel_son;                         /* ESTELA 0.2.27: el sonido de la melodía (0 al azar) */
+volatile uint8_t en_tu;                         /* ESTELA 0.4.9: la melodía la tocas tú (Sonido "Tu") */
 static void vz_color_set(void);
 static uint8_t tk_son;                          /* ESTELA 0.2.30: el teclado */
 static int8_t tk_oct;                           /* ESTELA 0.4.8: su octava */
@@ -1293,7 +1294,7 @@ static void apply(int p, int v)
     case P_MELVIB: mel_vib = (float)v * (1.0f / 50.0f); break;
     case P_SEQF: seq_fk = fm_exp2f((float)(v - 50) * (1.0f / 40.0f)); break;
     case P_SEQECO: seq_eco = (float)v * (1.0f / 50.0f); break;
-    case P_MELSON: mel_son = (uint8_t)v; vz_color_set(); break;   /* ESTELA 0.2.27 */
+    case P_MELSON: en_tu = v == 12; mel_son = (uint8_t)(v == 12 ? 0 : v); vz_color_set(); break;   /* ESTELA 0.2.27 */
     case P_TKLV: tk_lv = lv70(v); break;       /* ESTELA 0.2.30: el teclado */
     case P_TKSON: tk_son = (uint8_t)v; break;
     case P_TKOCT: tk_oct = (int8_t)v; break;  /* ESTELA 0.4.8 */

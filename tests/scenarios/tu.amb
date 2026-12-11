@@ -1,0 +1,30 @@
+# ESTELA 0.4.9 (Carlos): la melodia la tocas tu: Mezcla, MELODIA, mando 1 (Sonido) al final, "Tu". La melodia y su
+# segunda voz no suenan, el teclado ocupa su sitio; se queda al apagar y al viajar a un favorito
+wait 3000
+tap ENV
+turn SELECT -20
+turn SELECT 1
+turn K1 20
+expect par38 12
+expect tu 11
+shot tu.png
+press SAVE
+wait 1200
+release SAVE
+wait 200
+expect nfav 1
+reboot
+wait 300
+expect par38 12
+expect tu 11
+key 5 down
+wait 200
+expect teclado 1
+key 5 up
+# otro sonido: vuelve la melodia
+tap ENV
+turn SELECT -20
+turn SELECT 1
+turn K1 -1
+expect par38 11
+expect tu 0

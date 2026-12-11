@@ -81,7 +81,7 @@ typedef struct {
                                           * guardado antes trae 0: el v2, MEDIO); est_variedad() lo da como VAR_* */
     uint8_t rsv0;
     slot_t slot[NPIECES];                /* every piece as it was left (Tune and MIDI out are global) */
-    uint8_t rsv[16];                     /* room to grow */
+    uint8_t rsv[16];                     /* room to grow (ESTELA 0.4.9: rsv[0], PROJ_TU) */
     /* ESTELA 0.2.8 (DISENO.md §9.1): el Registro, las canciones favoritas. Al final del objeto: lo guardado por la
      * 0.2.6 y la 0.2.7 (más corto) se carga con el Registro vacío */
     uint8_t nfav, rsv1[3];
@@ -89,6 +89,8 @@ typedef struct {
 } project_t;
 
 extern project_t proj;
+#define PROJ_TU rsv[0]                   /* ESTELA 0.4.9 (Carlos): la melodía la tocas tú (Mezcla, Melodía, Sonido "Tu");
+                                          * se queda al apagar, como Afinar y MIDI */
 
 void project_defaults(void);
 int project_load(void);                  /* 0 = loaded; else defaults are in place */

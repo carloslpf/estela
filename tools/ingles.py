@@ -41,7 +41,7 @@ ui=[
 ("INICIO","INTRO"),("ESTROFA","VERSE"),("ESTRIBILLO","CHORUS"),("PUENTE","BRIDGE"),("FINAL","ENDING"),
 ("RUMBO A LA SIGUIENTE","HEADING TO THE NEXT"),("LLEGADA","ARRIVAL"),("SEMILLA ","SEED "),("semilla nueva","new seed"),
 ("manten SAVE para guardar la que suena","hold SAVE to save the song playing"),
-("BAJ","BAS"),("RUI","NOI"),("TEC","KEY"),(" compas"," bar"),(" compases"," bars"),
+("BAJ","BAS"),("RUI","NOI"),("TEC","KEY"),("TU","YOU"),(" compas"," bar"),(" compases"," bars"),
 ("sin arpegio","no arpeggio"),("acido","acid"),("puerta","gate"),("rodante","rolling"),("eco","echo"),
 ("burbuja","bubble"),
 ("BURBUJAS","BUBBLES"),("ANILLO","RING"),("NEBULOSA","NEBULA"),("SONDA","PROBE"),("ONDA CORTA","SHORTWAVE"),("FILTRO","FILTER"),("VOCES","VOICES"),("PLANEO","GLIDE"),("ARMONICOS","HARMONICS"),
@@ -75,7 +75,7 @@ EXTRA_UI = [('"Lab", "La", "Sib", "Si"}', '"Lab", "La", "Sib", "B"}'),
              "        d[i] = (char)(s[i] >= 'a' && s[i] <= 'z' && !(s[i] == 'b' && i && s[i - 1] >= 'A' && s[i - 1] <= 'G' &&\n"
              "                      !(s[i + 1] >= 'a' && s[i + 1] <= 'z')) ? s[i] - 32 : s[i]);")]
 tr('ui.c', ui + [("Si", "Yes")], EXTRA_UI)
-AMB=[("1 comp","1 bar"),("2 comp","2 bars"),("4 comp","4 bars"),("Al azar","Random"),("Flauta","Flute"),("Lead fase","Phase lead"),("Cuerdas","Strings"),("Coro","Choir"),("Canto","Vocal"),
+AMB=[("1 comp","1 bar"),("2 comp","2 bars"),("4 comp","4 bars"),("Al azar","Random"),("Flauta","Flute"),("Lead fase","Phase lead"),("Cuerdas","Strings"),("Coro","Choir"),("Canto","Vocal"),("Tu","You"),
 ("Sierra","Saw"),("Organo","Organ"),("Suave","Soft"),("Pulso","Pulse"),("Solista","Lead"),("Burbuja","Bubble"),("Si","Yes"),
 ("Nebulosa","Nebula"),("Orbita","Orbit"),("Cometa","Comet"),("Vacio","Void"),("Marea","Tide"),("Deriva","Drift")]
 tr('dsp/amb.c', AMB)

@@ -684,9 +684,11 @@ static void render_voices(uint32_t n)
                                                  * color, a la misma sonoridad (LUFS, dos canciones, 2 min de melodía
                                                  * sola cada una: había 4,4 dB entre el coro y el PWM) */
             static const float GN[VC_N] = {0.95f, 1.23f, 1.18f, 1.07f, 1.08f, 1.42f, 1.04f, 1.22f, 0.99f, 0.86f, 1.32f};
-            EN_FAR(voz_kernel)(n, k, (k ? 0.3f : 0.48f * GN[v->color < VC_N ? v->color : 0]) * mel_lv);   /* 0.2.14: Melodía (Mezcla) */
+            if (!en_tu)                         /* 0.4.9: con "Tu" la melodía y su segunda voz siguen (la canción no cambia),
+                                                 * pero no suenan: la tocas tú */
+                EN_FAR(voz_kernel)(n, k, (k ? 0.3f : 0.48f * GN[v->color < VC_N ? v->color : 0]) * mel_lv);   /* 0.2.14: Melodía (Mezcla) */
         }
         if (!k)
-            en_mel_pitch = v->pitch + v->bend, en_mel_env = v->env;   /* la melodía, ~1 dB sobre el pad (medido en el simulador) */
+            en_mel_pitch = v->pitch + v->bend, en_mel_env = en_tu ? 0.0f : v->env;   /* la melodía, ~1 dB sobre el pad (medido en el simulador) */
     }
 }

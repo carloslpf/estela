@@ -282,6 +282,8 @@ static void knob_set(int k, int v)
     if (k < P_NPARAMS) {
         proj.par[k] = (int16_t)v;
         en_set(k, v);
+        if (k == P_MELSON)                       /* 0.4.9: "Tu" se guarda */
+            proj.PROJ_TU = v == 12;
     } else if (k == K_LEDS) {
         proj.leds = (uint8_t)v;
     } else if (k == K_VAR) {                     /* 0.3.0: la siguiente, otra vez con la variedad nueva */
@@ -538,8 +540,8 @@ static void reg_viajar(void)
         est_sin_mel3 = (f->rsv[0] & 2u) ? 0u : s;   /* 0.4.7: uno de antes suena como se guardó */
         if (f->mandos) {                         /* 0.2.16: el favorito trae sus mandos */
             for (p = 0; p < P_NPARAMS && p < FAV_NPAR; p++)
-                if (!fav_global(p))
-                    knob_set(p, f->par[p]);
+                if (!fav_global(p) && !(p == P_MELSON && (proj.PROJ_TU || f->par[p] == 12)))
+                    knob_set(p, f->par[p]);      /* 0.4.9: "Tu" no lo cambia un favorito */
         }
     } else {
         s = est_semilla_nueva(plat_ms() ^ ui.keys << 7);
@@ -1819,9 +1821,11 @@ static void draw_capas(void)
     for (k = 0; k <= CAPA_N; k++) {             /* 0.4.8: y la novena, el teclado (siempre en la canción; suena si tocas) */
         const int tec = k == CAPA_N;
         const int32_t x = 6 + k * 26, w = 14, cx = x + w / 2;
-        const int en = tec || capa_en_cancion(c, k), ahora = tec ? en_tk_n > 0 : en && esc_capa_activa(c, k, en_song_pos);
+        const int tu = k == CAPA_MEL && en_tu;  /* 0.4.9: con "Tu", la barra MEL es lo que tocas */
+        const int en = tec || tu || capa_en_cancion(c, k),
+                  ahora = tec || tu ? en_tk_n > 0 : en && esc_capa_activa(c, k, en_song_pos);
         const int nivel = (int)(fm_clampf(tec ? en_tk_nivel : en_capa[k], 0.0f, 1.0f) * (float)CAPA_SEG + 0.5f);
-        const int ent = en && !tec ? capa_entra(c, k, 8) : 0;
+        const int ent = en && !tec && !tu ? capa_entra(c, k, 8) : 0;
         int s;
         uint16_t col = tec ? K_TEC : CAPA_COLOR[k];
         if (ahora)                              /* encima: suena (estrella) o va a entrar (anillo) */
@@ -1852,7 +1856,7 @@ static void draw_capas(void)
             }
             cv_rect(x + w - 1, vy - 1, 5, 3, K_TEXT);
         }
-        text_c(cx, CAPA_Y0 + CAPA_SEG * 4 + 3, &FONT_XS, CAPA_CORTO[k], en ? col : K_LINE);
+        text_c(cx, CAPA_Y0 + CAPA_SEG * 4 + 3, &FONT_XS, tu ? "TU" : CAPA_CORTO[k], en ? col : K_LINE);
     }
     if (vol_reciente || pk < 0) {               /* 0.2.14.1: el volumen de la elegida (o siempre, si nada va a entrar) */
         char t[32], *p = t, v[8];

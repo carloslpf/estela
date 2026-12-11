@@ -21,6 +21,8 @@ static void take(const slot_t *s)                /* a piece's settings into play
         if (!global_par(p))
             proj.par[p] = s->par[p];
     proj.pool = s->pool;
+    if (proj.PROJ_TU)                            /* ESTELA 0.4.9: "Tu" se queda (al apagar, al cambiar de pieza) */
+        proj.par[P_MELSON] = 12;
 }
 
 static void keep(void)                           /* the piece playing, into its slot */
@@ -323,7 +325,7 @@ int project_load(void)
 /* ESTELA 0.3.3 (Carlos): lo que se toca en una sesión (volúmenes, octavas, filtros...) no se queda al apagar: al
  * encender, todos los mandos vuelven a la receta. Se conservan Afinar y MIDI (globales), las Luces y el
  * Registro (los favoritos, con sus mandos: al viajar a uno, vuelven los suyos). 0.3.10.3: la Variedad vuelve a MEDIO. */
-void project_fresh(void)
+void project_fresh(void)                         /* (0.4.9: y "Tu", en take) */
 {
     int i;
     for (i = 0; i < NPIECES; i++)

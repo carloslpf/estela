@@ -100,7 +100,7 @@ static void tk_on(int n, int vel)
     }
     tk[v].f = 2.0f * fm_sin_pi(FM_PI * fm_minf(fc * (1.0f / EN_SR), 0.12f));
     tk[v].tgt = 0.25f + 0.75f * (float)vel * (1.0f / 127.0f);
-    pn = PAN[v];
+    pn = en_tu ? 0.25f * PAN[v] : PAN[v];        /* 0.4.9: con "Tu", el teclado es la melodía: al centro */
     tk[v].pl = fm_cosf((pn + 1.0f) * (FM_PI / 4.0f));
     tk[v].pr = fm_sinf((pn + 1.0f) * (FM_PI / 4.0f));
     midi(0x9B, (uint32_t)n, (uint32_t)vel);
@@ -132,7 +132,8 @@ EN_RAM static void tk_kernel(uint32_t n, int k, float g)
     uint32_t j;
     float ph = a->ph, s1 = a->s1, s2 = a->s2, env = a->env, ph2 = a->ph2;
     const float inc = a->inc, idt = a->idt, f = a->f, tgt = a->tgt, c = tgt > env ? tk_ka : tk_kr, pl = a->pl * g,
-                pr = a->pr * g, eco = 0.5f * tk_eco;
+                pr = a->pr * g, eco = en_tu ? 0.55f * mel_eco * tk_eco : 0.5f * tk_eco,
+                rev = en_tu ? 0.45f : 0.6f;     /* 0.4.9: con "Tu", el eco y la reverb de la melodía */
     const uint8_t son = (uint8_t)(tk_son % TK_NSON);
     float mph = a->mph;
     uint32_t rs = a->rs;
@@ -204,7 +205,7 @@ EN_RAM static void tk_kernel(uint32_t n, int k, float g)
         mixl[j] += x * pl;
         mixr[j] += x * pr;
         esend[j] += x * g * eco;
-        rsend[j] += x * g * 0.6f;
+        rsend[j] += x * g * rev;
     }
     a->ph = ph;
     a->ph2 = ph2;
@@ -244,7 +245,8 @@ static void render_teclado(uint32_t n)
     }
     for (k = 0; k < TK_N; k++)
         if (tk[k].tgt > 0.0f || tk[k].env > 0.0f) {
-            EN_FAR(tk_kernel)(n, k, 0.20f * tk_lv);   /* 0.2.30: su nivel (70 = como sonaba) */
+            EN_FAR(tk_kernel)(n, k, (en_tu ? 0.30f : 0.20f) * tk_lv);   /* 0.2.30: su nivel (70 = como sonaba); 0.4.9:
+                                                                           * con "Tu", delante, donde iba la melodía */
             nv = fm_maxf(nv, tk[k].env);
         }
     nv = fm_minf(nv * tk_lv, 1.0f);      /* 0.4.8: la barra, como las de las capas: sube al momento, cae en 0,3 s */
