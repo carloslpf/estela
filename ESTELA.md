@@ -274,3 +274,4 @@ Compilar (la toolchain y el SDK de JieLi están en la copia de `compilacion/`, f
 - **0.4.6.3**: CY 66, etiquetas de notas a CR+11, RUTA_Y 127.
 - **0.4.7**: `esc_mel3` (1): carácter melódico (flujo 22, `mc`) y elección entre las 5 mejores (`mc_top`); `est_sin_mel3` para favoritos sin rsv[0] bit 1.
 - **0.4.7.1**: EN_SHED_UP 72, EN_SHED_DOWN 58 (antes 62/50).
+- **1.0 (preparación)**: LICENSING.md, NOTICE, README.md, BUILDING.md y docs/MANUAL.md de ESTELA, en inglés; capturas en inglés en docs/img (las de AMB-1, fuera); cabecera "Modificado para ESTELA" en los ficheros de AMB-1 cambiados; fm1.toml: descripción, captura y créditos. `tools/ingles.py`: el bemol no se vuelve mayúscula ("Bb", no "BB"). El .fwsc no cambia.

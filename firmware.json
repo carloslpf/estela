@@ -5,13 +5,13 @@
   "author": "ESTELA authors; AMB-1 by Charles Vestal",
   "license": "MPL-2.0",
   "tagline": "Generative space ambient for the FM-1 (based on AMB-1)",
-  "description": "ESTELA turns the M-VAVE FM-1 into a generative space ambient machine. Version 0.2.30: teclado, timbres y registro de 4",
+  "description": "ESTELA turns the M-VAVE FM-1 into a generative space ambient machine: it writes and plays songs by itself, with verses, choruses and a returning theme, over a string machine, a singing lead, arpeggios, a rhythm box and cosmic sounds. Any song can be saved and played again from its seed.",
   "tags": ["ambient", "generative", "experimental"],
-  "screenshot": "docs/img/screen-garden.png",
+  "screenshot": "docs/img/screen-voyage.png",
   "hardware": {
     "models": ["FM-1"],
     "flash": ["856014", "B36014"],
     "features": ["usb-audio-in", "screen-reader"]
   },
-  "credits": "Based on AMB-1 by Charles Vestal (MPL-2.0). Built on fm1-base and felucca-bsp, from Felucca by Leo Kuroshita (Hügelton Instruments)."
+  "credits": "Based on AMB-1 by Charles Vestal (MPL-2.0); CPU guard after SAMSARA by Tomorrow's Man. Built on fm1-base and felucca-bsp, from Felucca by Leo Kuroshita (Hügelton Instruments)."
 }

@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: MPL-2.0
+# Copyright (C) 2026 the ESTELA authors
 # ESTELA: genera la versión en inglés de los textos de pantalla (Carlos, 0.4.6: "guardate todos los archivos de texto en
 # ingles"). El desarrollo sigue en castellano hasta la 1.0; esto traduce una copia del árbol:
 #   python3 tools/ingles.py <copia>/app      (y luego ./build.sh en esa copia)
@@ -67,7 +69,11 @@ ui=[
 EXTRA_UI = [('"Lab", "La", "Sib", "Si"}', '"Lab", "La", "Sib", "B"}'),
             ('warn("NO HAY", "ANTERIOR")', 'warn("NO PREVIOUS", "SONG")'),
             ('L("BRILLO, DENSIDAD, DERIVA,"); L(" ESPACIO");', 'L("BRIGHT, DENSITY, DRIFT, SPACE");'),
-            ('L("ECO, TIEMPO DE ECO,"); L(" REVERB, TAMANO");', 'L("ECHO, ECHO TIME, REVERB, SIZE");')]
+            ('L("ECO, TIEMPO DE ECO,"); L(" REVERB, TAMANO");', 'L("ECHO, ECHO TIME, REVERB, SIZE");'),
+            # 1.0: en mayúsculas, el bemol inglés no se vuelve B ("Bb" -> "BB"): una b tras A-G, al final, se queda
+            ("        d[i] = (char)(s[i] >= 'a' && s[i] <= 'z' ? s[i] - 32 : s[i]);",
+             "        d[i] = (char)(s[i] >= 'a' && s[i] <= 'z' && !(s[i] == 'b' && i && s[i - 1] >= 'A' && s[i - 1] <= 'G' &&\n"
+             "                      !(s[i + 1] >= 'a' && s[i + 1] <= 'z')) ? s[i] - 32 : s[i]);")]
 tr('ui.c', ui + [("Si", "Yes")], EXTRA_UI)
 AMB=[("1 comp","1 bar"),("2 comp","2 bars"),("4 comp","4 bars"),("Al azar","Random"),("Flauta","Flute"),("Lead fase","Phase lead"),("Cuerdas","Strings"),("Coro","Choir"),("Canto","Vocal"),
 ("Sierra","Saw"),("Organo","Organ"),("Suave","Soft"),("Pulso","Pulse"),("Burbuja","Bubble"),("Si","Yes"),

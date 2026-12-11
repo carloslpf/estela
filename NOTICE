@@ -1,0 +1,17 @@
+ESTELA, generative space ambient firmware for the M-VAVE FM-1
+Copyright (C) 2026 the ESTELA authors. MPL-2.0 (LICENSE).
+
+Based on AMB-1, Copyright (C) 2026 Charles Vestal, MPL-2.0 (https://github.com/charlesvestal/fm1-amb).
+The CPU guard follows SAMSARA's, Copyright (C) 2026 Tomorrow's Man, MPL-2.0
+(https://github.com/tomorrowsman/fm1-samsara).
+Built on fm1-base (Copyright (C) 2026 the fm1-base contributors) and felucca-bsp, from Felucca by Leo Kuroshita
+(Hügelton Instruments), MPL-2.0; base/LICENSING.md and base/NOTICE list every part.
+
+The firmware package (.fwsc) also contains:
+- uboot.boot, cfg_tool.bin and eq_cfg_hw.bin from the JieLi AC79 AIoT SDK, Copyright (c) Zhuhai Jieli Technology
+  Co., Ltd., Apache License 2.0 (base/LICENSES/Apache-2.0.txt), https://gitee.com/Jieli-Tech/fw-AC79_AIoT_SDK;
+  unchanged.
+- The Barlow Semi Condensed font (The Barlow Project Authors) and the Terminus font (Dimitar Toshkov Zhekov), SIL Open
+  Font License 1.1 (base/assets/fonts/Barlow-OFL.txt, base/assets/fonts/Terminus-LICENSE.txt), rendered to bitmaps.
+
+LICENSING.md says where each part comes from.
