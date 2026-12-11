@@ -134,8 +134,9 @@ A mixer with a bar for each layer: pad, melody, bass, arpeggios, sequence, noise
 | Keys | Sound | Bright | Echo | Octave |
 
 The melody's **Sound** is Random (the song chooses) or one voice: Theremin, Lead, Flute, Phase lead, Strings, Choir,
-Modular, Metal, Flanger, PWM or Vocal. The arpeggios' and sequence's **Timbre**: Random, Saw, Berlin, Bubble, Pulse,
-Organ or Metal. Your keys' **Sound**: Saw, Organ, Soft, Pulse, Bell, Piano, Strings or Flute; their **Octave**, −2 to +2.
+Modular, Metal, Flanger, PWM or Vocal; the last, **You**, is for playing the melody yourself (see
+[Playing along](#playing-along)). The arpeggios' and sequence's **Timbre**: Random, Saw, Berlin, Bubble, Pulse,
+Organ or Metal. Your keys' **Sound**: Saw, Organ, Soft, Pulse, Lead, Piano, Strings or Flute; their **Octave**, −2 to +2.
 
 ### Arpeggios (ARP)
 
@@ -216,6 +217,15 @@ PRESETS). A note outside the song's scale moves to the nearest note in it, so wh
 the song when its key changes.
 
 Hold a key and press **EDIT**: a new song in that key (the lowest key held).
+
+### You play the melody
+
+If you would rather play the melody yourself, turn the melody's **Sound** (Mix, *Melody*, knob 1) to the end: **You**.
+The song's melody and its second voice fall silent and everything else plays on; your keys move to the front, near
+the centre, with the melody's echo and reverb, and the melody's bar is labelled YOU. You stays when you change piece,
+travel to a favourite or switch off (it is saved like Tune and MIDI: when the music is paused for a moment, or when you
+save to the Logbook). Turn the knob back to any other sound and the melody returns. MIDI out still sends the song's
+melody on channel 5.
 
 ## MIDI and USB
 

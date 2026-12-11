@@ -23,7 +23,7 @@ every song of a single style would take about 35,000 years of listening, day and
 | EDIT | A new song now; hold a key while pressing it, a new song in that key |
 | ALGORITHM | The style of the songs to come: Ethereal, Pulse, Hypnotic, Drift, Chant, at random, or suites |
 | OCT− / OCT+ | Back and forward through the last 8 songs |
-| Keys | Play along: your notes stay in the song's scale |
+| Keys | Play along: your notes stay in the song's scale; eight sounds, or play the melody yourself (Mix, Melody, Sound: You) |
 | SAVE | Press: the Logbook of favourites; hold: save the song playing |
 | REC | Freeze: the song holds its chord; again, it goes on |
 | HOME · ENV · ARP · LFO · SEQ · FX · GLO | The pages: Voyage, Mix, Arpeggios, Bass, Sequence, Atmosphere, Settings |
