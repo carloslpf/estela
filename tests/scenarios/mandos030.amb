@@ -23,9 +23,9 @@ expect arp_tb3 4
 turn K1 -5
 expect arp_tb0 0
 expect arp_tb3 5
-# la secuencia, fija en pulso (4)
+# la secuencia, fija en pulso (4) (0.4.8: el timbre, en el mando 1)
 turn SELECT 1
-turn K4 4
+turn K1 4
 expect par44 4
 expect arp_tb1 3
 # un proyecto de la 0.2.29 (formato 8) se carga entero; lo nuevo, de la receta

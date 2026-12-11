@@ -119,7 +119,7 @@ on the right.
 ![The Mix](img/screen-mix.png)
 
 A mixer with a bar for each layer: pad, melody, bass, arpeggios, sequence, noise, cosmic, percussion, and your keys.
-**SELECT** picks a layer, **PRESETS** sets its volume, and the four knobs become that layer's own:
+**SELECT** picks a layer, **PRESETS** sets its volume (the white bar, KEY, is your keys), and the four knobs become that layer's own:
 
 | Layer | Knob 1 | Knob 2 | Knob 3 | Knob 4 |
 |---|---|---|---|---|
@@ -127,15 +127,15 @@ A mixer with a bar for each layer: pad, melody, bass, arpeggios, sequence, noise
 | Melody | Sound | Bright | Echo | Vibrato |
 | Bass | Level | Octave | Glide | |
 | Arpeggios | Timbre | Filter | Octave | Echo |
-| Sequence | Level | Filter | Echo | Timbre |
+| Sequence | Timbre | Filter | Echo | |
 | Noise | Level | Filter | Echo | Reverb |
 | Cosmic | Level | Filter | Echo | Pitch |
 | Percussion | Level | Tone | | |
-| Keys | Sound | Bright | Echo | |
+| Keys | Sound | Bright | Echo | Octave |
 
 The melody's **Sound** is Random (the song chooses) or one voice: Theremin, Lead, Flute, Phase lead, Strings, Choir,
 Modular, Metal, Flanger, PWM or Vocal. The arpeggios' and sequence's **Timbre**: Random, Saw, Berlin, Bubble, Pulse,
-Organ or Metal. Your keys' **Sound**: Saw, Organ, Soft or Pulse.
+Organ or Metal. Your keys' **Sound**: Saw, Organ, Soft, Pulse, Bell, Piano, Strings or Flute; their **Octave**, −2 to +2.
 
 ### Arpeggios (ARP)
 
