@@ -1141,7 +1141,7 @@ static void draw_header(void)
             int q = 0, nr = 0, i;
             static const char *const COLOR[11] = {"theremin", "lead", "flauta", "lead fase", "cuerdas", "coro", "modular", "metal",
                                                   "flanger", "pwm", "canto"};
-            static const char *const TKS[8] = {"sierra", "organo", "suave", "pulso", "campana", "piano", "cuerdas", "flauta"};
+            static const char *const TKS[8] = {"sierra", "organo", "suave", "pulso", "solista", "piano", "cuerdas", "flauta"};
             if (ui.mix_sel == 1) r[nr++] = COLOR[en_mel_color < 11 ? en_mel_color : 0];   /* 0.2.27: la melodía */
             else if (ui.mix_sel == MIX_TECLADO) r[nr++] = TKS[proj.par[P_TKSON] & 7];   /* 0.2.30 */
             else if (en_cc_r4) r[nr++] = "con 4'";   /* 0.2.30 */

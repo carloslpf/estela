@@ -120,7 +120,7 @@ void en_param_text(int i, int v, char *b)
                                             "Modular", "Metal", "Flanger", "PWM", "Canto"};   /* 0.3.8 */
         s = SON[(unsigned)v < 12u ? v : 0];
     } else if (i == P_TKSON) {                  /* ESTELA 0.2.30 */
-        static const char *const TS[8] = {"Sierra", "Organo", "Suave", "Pulso", "Campana", "Piano", "Cuerdas", "Flauta"};
+        static const char *const TS[8] = {"Sierra", "Organo", "Suave", "Pulso", "Solista", "Piano", "Cuerdas", "Flauta"};
         s = TS[(unsigned)v < 8u ? v : 0];
     } else if (i == P_COSALT) {                 /* ESTELA 0.3.2 */
         s = v < 0 ? "-1 oct" : v > 0 ? "+1 oct" : "Normal";

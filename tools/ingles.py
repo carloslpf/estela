@@ -35,7 +35,7 @@ ui=[
 ("jonico","Ionian"),("dorico","Dorian"),("frigio","Phrygian"),("lidio","Lydian"),("mixolidio","Mixolydian"),("eolico","Aeolian"),
 (" de 16"," of 16"),("VIAJE","VOYAGE"),("MEZCLA","MIX"),("ATMOSFERA","ATMOSPHERE"),("AJUSTES","SETTINGS"),("REGISTRO","LOGBOOK"),
 ("Etereo","Ethereal"),("Pulso","Pulse"),("Hipnotico","Hypnotic"),("Cantico","Chant"),
-("flauta","flute"),("lead fase","phase lead"),("cuerdas","strings"),("coro","choir"),("canto","vocal"),("sierra","saw"),("organo","organ"),("suave","soft"),("pulso","pulse"),("campana","bell"),("cuerdas","strings"),("flauta","flute"),
+("flauta","flute"),("lead fase","phase lead"),("cuerdas","strings"),("coro","choir"),("canto","vocal"),("sierra","saw"),("organo","organ"),("suave","soft"),("pulso","pulse"),("solista","lead"),
 ("con 4'","with 4'"),("remolino","whirl"),("rapida","fast"),("lenta","slow"),("cinta","tape"),("estereo","stereo"),("al compas","synced"),("seca","dry"),("Teclado","Keyboard"),("favoritos","favorites"),
 ("ARCO","ARCH"),("CRECE","GROW"),("TEMA","THEME"),("CONGELADO","FROZEN"),
 ("INICIO","INTRO"),("ESTROFA","VERSE"),("ESTRIBILLO","CHORUS"),("PUENTE","BRIDGE"),("FINAL","ENDING"),
@@ -76,7 +76,7 @@ EXTRA_UI = [('"Lab", "La", "Sib", "Si"}', '"Lab", "La", "Sib", "B"}'),
              "                      !(s[i + 1] >= 'a' && s[i + 1] <= 'z')) ? s[i] - 32 : s[i]);")]
 tr('ui.c', ui + [("Si", "Yes")], EXTRA_UI)
 AMB=[("1 comp","1 bar"),("2 comp","2 bars"),("4 comp","4 bars"),("Al azar","Random"),("Flauta","Flute"),("Lead fase","Phase lead"),("Cuerdas","Strings"),("Coro","Choir"),("Canto","Vocal"),
-("Sierra","Saw"),("Organo","Organ"),("Suave","Soft"),("Pulso","Pulse"),("Campana","Bell"),("Burbuja","Bubble"),("Si","Yes"),
+("Sierra","Saw"),("Organo","Organ"),("Suave","Soft"),("Pulso","Pulse"),("Solista","Lead"),("Burbuja","Bubble"),("Si","Yes"),
 ("Nebulosa","Nebula"),("Orbita","Orbit"),("Cometa","Comet"),("Vacio","Void"),("Marea","Tide"),("Deriva","Drift")]
 tr('dsp/amb.c', AMB)
 CAN=([("ETEREO","ETHEREAL"),("PULSO","PULSE"),("HIPNOTICO","HYPNOTIC"),("DERIVA","DRIFT"),("CANTICO","CHANT")])
