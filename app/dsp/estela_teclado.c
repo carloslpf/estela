@@ -14,7 +14,9 @@
  * una campana, "no encaja en la tematica"; y luego: "me suena a campana"): el lead analógico de época como lo
  * describen las recetas de ese sonido: dos pulsos estrechos (33 %) desafinados un 0,6 % (el grosor de unísono), un
  * paso bajo resonante casi fijo (~2,5 kHz) con un golpe de filtro muy corto (80 ms), sostenido entero y cola larga
- * (1,6 s), un phaser lento (dos pasa-todo) y el eco de cinta; PIANO (FM 1:1, eléctrico:
+ * (1,6 s), un phaser lento (dos pasa-todo) y el eco de cinta. Luego (Carlos: un sintetizador semimodular de la época
+ * sin cables, "solo toco uno o dos parametros"): su camino de fábrica, osciladores -> paso bajo de 4 polos (24 dB,
+ * dos SVF en serie) -> amplificador; sierra y pulso, el segundo oscilador un 0,6 % alto; PIANO (FM 1:1, eléctrico:
  * un golpe brillante que se apaga), CUERDAS (dos sierras desafinadas ±0,4 %, ataque lento) y FLAUTA (seno con soplo:
  * ruido filtrado que sigue a la envolvente). OCTAVA: -2..+2 (en_tk_oct), solo la altura; el MIDI manda la tecla. */
 
@@ -23,7 +25,8 @@ typedef struct {
     float ph, inc, idt, s1, s2, env, tgt, f, pl, pr, ph2;
     float mph, mi;                              /* 0.4.8: la moduladora de la FM y su índice (el solista: su filtro, 0..1);
                                                  * ph2, la otra sierra */
-    float fb, z1, z2;                           /* 0.4.8, el solista: su corte y el phaser (dos pasa-todo) */
+    float fb, z1, z2, s3, s4;                   /* 0.4.8, el solista: su corte, el phaser (dos pasa-todo) y la
+                                                 * segunda mitad de su filtro de 4 polos */
     uint32_t rs;                                /* 0.4.8: el soplo de la flauta */
     uint8_t nota, edad;
 } tk_t;
@@ -78,7 +81,7 @@ static void tk_on(int n, int vel)
         const int m = n + 12 * tk_oct, son = tk_son % TK_NSON;   /* 0.4.8: la octava */
         const float hz = mtof((float)(m < 24 ? 24 : m > 108 ? 108 : m));
         static const float FK[TK_NSON] = {4.0f, 4.0f, 4.0f, 4.0f, 6.0f, 8.0f, 3.0f, 3.0f},
-                           FC[TK_NSON] = {2600.0f, 2600.0f, 2600.0f, 2600.0f, 2500.0f, 5000.0f, 2200.0f, 2400.0f};
+                           FC[TK_NSON] = {2600.0f, 2600.0f, 2600.0f, 2600.0f, 3000.0f, 5000.0f, 2200.0f, 2400.0f};
         tk[v].inc = hz * (1.0f / EN_SR);
         tk[v].idt = 1.0f / tk[v].inc;
         tk[v].mi = son == TK_SOLISTA ? 1.0f : son == TK_PIANO ? 1.6f : 0.0f;
@@ -130,7 +133,7 @@ EN_RAM static void tk_kernel(uint32_t n, int k, float g)
     float mph = a->mph;
     uint32_t rs = a->rs;
     const float mi = a->mi, minc = inc, q = son == TK_SOLISTA ? 0.3f : 0.9f;   /* el solista, resonante */
-    float z1 = a->z1, z2 = a->z2;
+    float z1 = a->z1, z2 = a->z2, s3 = a->s3, s4 = a->s4;
     const float apc = 0.55f + 0.35f * sine(ar_lfo * 0.6f);   /* 0.4.8: el phaser del solista, lento */
     const float pw = 0.5f - 0.35f * (0.5f + 0.5f * sine(ar_lfo * 1.5f));   /* el pulso: el LFO de los arpegios */
     for (j = 0; j < n; j++) {
@@ -148,14 +151,12 @@ EN_RAM static void tk_kernel(uint32_t n, int k, float g)
             }
         } else if (son == 2u) {                 /* 0.2.30: suave: triángulo */
             x = 1.1f * (ph < 0.5f ? 4.0f * ph - 1.0f : 3.0f - 4.0f * ph);
-        } else if (son == TK_SOLISTA) {         /* 0.4.8: dos pulsos al 33 %, el segundo un 0,6 % alto */
-            float p2 = ph + 0.33f, p3 = ph2 + 0.33f;
+        } else if (son == TK_SOLISTA) {         /* 0.4.8: una sierra y un pulso al 33 % un 0,6 % alto */
+            float p3 = ph2 + 0.33f;
             const float i2 = inc * 1.006f, d2 = idt * 0.994f;
-            if (p2 >= 1.0f)
-                p2 -= 1.0f;
             if (p3 >= 1.0f)
                 p3 -= 1.0f;
-            x = 0.5f * (blep_saw_i(ph, inc, idt) - blep_saw_i(p2, inc, idt) + blep_saw_i(ph2, i2, d2) - blep_saw_i(p3, i2, d2));
+            x = 0.6f * blep_saw_i(ph, inc, idt) + 0.5f * (blep_saw_i(ph2, i2, d2) - blep_saw_i(p3, i2, d2));
             ph2 += i2;
             if (ph2 >= 1.0f)
                 ph2 -= 1.0f;
@@ -182,8 +183,14 @@ EN_RAM static void tk_kernel(uint32_t n, int k, float g)
         s1 += f * hp;
         env += (tgt - env) * c;
         x = s2;
-        if (son == TK_SOLISTA) {                /* 0.4.8: el phaser: dos pasa-todo de primer orden, mitad y mitad */
-            float y1 = -apc * x + z1, y2;
+        if (son == TK_SOLISTA) {                /* 0.4.8: la segunda mitad del filtro (24 dB); el phaser: dos pasa-todo
+                                                 * de primer orden, mitad y mitad */
+            float y1, y2, h2;
+            s4 += f * s3;
+            h2 = x - s4 - 1.1f * s3;
+            s3 += f * h2;
+            x = 1.15f * s4;
+            y1 = -apc * x + z1;
             z1 = x + apc * y1;
             y2 = -apc * y1 + z2;
             z2 = y1 + apc * y2;
@@ -201,6 +208,8 @@ EN_RAM static void tk_kernel(uint32_t n, int k, float g)
     a->rs = rs;
     a->z1 = en_flush(z1);
     a->z2 = en_flush(z2);
+    a->s3 = en_flush(s3);
+    a->s4 = en_flush(s4);
     a->s1 = en_flush(s1);
     a->s2 = en_flush(s2);
     a->env = env < 1e-5f && tgt == 0.0f ? 0.0f : env;
