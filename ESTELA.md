@@ -277,3 +277,4 @@ Compilar (la toolchain y el SDK de JieLi están en la copia de `compilacion/`, f
 - **1.0 (preparación)**: LICENSING.md, NOTICE, README.md, BUILDING.md y docs/MANUAL.md de ESTELA, en inglés; capturas en inglés en docs/img (las de AMB-1, fuera); cabecera "Modificado para ESTELA" en los ficheros de AMB-1 cambiados; fm1.toml: descripción, captura y créditos. `tools/ingles.py`: el bemol no se vuelve mayúscula ("Bb", no "BB"). El .fwsc no cambia.
 - **0.4.7.2**: autor Carlos Lopez-Paez en las cabeceras; sonido de melodía 7 "Modular" (antes "Synthi").
 - **0.4.8**: barra del teclado en la Mezcla (`en_tk_nivel`), P_TKOCT, 8 sonidos de teclado (TK_SOLISTA con 4 polos y phaser), timbre de la secuencia en el mando 1; PROJ_FORMAT 12.
+- **0.4.9**: Sonido de la melodía "Tu" (P_MELSON 12, en_tu, proj.PROJ_TU = rsv[0]): el teclado toca la melodía.
