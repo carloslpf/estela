@@ -27,6 +27,8 @@ int app_expect(const char *what, int *got)
         g = est_buf[est_cur].suite_n ? est_buf[est_cur].suite_mov : -1;
     else if (!strcmp(what, "suite_n"))
         g = est_buf[est_cur].suite_n;
+    else if (!strcmp(what, "melcar"))            /* ESTELA 0.4.7: el carácter melódico de la que suena */
+        g = est_buf[est_cur].melcar;
     else if (!strcmp(what, "fav0_suite"))        /* ESTELA 0.4.2: 1 si el primer favorito es una suite */
         g = proj.nfav ? proj.fav[0].rsv[0] & 1 : -1;
     else if (!strcmp(what, "sui_lo"))            /* ESTELA 0.4.2: la suite de la que suena (16 bits bajos; 0 suelta) */
@@ -161,6 +163,10 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
     if (!strcmp(cmd, "fasesuave")) {             /* ESTELA 0.4.1 (estudio): fasesuave 0/1 */
         extern volatile uint8_t en_fase_suave;
         en_fase_suave = (uint8_t)atoi(a);
+        return 1;
+    }
+    if (!strcmp(cmd, "mel3")) {                  /* ESTELA 0.4.7 (estudio): mel3 0/1, el carácter melódico (A + B) */
+        esc_mel3 = atoi(a);
         return 1;
     }
     if (!strcmp(cmd, "masfx")) {                 /* ESTELA 0.4.1 (estudio): masfx 0/1, más efectos */

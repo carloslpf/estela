@@ -238,6 +238,7 @@ typedef struct esc_cancion_s {
     uint8_t perfil;          /* 0.3.0: ESC_PERFIL(estilo, variedad), el que se pidió (lo guardan los favoritos) */
     uint8_t caracter;        /* 0.3.0: CAR_* (CAR_NO: Etéreo o Pulso) */
     uint8_t gen;             /* 1 o 2: con qué generador salió */
+    uint8_t melcar;          /* 0.4.7: el carácter melódico (0 ninguno; 1 + alt + 3 rit) */
     uint8_t tema;            /* 0.3.0: el tema vuelve (el puente lo desarrolla, el final lo recuerda) */
     uint8_t crece;           /* 0.3.0: forma que crece: una capa más en cada sección */
     uint8_t fase2;           /* 0.3.4: 1 si lleva las novedades de la fase 2 (ESC_FASE2 en el perfil) */
@@ -311,6 +312,7 @@ typedef struct {
 } esc_suite_t;
 extern esc_suite_t esc_suite;
 extern int esc_mas_fx;           /* 0.4.1 (estudio): 1, más efectos */
+extern int esc_mel3;             /* 0.4.7: el carácter melódico y la elección entre las buenas (A + B) */
 extern int esc_motivo;           /* 0.3.11: el simulador fuerza el desarrollo del tema (0: el de la canción; 1-4: MOT_* + 1) */
 void esc_generar(uint32_t semilla, int estilo, int inversion, esc_cancion *c);
 int esc_tonica_de(uint32_t semilla);            /* ESTELA 0.2.22: la tónica de esa semilla (0 = Do) */

@@ -476,6 +476,34 @@ static esc_acorde acorde_bucle(const esc_bucle *b, int t, int *ini_acorde)
     return b->ac[0];
 }
 
+/* ===================================================== el carácter melódico === */
+/* 0.4.7 (Carlos: "en muchas canciones me da la sensacion de que la melodia es muy parecida a otras"; ESTUDIO_variedad_
+ * melodica.md): cada canción v2 sortea su carácter melódico (B) y la frase se elige al azar entre las buenas, no
+ * siempre la mejor (A). Con mc.on a 0 todo es exactamente como antes (los favoritos antiguos no cambian) */
+enum { MA_PASOS, MA_SALTOS, MA_RECITADO };              /* las alturas: por grados, con saltos, de notas repetidas */
+enum { MR_PUNTILLO, MR_LLANO, MR_SINCOPA, MR_LARGO };    /* el ritmo */
+int esc_mel3 = 0;                                       /* el simulador (y el firmware, cuando se apruebe) */
+static struct { int on, alt, rit, amb, ini, resp; } mc;
+static const float DUR_E_LLANO[5] = {0.20f, 0.50f, 0.00f, 0.30f, 0.00f};
+static const float DUR_E_SINCOPA[5] = {0.10f, 0.25f, 0.25f, 0.25f, 0.15f};
+static const float DUR_E_LARGO[5] = {0.45f, 0.40f, 0.10f, 0.05f, 0.00f};
+static const float DUR_P_LLANO[4] = {0.20f, 0.00f, 0.60f, 0.20f};
+static const float DUR_P_SINCOPA[4] = {0.05f, 0.25f, 0.30f, 0.40f};
+static const float N_LARGO[5] = {0.35f, 0.35f, 0.20f, 0.10f, 0.00f};
+static const float N_RECITADO[5] = {0.00f, 0.10f, 0.25f, 0.35f, 0.30f};
+static const float PI_ALT[3][8] = {
+    {0.06f, 0.70f, 0.20f, 0.05f, 0.05f, 0.02f, 0.0f, 0.02f},   /* por grados: el de siempre */
+    {0.03f, 0.24f, 0.30f, 0.20f, 0.15f, 0.03f, 0.0f, 0.05f},   /* con saltos: arpegiada */
+    {0.60f, 0.32f, 0.06f, 0.01f, 0.01f, 0.00f, 0.0f, 0.00f},   /* recitada: alrededor de una nota */
+};
+#define MC_TOP 5
+static esc_frase mc_top[MC_TOP];                        /* A: las mejores que cumplen, para elegir entre ellas */
+static float mc_top_p[MC_TOP];
+static int mc_ntop;
+static int mc_sinc(void) { return mc.on && mc.rit == MR_SINCOPA ? 3 : 1; }   /* síncopas por mitad */
+static int mc_punt(void) { return !mc.on || mc.rit == MR_PUNTILLO; }        /* el puntillo, obligatorio */
+static int mc_salto(void) { return !mc.on || mc.alt != MA_RECITADO; }       /* el salto de 4ª compensado, también */
+
 /* ================================================================ ritmo === */
 static uint8_t DUR_E_V[5] = {16, 8, 6, 4, 2};   /* (0.3.9: la primera, un compás: 16 o 12) */
 static const float DUR_E_ESTROFA[5] = {0.20f, 0.40f, 0.15f, 0.20f, 0.05f};
@@ -495,6 +523,9 @@ static int gen_ritmo(est_rng *r, int estilo, int estribillo, int n, int w0, int 
     const uint8_t *val = estilo == EST_PULSO ? DUR_P_V : DUR_E_V;
     const float *pes = estilo == EST_PULSO ? (estribillo ? DUR_P_ESTRIB : DUR_P_ESTROFA)
                                            : (estribillo ? DUR_E_ESTRIB : DUR_E_ESTROFA);
+    if (mc.on && mc.rit != MR_PUNTILLO)             /* 0.4.7: el ritmo de su carácter */
+        pes = estilo == EST_PULSO ? (mc.rit == MR_SINCOPA ? DUR_P_SINCOPA : DUR_P_LLANO)
+                                  : (mc.rit == MR_SINCOPA ? DUR_E_SINCOPA : mc.rit == MR_LARGO ? DUR_E_LARGO : DUR_E_LLANO);
     int nv = estilo == EST_PULSO ? 4 : 5;
     int d[ESC_MAXNF], m = n - 1, i, suma, s, sinc, intento;
     for (i = 0; i < ncel && i < m; i++)
@@ -567,7 +598,7 @@ static int gen_ritmo(est_rng *r, int estilo, int estribillo, int n, int w0, int 
         if ((ini[i] % tp + tp) % tp != 0 && dur[i] >= 4) sinc++;
         if (i < m && dur[i] > df) return 0;
     }
-    if (sinc > 1) return 0;
+    if (sinc > mc_sinc()) return 0;
     for (i = 1; i <= m; i++) if (dur[i] != dur[0]) break;
     if (i > m) return 0;
     return m + 1;
@@ -665,12 +696,12 @@ static int gen_alturas(est_rng *r, ctx_mitad *x, int n, const int16_t *ini, cons
                     if (absi(ds) == 6 || absi(k) == 6 || absi(k) > 7) continue;
                     if (k == 0 && ds != 0) continue;            /* cromatismo */
                     if (k != 0 && ds == 0) continue;
-                    if (k == 0 && rep >= 1 && !comun) continue; /* tres iguales */
+                    if (k == 0 && rep >= (mc.on && mc.alt == MA_RECITADO ? 2 : 1) && !comun) continue; /* tres iguales */
                     if (absi(ds) >= 5 && !(tono && ptono)) continue;   /* saltos grandes, solo arpegiando */
-                    if (absi(ds) >= 4 && saltos >= 2) continue;
+                    if (absi(ds) >= 4 && saltos >= (mc.on && mc.alt == MA_SALTOS ? 3 : 2)) continue;
                     {
                         static const float PI[8] = {0.06f, 0.70f, 0.20f, 0.05f, 0.05f, 0.02f, 0.0f, 0.02f};
-                        float pk = PI[absi(k)];
+                        float pk = mc.on ? PI_ALT[mc.alt][absi(k)] : PI[absi(k)];
                         if (i == 0) pk = 0.3f + pk;            /* la primera nota de la respuesta: cerca, sin más */
                         if (x->repe && x->mitad == 0 && i == 1) pk = 1.0f;
                         w *= pk;
@@ -687,6 +718,10 @@ static int gen_alturas(est_rng *r, ctx_mitad *x, int n, const int16_t *ini, cons
                         w *= 8.0f;
                 }
                 w *= exp_aprox(-0.6f * absf((float)g - objetivo));
+                if (mc.on && mc.ini >= 0 && x->mitad == 0 && i == 0 && !prev && mod7(g) == mc.ini)
+                    w *= 4.0f;                          /* 0.4.7: dónde empieza su melodía */
+                if (mc.on && ultimo && x->mitad == 0 && mod7(g) == mc.resp)
+                    w *= mc.resp == 5 ? 20.0f : 4.0f;   /* 0.4.7: dónde respira (el 6º, que era de reserva, también) */
                 if (ultimo) {
                     int d = mod7(g);
                     if (x->mitad == 0) {
@@ -886,7 +921,7 @@ static int frase_cumple(const esc_cancion *c, const esc_bucle *b, int rol, const
             if (d0 < 0) d0 = f->nt[i].dur; else if (f->nt[i].dur != d0) varias = 1;
             if (f->nt[i].ini % tp != 0 && f->nt[i].dur >= 4) sinc++;
         }
-        if (!varias || sinc > 1) return 0;
+        if (!varias || sinc > mc_sinc()) return 0;
         gf = mod7(f->nt[z - 1].g);
         if (h == 0 && (gf == 0 || gf == 2)) return 0;   /* abierta: 2º, 4º, 5º; o 6º/7º de reserva */
         if (h == 1 && !(gf == 0 || gf == 2)) return 0;
@@ -896,9 +931,9 @@ static int frase_cumple(const esc_cancion *c, const esc_bucle *b, int rol, const
     }
     if (!sensible_ok(b, f)) return 0;
     if (rol == 2) return 2;
-    if (!salto_4a_compensado(f) || !hay_puntillo(f)) return 0;
+    if ((mc_salto() && !salto_4a_compensado(f)) || (mc_punt() && !hay_puntillo(f))) return 0;
     if (rol == 1 && !gancho(f)) return 0;
-    if (rol == 0 && frase_ambito(f) > 7) return 0;
+    if (rol == 0 && frase_ambito(f) > (mc.on && mc.amb == 2 ? 9 : 7)) return 0;
     if (rol == 1 && !climax_en_luz(b, f)) return 1;   /* el clímax sobre Luz: se busca, pero no a cualquier precio */
     return 2;
 }
@@ -909,15 +944,19 @@ static float puntuar_frase(const esc_bucle *b, int rol, const esc_frase *f)
     int h, i, imax = 0, nmax = 0;
     for (h = 0; h < 2; h++) {                 /* proximidad por mitad, con tolerancia para pocas notas */
         int pasos = 0, nint = 0;
+        /* 0.4.7: la proporción de pasos que busca, según su carácter (la recitada cuenta también las repetidas) */
+        const float plo = !mc.on || mc.alt == MA_PASOS ? 0.6f : mc.alt == MA_SALTOS ? 0.3f : 0.75f;
+        const float phi = !mc.on || mc.alt == MA_PASOS ? 0.8f : mc.alt == MA_SALTOS ? 0.55f : 1.0f;
         for (i = 1; i < f->n; i++) {
             if (f->nt[i].mitad != h || f->nt[i - 1].mitad != h || f->nt[i].liga) continue;
             nint++;
-            if (absi(f->nt[i].g - f->nt[i - 1].g) == 1) pasos++;
+            if (absi(f->nt[i].g - f->nt[i - 1].g) == 1 || (mc.on && mc.alt == MA_RECITADO && f->nt[i].g == f->nt[i - 1].g))
+                pasos++;
         }
         if (nint) {
-            int lo = (int)(0.6f * (float)nint + 0.5f), hi = (int)(0.8f * (float)nint + 0.5f);
+            int lo = (int)(plo * (float)nint + 0.5f), hi = (int)(phi * (float)nint + 0.5f);
             float rr = (float)pasos / (float)nint;
-            p += (pasos >= lo && pasos <= hi) ? 2.0f : -6.0f * (rr < 0.6f ? 0.6f - rr : rr - 0.8f);
+            p += (pasos >= lo && pasos <= hi) ? 2.0f : -6.0f * (rr < plo ? plo - rr : rr - phi);
         }
     }
     for (i = 1; i < f->n; i++) {              /* saltos compensados */
@@ -930,8 +969,18 @@ static float puntuar_frase(const esc_bucle *b, int rol, const esc_frase *f)
             p -= 2.0f;
         }
     }
-    p += salto_4a_compensado(f) ? 3.0f : -6.0f;
-    p += hay_puntillo(f) ? 1.0f : -4.0f;
+    if (mc_salto())
+        p += salto_4a_compensado(f) ? 3.0f : -6.0f;
+    if (mc_punt())
+        p += hay_puntillo(f) ? 1.0f : -4.0f;
+    else if (mc.rit == MR_LLANO && hay_puntillo(f))
+        p -= 2.0f;
+    if (mc.on && mc.rit == MR_SINCOPA) {          /* 0.4.7: la sincopada, que se note */
+        int ns = 0;
+        for (i = 0; i < f->n; i++)
+            if (!f->nt[i].liga && f->nt[i].ini % tp != 0 && f->nt[i].dur >= 4) ns++;
+        p += ns >= 2 ? 2.0f : ns ? 0.5f : -3.0f;
+    }
     if (rol == 1) p += gancho(f) ? 4.0f : -8.0f;
     for (i = 0; i < f->n; i++) if (f->nt[i].semi > f->nt[imax].semi) imax = i;
     for (i = 0; i < f->n; i++) if (f->nt[i].semi == f->nt[imax].semi && !f->nt[i].liga) nmax++;
@@ -939,7 +988,7 @@ static float puntuar_frase(const esc_bucle *b, int rol, const esc_frase *f)
         p += 1.0f;
         if (rol == 1 && tiene(acorde_bucle(b, f->nt[imax].ini, 0).id, FUN_LUZ)) p += 3.0f;
     }
-    if (rol == 0 && frase_ambito(f) > 7) p -= 10.0f;   /* estrofa: ámbito ≤ 5ª */
+    if (rol == 0 && frase_ambito(f) > (mc.on && mc.amb == 2 ? 9 : 7)) p -= 10.0f;   /* estrofa: ámbito ≤ 5ª */
     return p;
 }
 
@@ -1038,7 +1087,8 @@ static void gen_frase(est_rng *r, const esc_cancion *c, const esc_bucle *b, int 
         luz_solo_r = !luz_q && tiene(acorde_bucle(b, ESC_MITAD, 0).id, FUN_LUZ);
     }
     /* 16 candidatos como mínimo; si ninguno cumple las reglas obligatorias, se sigue buscando (hasta 800) */
-    for (k = 0; k < 3600 && !(mejor_cumple == 2 && k >= 16); k++) {
+    mc_ntop = 0;
+    for (k = 0; k < 3600 && !(mejor_cumple == 2 && k >= (mc.on ? 40 : 16)); k++) {
         ctx_mitad x;
         int16_t ini[ESC_MAXNF];
         uint8_t dur[ESC_MAXNF];
@@ -1073,19 +1123,28 @@ static void gen_frase(est_rng *r, const esc_cancion *c, const esc_bucle *b, int 
         }
         if (c->estilo == EST_PULSO) dfq = DFP[est_pick(r, DFP_P, 3)];
         else dfq = DFE[est_pick(r, DFE_P, 3)];
+        if (mc.on && mc.rit == MR_LLANO && es_puntillo(dfq))   /* 0.4.7: la llana, sin puntillos tampoco al respirar */
+            dfq = c->estilo == EST_PULSO ? 4 : 8;
         tfq = ESC_MITAD - dfq;
         tfq -= tfq % ft;
         w0q = c->estilo == EST_PULSO ? (m68 ? 6 : 4) : 8;
         if (elision && dfa > w0q) w0q = dfa;
         if (tfq - w0q < 8) continue;
-        nq = 3 + est_pick(r, N_NOTAS, 5);
-        na = 3 + est_pick(r, N_NOTAS, 5);
+        {
+            const float *nn = mc.on && mc.rit == MR_LARGO ? N_LARGO : mc.on && mc.alt == MA_RECITADO ? N_RECITADO : N_NOTAS;
+            nq = 3 + est_pick(r, nn, 5);
+            na = 3 + est_pick(r, nn, 5);
+        }
         puntq = estrib || est_frand(r) < 0.5f || (k >= 1800 && !mejor_cumple);   /* al final, puntillo seguro */
+        if (!mc_punt())
+            puntq = 0;
 
         /* pregunta */
         x.c = c; x.b = b; x.rol = rol; x.mitad = 0; x.centro = centro; x.colores = 0; x.techo = 127;
         x.repe = repe; x.cierre_tonica = estrib && c->menor && es_tono(c, acorde_bucle(b, tfa, 0), 0);
-        x.semiamb = estrib ? 3 : 2;
+        x.semiamb = (estrib ? 3 : 2) + (mc.on ? mc.amb - 1 : 0);   /* 0.4.7: el ámbito de su carácter */
+        if (x.semiamb < 1)
+            x.semiamb = 1;
         x.t0 = estrib ? -0.4f : -0.6f;
         x.t1 = estrib ? (luz_solo_r ? 0.6f : 1.0f) : 0.5f;
         {
@@ -1116,7 +1175,7 @@ static void gen_frase(est_rng *r, const esc_cancion *c, const esc_bucle *b, int 
             if (i < cand.n) continue;
         } else {
             uint8_t cel[3];
-            int puntilla = !puntq;
+            int puntilla = !puntq && mc_punt();
             for (i = 0; i < nq; i++) puntilla &= !es_puntillo(cand.nt[i].dur);
             if (cand.tipo == FRASE_CELULA) {
                 ncel = 2 + (est_frand(r) < 0.5f);
@@ -1168,6 +1227,18 @@ static void gen_frase(est_rng *r, const esc_cancion *c, const esc_bucle *b, int 
                 mejor_cumple = cumple;
                 hay = 1;
             }
+            if (mc.on && cumple == 2) {         /* 0.4.7 (A): las MC_TOP mejores que cumplen, ordenadas */
+                int j = mc_ntop < MC_TOP ? mc_ntop++ : MC_TOP - 1;
+                if (j < MC_TOP - 1 || p > mc_top_p[j]) {
+                    while (j > 0 && mc_top_p[j - 1] < p) {
+                        mc_top[j] = mc_top[j - 1];
+                        mc_top_p[j] = mc_top_p[j - 1];
+                        j--;
+                    }
+                    mc_top[j] = cand;
+                    mc_top_p[j] = p;
+                }
+            }
         }
     }
 #ifdef ESC_DEPURAR
@@ -1185,6 +1256,12 @@ static void gen_frase(est_rng *r, const esc_cancion *c, const esc_bucle *b, int 
         printf("\n");
     }
 #endif
+    if (mc.on && mc_ntop > 1) {               /* 0.4.7 (A): una al azar entre las buenas (hasta 4 puntos por debajo) */
+        int m = 1;
+        while (m < mc_ntop && mc_top_p[m] >= mc_top_p[0] - 4.0f)
+            m++;
+        mejor = mc_top[est_irand(r, m)];
+    }
     if (hay) {
         *out = mejor;
     } else {                                  /* reserva: casi imposible; una nota larga de la tónica */
@@ -1741,6 +1818,26 @@ void esc_generar(uint32_t semilla, int perfil, int inversion, esc_cancion *c)
     c->fase2 = (uint8_t)fase2;
     c->caracter = (uint8_t)car;
     c->gen = (uint8_t)(v2 ? 2 : 1);
+    mc.on = v2 && esc_mel3 && variedad != VAR_CLASICO;   /* 0.4.7 (Clásico no cambia): el carácter melódico (su propio flujo, el 22) */
+    if (mc.on) {
+        est_rng r6;
+        const int puls = estilo == EST_PULSO, av = variedad == VAR_AVENTURERO;
+        static const float ALT[2][3] = {{0.50f, 0.25f, 0.25f}, {0.30f, 0.35f, 0.35f}};
+        static const float RIT_E[2][4] = {{0.35f, 0.25f, 0.15f, 0.25f}, {0.20f, 0.25f, 0.20f, 0.35f}};
+        static const float RIT_P[2][4] = {{0.40f, 0.20f, 0.40f, 0.00f}, {0.25f, 0.20f, 0.55f, 0.00f}};
+        static const float AMB[3] = {0.25f, 0.50f, 0.25f};
+        static const float INI[4] = {0.40f, 0.20f, 0.20f, 0.20f};
+        static const int8_t INI_G[4] = {-1, 0, 2, 4};       /* la primera nota: libre, tónica, 3ª, 5ª */
+        static const float RESP[4] = {0.40f, 0.20f, 0.20f, 0.20f};
+        static const int8_t RESP_G[4] = {4, 1, 3, 5};       /* la pregunta para en: 5º, 2º, 4º, 6º */
+        est_rng_init(&r6, semilla, 22);
+        mc.alt = est_pick(&r6, ALT[av], 3);
+        mc.rit = est_pick(&r6, puls ? RIT_P[av] : RIT_E[av], 4);
+        mc.amb = est_pick(&r6, AMB, 3);
+        mc.ini = INI_G[est_pick(&r6, INI, 4)];
+        mc.resp = RESP_G[est_pick(&r6, RESP, 4)];
+        c->melcar = (uint8_t)(1 + mc.alt + 3 * mc.rit);   /* 1..12: para el simulador y la pantalla */
+    }
     if (v2) {
         /* presupuesto de sorpresa (ESTUDIO_generador_v2.md): MEDIO, ninguna o una novedad; AVENTURERO, una o dos.
          * El estilo no cuenta: es el marco. El Cántico lleva siempre el tema que vuelve (es lo suyo). */

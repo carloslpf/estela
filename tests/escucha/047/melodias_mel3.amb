@@ -1,0 +1,4210 @@
+# ESTELA 0.4.7 (estudio): mel3 1, cadena Aventura; el MP3 toma 40 s desde la estrofa de las 5 primeras
+wait 2000
+mel3 1
+cadena 1
+variedad 2
+algo 0
+tap EDIT
+wait 500
+wav m1.wav
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wait 1000
+expect melcar 99
+info
+wavstop
