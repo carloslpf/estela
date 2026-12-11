@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: MPL-2.0
- * Copyright (C) 2026 los autores de ESTELA */
+ * Copyright (C) 2026 Carlos Lopez-Paez */
 /* ESTELA 0.1.3 (DISENO.md §7.7, §7.14): la melodía de la canción, en dos voces monofónicas, incluido en amb.c.
  *
  *   VOZ 0     la melodía (esc_cancion.mel): un color por canción, sorteado con la semilla (theremin 0,4, lead

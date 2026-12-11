@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: MPL-2.0
- * Copyright (c) 2026 los autores de ESTELA
+ * Copyright (c) 2026 Carlos Lopez-Paez
  *
  * ESTELA: generador de motivos y frases melódicas. Sigue el pseudocódigo de DISENO.md §7.9.
  * Sin stdio, sin malloc, sin libm, sin double.

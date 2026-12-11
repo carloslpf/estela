@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: MPL-2.0
- * Copyright (C) 2026 los autores de ESTELA */
+ * Copyright (C) 2026 Carlos Lopez-Paez */
 /* ESTELA 0.2.0 (DISENO.md §6.2, §6.6, §6.7, §8.5): el bajo y la nota pedal, el arpegio y la secuencia grave de la
  * canción, incluido en amb.c después de la melodía.
  *

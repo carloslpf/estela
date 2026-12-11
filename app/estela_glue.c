@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: MPL-2.0
- * Copyright (C) 2026 los autores de ESTELA */
+ * Copyright (C) 2026 Carlos Lopez-Paez */
 /* ESTELA 0.1.1: el lado del hilo principal de la canción (DISENO.md §8.4, §9.2) y del guardián de CPU. Parte del
  * build unidad (app.c), antes de ui.c.
  *

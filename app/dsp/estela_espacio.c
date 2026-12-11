@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: MPL-2.0
- * Copyright (C) 2026 los autores de ESTELA
+ * Copyright (C) 2026 Carlos Lopez-Paez
  * Ruido rosa "economy" de Paul Kellet (publicado en musicdsp.org): sus tres polos y sus coeficientes. */
 /* ESTELA 0.1.2 (DISENO.md §4.2, §4.3, §4.4): incluido en amb.c después de las cuerdas, dentro de su unidad -O2.
  *

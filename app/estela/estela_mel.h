@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: MPL-2.0
- * Copyright (c) 2026 los autores de ESTELA
+ * Copyright (c) 2026 Carlos Lopez-Paez
  *
  * ESTELA: generador de motivos y frases melódicas (DISENO.md §7).
  *

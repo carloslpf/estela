@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: MPL-2.0
  * Copyright (C) 2026 Charles Vestal
- * Modificado para ESTELA (c) 2026 los autores de ESTELA: canción del generador, pad de cuerdas, guardián de CPU,
+ * Modificado para ESTELA (c) 2026 Carlos Lopez-Paez: canción del generador, pad de cuerdas, guardián de CPU,
  * eco de cinta mono (estela_cuerdas.c; marcas "ESTELA" en este fichero). */
 /* The instrument (amb.h). One compilation unit, -O2. */
 #include "amb.h"
@@ -116,7 +116,7 @@ void en_param_text(int i, int v, char *b)
         s = EN_NOTE_NAME[(unsigned)v < 12u ? v : 0];
     else if (i == P_MELSON) {                   /* ESTELA 0.2.27 */
         static const char *const SON[12] = {"Al azar", "Theremin", "Lead", "Flauta", "Lead fase", "Cuerdas", "Coro",
-                                            "Synthi", "Metal", "Flanger", "PWM", "Canto"};   /* 0.3.8 */
+                                            "Modular", "Metal", "Flanger", "PWM", "Canto"};   /* 0.3.8 */
         s = SON[(unsigned)v < 12u ? v : 0];
     } else if (i == P_TKSON) {                  /* ESTELA 0.2.30 */
         static const char *const TS[4] = {"Sierra", "Organo", "Suave", "Pulso"};

@@ -28,6 +28,11 @@ Every song comes from a **seed**, the eight-character code at the top of the scr
 decides everything: the key and the mode, the tempo, the time signature, the form, the chords, the melody, the
 sounds and the arrangement. The same seed always gives the same song.
 
+There are 4,294,967,296 seeds (2 to the power of 32), and each style and variety reads them in its own way. The
+songs last about four and a quarter minutes on average, so listening to every song of just one style, day and night
+without a break, would take about 35,000 years. The song playing now is, almost certainly, one nobody has heard
+before.
+
 A song has a form, like a song with words: an intro, verses, choruses, a bridge and an ending. Its melody asks and
 answers in phrases; the chorus brings its own; the theme can come back changed in the last verse. The layers are:
 
@@ -129,7 +134,7 @@ A mixer with a bar for each layer: pad, melody, bass, arpeggios, sequence, noise
 | Keys | Sound | Bright | Echo | |
 
 The melody's **Sound** is Random (the song chooses) or one voice: Theremin, Lead, Flute, Phase lead, Strings, Choir,
-Synthi, Metal, Flanger, PWM or Vocal. The arpeggios' and sequence's **Timbre**: Random, Saw, Berlin, Bubble, Pulse,
+Modular, Metal, Flanger, PWM or Vocal. The arpeggios' and sequence's **Timbre**: Random, Saw, Berlin, Bubble, Pulse,
 Organ or Metal. Your keys' **Sound**: Saw, Organ, Soft or Pulse.
 
 ### Arpeggios (ARP)

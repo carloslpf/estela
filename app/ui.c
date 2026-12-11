@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: MPL-2.0
  * Copyright (C) 2026 Charles Vestal
- * Modificado para ESTELA (c) 2026 los autores de ESTELA */
+ * Modificado para ESTELA (c) 2026 Carlos Lopez-Paez */
 /* AMB-1 UI: the panel and the screen. Part of the unity build (after gfx.c and project.c); the host
  * simulator includes it too.
  *

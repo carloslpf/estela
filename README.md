@@ -7,7 +7,8 @@ sounds, all through a tape echo and a plate reverb.
 
 Each song is written from a seed with the rules of melody, harmony and form: it has verses, choruses and a bridge, a
 melody that asks and answers, and a theme that comes back. No two seeds give the same song, and the same seed always
-gives the same song back, so a song you like can be saved and played again.
+gives the same song back, so a song you like can be saved and played again. With over four billion seeds, hearing
+every song of a single style would take about 35,000 years of listening, day and night.
 
 ![The Voyage](docs/img/screen-voyage.png) ![The Mix](docs/img/screen-mix.png) ![The Arpeggios](docs/img/screen-arpeggios.png)
 
@@ -54,7 +55,7 @@ python3 base/tools/fm1_install.py app/build/estela.fwsc   # install it over USB
 
 ## Credits
 
-ESTELA is a fork of [AMB-1](https://github.com/charlesvestal/fm1-amb) by Charles Vestal, whose engine, screen, tape
+ESTELA is by Carlos Lopez-Paez. It is a fork of [AMB-1](https://github.com/charlesvestal/fm1-amb) by Charles Vestal, whose engine, screen, tape
 echo, plate reverb and simulator it keeps. Its CPU guard follows [SAMSARA](https://github.com/tomorrowsman/fm1-samsara)
 by Tomorrow's Man. It is built on [fm1-base](https://github.com/charlesvestal/fm1-base) and
 [felucca-bsp](https://github.com/hugelton/felucca-bsp), from [Felucca](https://github.com/hugelton/Felucca) by Leo

@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: MPL-2.0
- * Copyright (C) 2026 los autores de ESTELA */
+ * Copyright (C) 2026 Carlos Lopez-Paez */
 /* ESTELA 0.2.1 (DISENO.md §5, §5.1): la percusión de las canciones Pulso, incluido en amb.c después del arpegio.
  *
  * Los golpes salen de esc_golpes (el generador: reglas euclidianas por semilla, sin patrones guardados); aquí solo se

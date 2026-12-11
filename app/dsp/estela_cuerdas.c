@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: MPL-2.0
- * Copyright (C) 2026 los autores de ESTELA
+ * Copyright (C) 2026 Carlos Lopez-Paez
  * El guardián de CPU (en_load, en_overload) sigue al de SAMSARA: Copyright (C) 2026 Tomorrow's Man, MPL-2.0
  * (fm1-samsara app/dsp/amb.c, "the guard"): mismos umbrales, mismos ritmos, otros pasos. */
 /* ESTELA 0.1.1 (DISENO.md §4.1, §8.4, §12): incluido en amb.c, dentro de su unidad -O2, para usar su estado.

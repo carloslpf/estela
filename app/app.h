@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: MPL-2.0
  * Copyright (C) 2026 Charles Vestal
- * Modificado para ESTELA (c) 2026 los autores de ESTELA: identidad propia (0.1.0). */
+ * Modificado para ESTELA (c) 2026 Carlos Lopez-Paez: identidad propia (0.1.0). */
 /* AMB-1 app: the project (everything that is saved), the app's entry points and its half of the contract with
  * fm1-base (device/unity.c, host/plat_host.c). */
 #pragma once
@@ -10,7 +10,7 @@
 
 #define APP_NAME "ESTELA"
 #ifndef APP_VERSION                      /* ESTELA: la versión va aquí (el build de desarrollo no la pone) */
-#define APP_VERSION "0.4.7.1"
+#define APP_VERSION "0.4.7.2"
 #endif
 #define APP_SPLASH_RGB RGB(96, 222, 255) /* ESTELA: el cian de acento de DISENO.md §11.1.2 */
 #define APP_SPLASH                       /* ESTELA 0.2.7: la pantalla de Arranque (ui.c app_splash) */

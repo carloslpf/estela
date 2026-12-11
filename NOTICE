@@ -1,5 +1,5 @@
 ESTELA, generative space ambient firmware for the M-VAVE FM-1
-Copyright (C) 2026 the ESTELA authors. MPL-2.0 (LICENSE).
+Copyright (C) 2026 Carlos Lopez-Paez. MPL-2.0 (LICENSE).
 
 Based on AMB-1, Copyright (C) 2026 Charles Vestal, MPL-2.0 (https://github.com/charlesvestal/fm1-amb).
 The CPU guard follows SAMSARA's, Copyright (C) 2026 Tomorrow's Man, MPL-2.0

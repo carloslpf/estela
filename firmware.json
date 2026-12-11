@@ -2,7 +2,7 @@
   "schema": 1,
   "id": "estela",
   "name": "ESTELA",
-  "author": "ESTELA authors; AMB-1 by Charles Vestal",
+  "author": "Carlos Lopez-Paez; AMB-1 by Charles Vestal",
   "license": "MPL-2.0",
   "tagline": "Generative space ambient for the FM-1 (based on AMB-1)",
   "description": "ESTELA turns the M-VAVE FM-1 into a generative space ambient machine: it writes and plays songs by itself, with verses, choruses and a returning theme, over a string machine, a singing lead, arpeggios, a rhythm box and cosmic sounds. Any song can be saved and played again from its seed.",

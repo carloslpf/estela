@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: MPL-2.0
  * Copyright (C) 2026 Charles Vestal
- * Modificado para ESTELA (c) 2026 los autores de ESTELA: la canción del generador y el guardián (estela_glue.c) */
+ * Modificado para ESTELA (c) 2026 Carlos Lopez-Paez: la canción del generador y el guardián (estela_glue.c) */
 /* AMB-1 on fm1-base: the app's unity build (compiled into fm1-base's, after the platform) and the glue between
  * fm1-base's contract (app.h) and AMB-1's parts: the project (project.c), the UI (ui.c) and the engine (dsp/amb.c,
  * its own -O2 unit). */

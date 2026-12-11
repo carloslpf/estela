@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: MPL-2.0
- * Copyright (c) 2026 los autores de ESTELA
+ * Copyright (c) 2026 Carlos Lopez-Paez
  *
  * ESTELA: canciones. Sigue DISENO.md v4: §6.4-6.5 (armonía), §7.13-7.14 (melodías), §8.4 (forma).
  * Sin stdio, sin malloc, sin libm, sin double.

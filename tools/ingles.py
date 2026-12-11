@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MPL-2.0
-# Copyright (C) 2026 the ESTELA authors
+# Copyright (C) 2026 Carlos Lopez-Paez
 # ESTELA: genera la versión en inglés de los textos de pantalla (Carlos, 0.4.6: "guardate todos los archivos de texto en
 # ingles"). El desarrollo sigue en castellano hasta la 1.0; esto traduce una copia del árbol:
 #   python3 tools/ingles.py <copia>/app      (y luego ./build.sh en esa copia)

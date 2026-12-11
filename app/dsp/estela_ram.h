@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: MPL-2.0
- * Copyright (C) 2026 los autores de ESTELA
+ * Copyright (C) 2026 Carlos Lopez-Paez
  * Copias de fastmath.h de fm1-base (Charles Vestal, MPL-2.0), las mismas cuentas, pero always_inline: el código de
  * audio que corre desde la RAM no puede llamar a la flash, y a veces el compilador deja una función de fastmath.h
  * fuera de línea (su única copia, en la flash). */

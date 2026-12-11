@@ -13,7 +13,7 @@ It is built on [fm1-base](https://github.com/charlesvestal/fm1-base) and
 
 | What | Origin | Licence |
 | --- | --- | --- |
-| The song generator (`app/estela/`: melody, harmony, form, arrangement, suites), the string machine, the space layers and cosmic sounds, the melody voices, the arpeggios and sequence, the percussion, the keyboard voice (`app/dsp/estela_*.c`), the glue (`app/estela_glue.c`), and ESTELA's changes to the files below | ESTELA, the ESTELA authors | MPL-2.0 |
+| The song generator (`app/estela/`: melody, harmony, form, arrangement, suites), the string machine, the space layers and cosmic sounds, the melody voices, the arpeggios and sequence, the percussion, the keyboard voice (`app/dsp/estela_*.c`), the glue (`app/estela_glue.c`), and ESTELA's changes to the files below | ESTELA, Carlos Lopez-Paez | MPL-2.0 |
 | `app/` (`app.c`, `app.h`, `ui.c`, `project.c`, `host.c`, `dsp/amb.c` with its Dattorro plate from FoMni-1, its tape echo, FM bells, bass and Euclidean rhythms), `web/app/`, `tests/`, `tools/` | [AMB-1](https://github.com/charlesvestal/fm1-amb), Charles Vestal | MPL-2.0 |
 | The CPU guard (`en_load`, `en_overload` in `app/dsp/estela_cuerdas.c`): stepwise shedding when the load is high | [SAMSARA](https://github.com/tomorrowsman/fm1-samsara), Tomorrow's Man (a fork of AMB-1) | MPL-2.0 |
 | The platform: `base/` (boot, USB and USB audio, MIDI, storage, the update path, screen, panel, screen reader, host simulator, build and install tools) | [fm1-base](https://github.com/charlesvestal/fm1-base) and [felucca-bsp](https://github.com/hugelton/felucca-bsp), from [Felucca](https://github.com/hugelton/Felucca) by Leo Kuroshita (Hügelton Instruments); see `base/LICENSING.md` for every part | MPL-2.0 |

@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: MPL-2.0
- * Copyright (C) 2026 los autores de ESTELA */
+ * Copyright (C) 2026 Carlos Lopez-Paez */
 /* ESTELA 0.2.21 (Carlos): tocar encima. Las teclas del FM-1 (y las notas MIDI que llegan por el canal 1) tocan una
  * voz propia sobre la canción; la nota ya llega ajustada a la escala que suena (ui.c, tk_ajustar), así que no
  * desafina. La voz: una sierra suave por un paso bajo (SVF), ataque de 40 ms y una cola larga de 1,5 s, con mucho

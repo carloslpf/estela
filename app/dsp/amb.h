@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: MPL-2.0
  * Copyright (C) 2026 Charles Vestal
- * Modificado para ESTELA (c) 2026 los autores de ESTELA */
+ * Modificado para ESTELA (c) 2026 Carlos Lopez-Paez */
 /* The instrument: a generative ambient garden. Four layers draw on one pool of notes (a scale:
  * the root plus up to eleven more pitch classes) and one chord that drifts slowly through it:
  *

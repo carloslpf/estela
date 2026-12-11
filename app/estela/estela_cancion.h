@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: MPL-2.0
- * Copyright (c) 2026 los autores de ESTELA
+ * Copyright (c) 2026 Carlos Lopez-Paez
  *
  * ESTELA: canciones (DISENO.md v4: §6.4-6.5, §7.13-7.14, §8.4): armonía por funciones con paleta por canción,
  * bucles de 2 a 6 acordes, bajo con inversiones, lamento y pedales, retardos, cambio de zona tonal y V7; forma de

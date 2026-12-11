@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: MPL-2.0
- * Copyright (c) 2026 los autores de ESTELA
+ * Copyright (c) 2026 Carlos Lopez-Paez
  *
  * ESTELA: el arreglo de una canción (DISENO.md v5, §8.5, §6.7, §4.4, §5.1): qué capas suenan en cada sección y
  * desde qué compás (comienzos variados, entrada y salida de capas), patrones de arpegio y de secuencia grave
