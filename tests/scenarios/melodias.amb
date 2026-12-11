@@ -1,0 +1,44 @@
+# ESTELA 0.4.7: el carácter melódico. En Medio y Aventura cada canción lleva el suyo (melcar 1-12); en Clásico, no.
+# Un favorito nuevo lo guarda (rsv[0] bit 1) y vuelve igual; uno guardado antes de la 0.4.7 vuelve sin él (como sonaba)
+wait 3000
+tap GLO
+turn K1 2
+expect variedad 2
+tap EDIT
+wait 3000
+expect melcar 7
+press SAVE
+wait 1700
+release SAVE
+wait 200
+expect nfav 1
+expect fav0_mel3 1
+tap EDIT
+wait 3000
+tap SAVE
+wait 100
+turn PRESET 1
+tap SEL
+wait 3000
+expect melcar 7
+favvieja
+expect fav0_mel3 0
+tap HOME
+tap EDIT
+wait 3000
+tap SAVE
+wait 100
+turn PRESET 1
+tap SEL
+wait 3000
+expect melcar 0
+tap HOME
+tap EDIT
+wait 3000
+expect melcar 5
+tap GLO
+turn K1 -2
+expect variedad 0
+tap EDIT
+wait 3000
+expect melcar 0

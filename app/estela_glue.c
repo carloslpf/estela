@@ -87,6 +87,13 @@ static void est_rehacer_pedir(void)
     est_rehacer_t = plat_ms();
 }
 
+/* 0.4.7: la canción (o la suite) de un favorito guardado antes de la 0.4.7 se genera sin el carácter melódico, para
+ * que suene como cuando se guardó (también al volver a ella por el historial o en sus movimientos) */
+static uint32_t est_sin_mel3;
+static void est_mel3_para(uint32_t s, uint32_t sui)
+{
+    esc_mel3 = !(est_sin_mel3 && (s == est_sin_mel3 || (sui && sui == est_sin_mel3)));
+}
 /* ESTELA 0.4.2 (ESTUDIO_suites.md; Carlos: "homogeneo ... pero que haya contrastes entre una parte y otra"). Una suite
  * de 3 movimientos: cada uno con su estilo (siempre uno tranquilo y uno rítmico), su melodía y su estribillo; los
  * rítmicos, enérgicos, y uno de ellos la cumbre. La unen la tonalidad (el central, a menudo en la relativa o la
@@ -173,6 +180,7 @@ static void est_gen_mov(uint32_t sui, int m, uint8_t p, esc_cancion *c)
     esc_suite.guino = (uint8_t)(m == 1 ? 1 : m == su_n - 1 ? 2 : 0);   /* el gancho: en el puente del 2.º y al final del último */
     esc_suite.cb0 = su_cb0;
     esc_suite.tema = su_tema;
+    est_mel3_para(est_mov_semilla(sui, m), sui);
     esc_generar(est_mov_semilla(sui, m), p, EST_INV_A, c);
     if (m == 0) {
         su_tema = c->per[1];
@@ -217,6 +225,7 @@ static void est_preparar(void)                  /* la siguiente, en el otro búf
         } else {
             est_sui_sig = 0;
             est_estilo_sig = est_estilo_de(est_semilla_sig, est_estilo);
+            est_mel3_para(est_semilla_sig, 0);
             esc_generar(est_semilla_sig, est_estilo_sig, EST_INV_A, n);
         }
     }
@@ -280,8 +289,10 @@ static int est_viajar_mov(uint32_t s, uint8_t estilo, uint32_t sui, int m)   /* 
     est_estilo_sig = estilo;
     if (sui)
         est_gen_mov(sui, m, estilo, &est_buf[est_cur ^ 1]);
-    else
+    else {
+        est_mel3_para(s, 0);
         esc_generar(s, estilo, EST_INV_A, &est_buf[est_cur ^ 1]);
+    }
     est_lista = 1;
     en_next();
     return 0;

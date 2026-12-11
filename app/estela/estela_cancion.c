@@ -482,7 +482,8 @@ static esc_acorde acorde_bucle(const esc_bucle *b, int t, int *ini_acorde)
  * siempre la mejor (A). Con mc.on a 0 todo es exactamente como antes (los favoritos antiguos no cambian) */
 enum { MA_PASOS, MA_SALTOS, MA_RECITADO };              /* las alturas: por grados, con saltos, de notas repetidas */
 enum { MR_PUNTILLO, MR_LLANO, MR_SINCOPA, MR_LARGO };    /* el ritmo */
-int esc_mel3 = 0;                                       /* el simulador (y el firmware, cuando se apruebe) */
+int esc_mel3 = 1;                                       /* 0.4.7: encendido (Carlos: "si me gusta, queda mejor"); los
+                                                         * favoritos guardados antes lo apagan al generarse */
 static struct { int on, alt, rit, amb, ini, resp; } mc;
 static const float DUR_E_LLANO[5] = {0.20f, 0.50f, 0.00f, 0.30f, 0.00f};
 static const float DUR_E_SINCOPA[5] = {0.10f, 0.25f, 0.25f, 0.25f, 0.15f};

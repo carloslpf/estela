@@ -439,6 +439,7 @@ static void reg_guardar(void)
             f->dur_s = 0;
             f->rsv[0] = 1;
         }
+        f->rsv[0] |= 2u;                         /* 0.4.7: guardado con el carácter melódico */
         fav_mandos(f);
         proj.nfav++;
     }
@@ -532,6 +533,7 @@ static void reg_viajar(void)
         e = f->estilo;
         if (f->rsv[0] & 1u)                      /* 0.4.2: una suite, desde el primer movimiento */
             sui = s;
+        est_sin_mel3 = (f->rsv[0] & 2u) ? 0u : s;   /* 0.4.7: uno de antes suena como se guardó */
         if (f->mandos) {                         /* 0.2.16: el favorito trae sus mandos */
             for (p = 0; p < P_NPARAMS && p < FAV_NPAR; p++)
                 if (!fav_global(p))
