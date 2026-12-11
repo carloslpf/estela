@@ -2,8 +2,13 @@
   "displayname": "ESTELA",
   "what": "Generative space ambient: the FM-1 writes and plays endless songs by itself, with verses, choruses and a returning theme, over strings, a singing lead, arpeggios, bass, a rhythm box and cosmic sounds. Play along on the keys, or play the melody yourself. Every song can be saved from its seed.",
   "author": "Carlos Lopez-Paez (based on AMB-1 by Charles Vestal)",
-  "kinds": ["other"],
-  "devices": ["m-vave-fm-1"],
+  "kinds": [
+    "other"
+  ],
+  "devices": [
+    "m-vave-fm-1"
+  ],
   "image": "docs/img/screen-voyage.png",
-  "color": "#5BC8E8"
+  "color": "#5BC8E8",
+  "verify": "hub-5e1513cc"
 }
