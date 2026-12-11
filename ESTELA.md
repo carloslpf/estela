@@ -273,3 +273,4 @@ Compilar (la toolchain y el SDK de JieLi están en la copia de `compilacion/`, f
 - **0.4.6.2**: textos otra vez en castellano; `tools/ingles.py` genera el inglés. CZ_DERIVA en la tónica. La sección, en RUTA_Y-20.
 - **0.4.6.3**: CY 66, etiquetas de notas a CR+11, RUTA_Y 127.
 - **0.4.7**: `esc_mel3` (1): carácter melódico (flujo 22, `mc`) y elección entre las 5 mejores (`mc_top`); `est_sin_mel3` para favoritos sin rsv[0] bit 1.
+- **0.4.7.1**: EN_SHED_UP 72, EN_SHED_DOWN 58 (antes 62/50).

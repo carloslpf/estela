@@ -154,8 +154,11 @@ int en_amb_voices(void);
 #endif
 void en_load(uint32_t pct, uint32_t ms);
 void en_overload(void);
-#define EN_SHED_UP 62u                          /* % : a partir de aquí, un paso más (cada 0,4 s) */
-#define EN_SHED_DOWN 50u                        /* % : 20 s por debajo, un paso menos */
+/* 0.4.7.1 (Carlos: Pulso 12/8 y 4 teclas, media 45-50 %, pico 62 %, y el guardián llegó a G2 quitando la segunda capa,
+ * el contra y la secuencia): de 62/50 a 72/58. El de 62 venía de la base con mucho margen: la carga es la media de ~16
+ * bloques, y un bloque que pasa del 90 % ya avisa al guardián al instante (app_overload), así que sigue protegido */
+#define EN_SHED_UP 72u                          /* % : a partir de aquí, un paso más (cada 0,4 s) */
+#define EN_SHED_DOWN 58u                        /* % : 20 s por debajo, un paso menos */
 
 /* the pure parts, for the tests and the screen */
 uint32_t en_euclid(int k, int n, int rot);     /* Bjorklund's pattern, as a bitmask (bit 0 = step 0) */
