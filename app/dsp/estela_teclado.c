@@ -11,8 +11,10 @@
  * (un pulso estrecho que se ensancha despacio).
  *
  * 0.4.8 (Carlos: "que se pudiera elegir entre mas sonidos" y la octava): cuatro más. SOLISTA (Carlos: en lugar de
- * una campana, "no encaja en la tematica"): el lead analógico de época, sierra y pulso por un paso bajo resonante
- * que se abre al atacar y se cierra a medio camino, vibrato que entra tarde y mucho eco; PIANO (FM 1:1, eléctrico:
+ * una campana, "no encaja en la tematica"; y luego: "me suena a campana"): el lead analógico de época como lo
+ * describen las recetas de ese sonido: dos pulsos estrechos (33 %) desafinados un 0,6 % (el grosor de unísono), un
+ * paso bajo resonante casi fijo (~2,5 kHz) con un golpe de filtro muy corto (80 ms), sostenido entero y cola larga
+ * (1,6 s), un phaser lento (dos pasa-todo) y el eco de cinta; PIANO (FM 1:1, eléctrico:
  * un golpe brillante que se apaga), CUERDAS (dos sierras desafinadas ±0,4 %, ataque lento) y FLAUTA (seno con soplo:
  * ruido filtrado que sigue a la envolvente). OCTAVA: -2..+2 (en_tk_oct), solo la altura; el MIDI manda la tecla. */
 
@@ -21,7 +23,7 @@ typedef struct {
     float ph, inc, idt, s1, s2, env, tgt, f, pl, pr, ph2;
     float mph, mi;                              /* 0.4.8: la moduladora de la FM y su índice (el solista: su filtro, 0..1);
                                                  * ph2, la otra sierra */
-    float inc0, fb, vt;                         /* 0.4.8, el solista: su altura, su corte y cuánto lleva (s) */
+    float fb, z1, z2;                           /* 0.4.8, el solista: su corte y el phaser (dos pasa-todo) */
     uint32_t rs;                                /* 0.4.8: el soplo de la flauta */
     uint8_t nota, edad;
 } tk_t;
@@ -50,8 +52,8 @@ static void tk_on(int n, int vel)
     int k, v = -1;
     float fc, pn;
     {                                           /* 0.2.30: el ataque y la cola, según el sonido */
-        static const float AT[TK_NSON] = {0.04f, 0.012f, 0.18f, 0.03f, 0.008f, 0.003f, 0.35f, 0.06f},
-                           RE[TK_NSON] = {1.5f, 0.9f, 2.5f, 1.4f, 0.7f, 1.2f, 2.0f, 0.8f};
+        static const float AT[TK_NSON] = {0.04f, 0.012f, 0.18f, 0.03f, 0.004f, 0.003f, 0.35f, 0.06f},
+                           RE[TK_NSON] = {1.5f, 0.9f, 2.5f, 1.4f, 1.6f, 1.2f, 2.0f, 0.8f};
         const int c = tk_son % TK_NSON;
         tk_ka = 1.0f - fm_expf(-1.0f / (AT[c] * EN_SR));
         tk_kr = 1.0f - fm_expf(-1.0f / (RE[c] * EN_SR));
@@ -75,12 +77,11 @@ static void tk_on(int n, int vel)
     {
         const int m = n + 12 * tk_oct, son = tk_son % TK_NSON;   /* 0.4.8: la octava */
         const float hz = mtof((float)(m < 24 ? 24 : m > 108 ? 108 : m));
-        static const float FK[TK_NSON] = {4.0f, 4.0f, 4.0f, 4.0f, 3.0f, 8.0f, 3.0f, 3.0f},
-                           FC[TK_NSON] = {2600.0f, 2600.0f, 2600.0f, 2600.0f, 1800.0f, 5000.0f, 2200.0f, 2400.0f};
+        static const float FK[TK_NSON] = {4.0f, 4.0f, 4.0f, 4.0f, 6.0f, 8.0f, 3.0f, 3.0f},
+                           FC[TK_NSON] = {2600.0f, 2600.0f, 2600.0f, 2600.0f, 2500.0f, 5000.0f, 2200.0f, 2400.0f};
         tk[v].inc = hz * (1.0f / EN_SR);
         tk[v].idt = 1.0f / tk[v].inc;
         tk[v].mi = son == TK_SOLISTA ? 1.0f : son == TK_PIANO ? 1.6f : 0.0f;
-        tk[v].inc0 = tk[v].inc, tk[v].vt = 0.0f;
         if (son == TK_PIANO)
             tk[v].ph = tk[v].mph = 0.0f;        /* el golpe, siempre igual */
         if (!tk[v].rs)
@@ -88,7 +89,7 @@ static void tk_on(int n, int vel)
         fc = fm_minf(hz * FK[son], FC[son]) * bri_k * tk_bk;   /* oscura en lo agudo; el Brillo del Viaje (0.2.30: y el suyo) */
         tk[v].fb = fc;
         if (son == TK_SOLISTA)
-            fc *= 3.0f;                         /* (el ataque: abierto) */
+            fc *= 1.4f;                         /* (el golpe de filtro) */
     }
     tk[v].f = 2.0f * fm_sin_pi(FM_PI * fm_minf(fc * (1.0f / EN_SR), 0.12f));
     tk[v].tgt = 0.25f + 0.75f * (float)vel * (1.0f / 127.0f);
@@ -128,7 +129,9 @@ EN_RAM static void tk_kernel(uint32_t n, int k, float g)
     const uint8_t son = (uint8_t)(tk_son % TK_NSON);
     float mph = a->mph;
     uint32_t rs = a->rs;
-    const float mi = a->mi, minc = inc, q = son == TK_SOLISTA ? 0.35f : 0.9f;   /* el solista, resonante */
+    const float mi = a->mi, minc = inc, q = son == TK_SOLISTA ? 0.3f : 0.9f;   /* el solista, resonante */
+    float z1 = a->z1, z2 = a->z2;
+    const float apc = 0.55f + 0.35f * sine(ar_lfo * 0.6f);   /* 0.4.8: el phaser del solista, lento */
     const float pw = 0.5f - 0.35f * (0.5f + 0.5f * sine(ar_lfo * 1.5f));   /* el pulso: el LFO de los arpegios */
     for (j = 0; j < n; j++) {
         float x, hp;
@@ -145,11 +148,17 @@ EN_RAM static void tk_kernel(uint32_t n, int k, float g)
             }
         } else if (son == 2u) {                 /* 0.2.30: suave: triángulo */
             x = 1.1f * (ph < 0.5f ? 4.0f * ph - 1.0f : 3.0f - 4.0f * ph);
-        } else if (son == TK_SOLISTA) {         /* 0.4.8: sierra y pulso (al 30 %) */
-            float p2 = ph + 0.3f;
+        } else if (son == TK_SOLISTA) {         /* 0.4.8: dos pulsos al 33 %, el segundo un 0,6 % alto */
+            float p2 = ph + 0.33f, p3 = ph2 + 0.33f;
+            const float i2 = inc * 1.006f, d2 = idt * 0.994f;
             if (p2 >= 1.0f)
                 p2 -= 1.0f;
-            x = 0.55f * blep_saw_i(ph, inc, idt) + 0.45f * (blep_saw_i(ph, inc, idt) - blep_saw_i(p2, inc, idt));
+            if (p3 >= 1.0f)
+                p3 -= 1.0f;
+            x = 0.5f * (blep_saw_i(ph, inc, idt) - blep_saw_i(p2, inc, idt) + blep_saw_i(ph2, i2, d2) - blep_saw_i(p3, i2, d2));
+            ph2 += i2;
+            if (ph2 >= 1.0f)
+                ph2 -= 1.0f;
         } else if (son == TK_PIANO) {           /* 0.4.8: FM */
             x = 1.2f * sine(ph + 4.0f + mi * sine(mph));
             mph += minc;
@@ -172,7 +181,15 @@ EN_RAM static void tk_kernel(uint32_t n, int k, float g)
         hp = x - s2 - q * s1;                   /* poca resonancia: suave (0.4.8: el solista, más) */
         s1 += f * hp;
         env += (tgt - env) * c;
-        x = s2 * env;
+        x = s2;
+        if (son == TK_SOLISTA) {                /* 0.4.8: el phaser: dos pasa-todo de primer orden, mitad y mitad */
+            float y1 = -apc * x + z1, y2;
+            z1 = x + apc * y1;
+            y2 = -apc * y1 + z2;
+            z2 = y1 + apc * y2;
+            x = 0.6f * (x + y2);
+        }
+        x *= env;
         mixl[j] += x * pl;
         mixr[j] += x * pr;
         esend[j] += x * g * eco;
@@ -182,6 +199,8 @@ EN_RAM static void tk_kernel(uint32_t n, int k, float g)
     a->ph2 = ph2;
     a->mph = mph;
     a->rs = rs;
+    a->z1 = en_flush(z1);
+    a->z2 = en_flush(z2);
     a->s1 = en_flush(s1);
     a->s2 = en_flush(s2);
     a->env = env < 1e-5f && tgt == 0.0f ? 0.0f : env;
@@ -199,21 +218,14 @@ static void render_teclado(uint32_t n)
                 tk[k].tgt = fm_maxf(tk[k].tgt * cae, 1e-4f);
             tk[k].mi = piso + (tk[k].mi - piso) * ci;
         }
-    } else if (son == TK_SOLISTA) {             /* 0.4.8: el filtro se cierra a medio camino (0,25 s); el vibrato entra
-                                                 * a los 0,35 s y llega en 0,6 s, 5,5 Hz, ±0,6 % */
-        const float dt = (float)n * (1.0f / EN_SR), ci = fm_expf(-dt / 0.25f);
+    } else if (son == TK_SOLISTA) {             /* 0.4.8: el golpe de filtro, 80 ms */
+        const float ci = fm_expf(-(float)n / (0.08f * EN_SR));
         for (k = 0; k < TK_N; k++) {
             tk_t *a = &tk[k];
-            float hondo, fc;
             if (a->tgt == 0.0f && a->env == 0.0f)
                 continue;
-            a->vt += dt;
             a->mi *= ci;
-            hondo = fm_clampf((a->vt - 0.35f) * (1.0f / 0.6f), 0.0f, 1.0f);
-            a->inc = a->inc0 * (1.0f + 0.006f * hondo * sine(a->vt * 5.5f));
-            a->idt = 1.0f / a->inc;
-            fc = a->fb * (1.0f + 2.0f * a->mi);
-            a->f = 2.0f * fm_sin_pi(FM_PI * fm_minf(fc * (1.0f / EN_SR), 0.12f));
+            a->f = 2.0f * fm_sin_pi(FM_PI * fm_minf(a->fb * (1.0f + 0.4f * a->mi) * (1.0f / EN_SR), 0.12f));
         }
     }
     for (k = 0; k < TK_N; k++)
