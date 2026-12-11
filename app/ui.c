@@ -1192,9 +1192,9 @@ static void draw_header(void)
  * acorde que late con cada nota. Abajo, la ruta: la forma de la canción como planetas, y la nave avanzando.
  * Las estrellas salen de la semilla con su propio azar (flujo 3): mirar la pantalla no cambia lo que suena. */
 #define CX 120
-#define CY 58
+#define CY 66
 #define CR 38                                   /* el radio de la carta */
-#define RUTA_Y 124
+#define RUTA_Y 127
 #define NSTAR 110
 
 static void polar(int32_t cx, int32_t cy, float r, int i, int n, int32_t *x, int32_t *y)
@@ -1489,7 +1489,7 @@ static void draw_carta(void)
             disc(px[i], py[i], 3.0f, mix(K_PAD_T, K_PAD, g));
             if (ya)
                 continue;
-            polar_f(vj.ang[i], (float)CR + 13.0f, &lx, &ly);
+            polar_f(vj.ang[i], (float)CR + 11.0f, &lx, &ly);   /* 0.4.6.3: 13 -> 11 */
             {
                 char t[6];
                 caps(t, ES_NOTA[(int)(vj.ang[i] * 12.0f + 0.5f) % 12], sizeof t);
