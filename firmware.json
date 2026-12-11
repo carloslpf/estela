@@ -7,6 +7,9 @@
   "tagline": "Generative space ambient for the FM-1 (based on AMB-1)",
   "description": "ESTELA turns the M-VAVE FM-1 into a generative space ambient machine: it writes and plays songs by itself, with verses, choruses and a returning theme, over a string machine, a singing lead, arpeggios, a rhythm box and cosmic sounds. Any song can be saved and played again from its seed.",
   "tags": ["ambient", "generative", "experimental"],
+  "install": "https://carloslpf.github.io/estela/install/",
+  "site": "https://carloslpf.github.io/estela/",
+  "source": "https://github.com/carloslpf/estela",
   "screenshot": "docs/img/screen-voyage.png",
   "hardware": {
     "models": ["FM-1"],

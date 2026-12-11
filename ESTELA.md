@@ -279,3 +279,4 @@ Compilar (la toolchain y el SDK de JieLi están en la copia de `compilacion/`, f
 - **0.4.8**: barra del teclado en la Mezcla (`en_tk_nivel`), P_TKOCT, 8 sonidos de teclado (TK_SOLISTA con 4 polos y phaser), timbre de la secuencia en el mando 1; PROJ_FORMAT 12.
 - **0.4.9**: Sonido de la melodía "Tu" (P_MELSON 12, en_tu, proj.PROJ_TU = rsv[0]): el teclado toca la melodía.
 - **1.0.0**: la primera publicada. En inglés con `tools/ingles.py` (BUILDING.md, Language); también en castellano. El remoto de AMB-1 pasa a `upstream`; el workflow de release, solo a mano.
+- **1.1.0**: publicación desde GitHub con la etiqueta (workflow de release con castellano, inglés, firma y la web en GitHub Pages: `tools/make_pages.py`, job `pages`); hoja de resumen `docs/CHEATSHEET.md`; `repo`, `install` y `site` en `app/fm1.toml`; identidad de publicación FM-1_351010100; fmhub.json con play y cheat, tipo synth.

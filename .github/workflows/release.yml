@@ -1,19 +1,22 @@
 # SPDX-License-Identifier: MPL-2.0
-# AMB-1's release: built from source on GitHub by the shared FM-1 builder, its packages signed with build
-# provenance (BUILDING.md, Publishing a release). From fm1-base's template, as LOOM-8's; after X0X's
-# (charlesvestal/fm1-x0x#25, by Kerem Kilic) and Melodee's (keremimo/melodee 4f5fb6d).
+# Modificado para ESTELA (c) 2026 Carlos Lopez-Paez
+# ESTELA's release (AMB-1's, adapted): built from source on GitHub by the shared FM-1 builder, its packages signed
+# with build provenance (BUILDING.md, Publishing a release). From fm1-base's template, as LOOM-8's; after X0X's
+# (charlesvestal/fm1-x0x#25, by Kerem Kilic) and Melodee's (keremimo/melodee 4f5fb6d). ESTELA: the package in
+# Spanish first (estela-X.Y.Z-es.fwsc), then the screen text in English (tools/ingles.py) for the rest; and the
+# site, with ESTELA in the browser, on GitHub Pages (the job "pages").
 name: Build and attest firmware
 
-# ESTELA 1.0.0: only by hand for now (no build on a tag): `repo` and `install` in app/fm1.toml are still to be set,
-# and ESTELA's packages are attached to its releases by hand (BUILDING.md, Publishing a release).
 on:
+  push:
+    tags: ['v[0-9]*']
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: amb-release-${{ github.ref }}
+  group: estela-release-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -26,7 +29,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          TITLE: AMB-1
+          TITLE: ESTELA
         run: |
           set -euo pipefail
           if [[ "$GITHUB_REF" != refs/tags/* ]]; then exit 0; fi
@@ -55,7 +58,7 @@ jobs:
       tests-block: true
       build: |
         set -euo pipefail
-        pkg=amb
+        pkg=estela
         # the builder checks out without submodules: fm1-base (base/) and its felucca-bsp (base/bsp/), at the
         # commits this one links
         git submodule update --init --recursive
@@ -73,6 +76,10 @@ jobs:
         mkdir -p build/release-assets
         if [[ "$GITHUB_REF" == refs/tags/* ]]; then
           version=${GITHUB_REF_NAME#v}
+          # ESTELA: the Spanish package first (its screen text as written), then the English one (the rest)
+          ./build.sh --release "$version"
+          cp "app/build/$pkg-$version.fwsc" "build/release-assets/$pkg-$version-es.fwsc"
+          python3 tools/ingles.py app
           ./build.sh --release "$version"
           cp "app/build/$pkg-$version.fwsc" build/release-assets/
           cp "app/build/$pkg.bin" "build/release-assets/$pkg-$version-app.bin"
@@ -82,6 +89,7 @@ jobs:
           ./build.sh --rfm1 --release "$version"
           cp "app/build/$pkg-$version.rfm1" build/release-assets/
         else
+          python3 tools/ingles.py app
           ./build.sh
           cp "app/build/$pkg.fwsc" build/release-assets/
           cp "app/build/$pkg.bin" "build/release-assets/$pkg-app.bin"
@@ -92,7 +100,7 @@ jobs:
         cp app/build/firmware.json build/release-assets/
       test: |
         set -euo pipefail
-        pkg=amb
+        pkg=estela
         [ -f "app/build/$pkg.fwsc" ]
         sh tests/run_tests.sh
       packages: build/release-assets/*
@@ -127,3 +135,49 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: gh release edit "$GITHUB_REF_NAME" --draft=false
+
+  # ESTELA: the site on GitHub Pages (tools/make_pages.py): ESTELA in the browser (emu/), the web installer, the
+  # cheat sheet and the manual; built from the tagged commit, with the attested English package
+  pages:
+    needs: verify
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065   # v5.6.0 (as the builder)
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: packages
+          path: build/attested
+      - name: Build the site
+        run: |
+          set -euo pipefail
+          sudo apt-get install -y -qq libfribidi0
+          python3 -m pip install -q Pillow
+          python3 -c "from PIL import features; assert features.check('raqm'), 'Pillow without raqm'"
+          git clone -q https://github.com/emscripten-core/emsdk.git "$RUNNER_TEMP/emsdk"
+          git -C "$RUNNER_TEMP/emsdk" checkout -q a2b92777574c2feda07994cd4f1079a3dfc151f8   # emsdk 6.0.10
+          "$RUNNER_TEMP/emsdk/emsdk" install 6.0.10
+          "$RUNNER_TEMP/emsdk/emsdk" activate 6.0.10
+          set +u; source "$RUNNER_TEMP/emsdk/emsdk_env.sh"; set -u
+          version=${GITHUB_REF_NAME#v}
+          python3 tools/ingles.py app
+          ./build.sh --web --release "$version"
+          cp "build/attested/build/release-assets/estela-$version.fwsc" "app/build/estela-$version.fwsc"
+          python3 tools/make_pages.py "app/build/estela-$version.fwsc" "$version" build/site
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: build/site
+      - id: deploy
+        uses: actions/deploy-pages@v4

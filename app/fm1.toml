@@ -11,6 +11,9 @@ include = ["dsp", "estela"]
 o2 = ["dsp/amb.c", "estela/estela_mel.c", "estela/estela_cancion.c", "estela/estela_arreglo.c"]   # the engine and ESTELA's generator, at -O2
 # the site
 tagline = "Generative space ambient for the FM-1 (based on AMB-1)"
+repo = "https://github.com/carloslpf/estela"   # ESTELA 1.1.0: its own repository and site (release builds need them)
+install = "https://carloslpf.github.io/estela/install/"
+site = "https://carloslpf.github.io/estela/"
 licence = "MPL-2.0"
 credits = "Based on AMB-1 by Charles Vestal (MPL-2.0); CPU guard after SAMSARA by Tomorrow's Man. Built on fm1-base and felucca-bsp, from Felucca by Leo Kuroshita (Hügelton Instruments)."
 

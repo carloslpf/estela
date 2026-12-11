@@ -12,8 +12,9 @@ every song of a single style would take about 35,000 years of listening, day and
 
 ![The Voyage](docs/img/screen-voyage.png) ![The Mix](docs/img/screen-mix.png) ![The Arpeggios](docs/img/screen-arpeggios.png)
 
-- **Read the manual**: [docs/MANUAL.md](docs/MANUAL.md)
-- **Download the firmware file**: *(release link to come)*
+- **Try it in the browser**: [carloslpf.github.io/estela](https://carloslpf.github.io/estela/)
+- **Read the manual**: [docs/MANUAL.md](docs/MANUAL.md), or the one-page [cheat sheet](docs/CHEATSHEET.md)
+- **Download the firmware file**: [the latest release](https://github.com/carloslpf/estela/releases/latest)
 
 ## In short
 
