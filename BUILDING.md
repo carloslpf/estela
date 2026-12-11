@@ -84,7 +84,7 @@ From the command line (needs `pip3 install mido python-rtmidi`):
 python3 base/tools/fm1_install.py app/build/estela.fwsc
 ```
 
-Installing firmware is at your own risk. Hold OCT− and OCT+ for 5 seconds for the update mode. If the FM-1 no
+Installing firmware is at your own risk. With ESTELA running, the installer reaches the FM-1 over USB by itself. If the FM-1 no
 longer starts but reaches the chip's update mode (4C4A:8057 on USB), `base/bsp/tools/fm1_rescue.sh` puts stock
 firmware back from a Mac. Holding REC while switching on also opens the update mode.
 

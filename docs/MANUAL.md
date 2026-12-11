@@ -251,6 +251,6 @@ Over USB the FM-1 is also an audio input for the computer: the music can be reco
 
 ## Updating and going back
 
-To install another firmware, ESTELA's next version or M-VAVE's own, put the FM-1 in its update mode: hold **OCT−
-and OCT+** together for 5 seconds (the screen counts down), or hold **REC** while switching it on. Then use your
-firmware installer.
+To install another firmware, ESTELA's next version or M-VAVE's own, connect the FM-1 over USB with ESTELA running
+and use your firmware installer (M-Flasher, or a web installer): it reaches the FM-1 by itself. If ESTELA does not
+start, hold **REC** while switching the FM-1 on: that is the chip's own update mode, which the rescue tools reach.

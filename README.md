@@ -35,8 +35,9 @@ Hold any button for a second and a card says what it does.
 ESTELA is a `.fwsc` file for the FM-1, installed like other FM-1 firmwares built on fm1-base: with fm1-base's
 installer (`python3 base/tools/fm1_install.py estela.fwsc`, over USB) or another FM-1 firmware installer.
 
-Installing it is at your own risk. To install another firmware later, M-VAVE's own included, hold OCT− and OCT+
-together for 5 seconds, or hold REC while switching on: the FM-1 goes into its update mode. An FM-1 that fails to
+Installing it is at your own risk. To install another firmware later, M-VAVE's own included, connect the FM-1 over USB
+with ESTELA running and use your installer (M-Flasher, or a web installer); if it does not start, hold REC while
+switching on for the chip's own update mode. An FM-1 that fails to
 start twice in a row comes up in fm1-base's safe mode.
 
 ## Building and testing
