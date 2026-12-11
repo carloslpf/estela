@@ -1,5 +1,3 @@
-# ESTELA 1.0.0
-
 The first public release of ESTELA, generative space ambient for the M-VAVE FM-1, based on AMB-1 by Charles Vestal.
 
 ESTELA writes and plays songs by itself: verses, choruses and a returning theme, over a string machine, a singing
@@ -23,7 +21,7 @@ Install with M-Flasher or `base/tools/fm1_install.py` (see BUILDING.md). Install
   yourself (Mix, Melody, Sound: You).
 - MIDI out over USB, MIDI clock in, and USB audio for recording.
 
-See the [manual](docs/MANUAL.md).
+See the [manual](https://github.com/carloslpf/estela/blob/main/docs/MANUAL.md).
 
 ## Licence
 
