@@ -63,6 +63,7 @@ enum {
     P_ARPTB, P_SEQTB,                                 /* ESTELA 0.2.30: el timbre de los arpegios y de la secuencia */
     P_RUI, P_COS,                                     /* ESTELA 0.3.1: el nivel del ruido y de los cósmicos */
     P_RUIF, P_RUIECO, P_RUIREV, P_COSF, P_COSECO, P_COSALT,   /* ESTELA 0.3.2: su filtro, eco, reverb y altura */
+    P_TKOCT,                                          /* ESTELA 0.4.8: la octava del teclado */
     P_NPARAMS
 };
 typedef struct {
@@ -140,6 +141,7 @@ extern volatile uint8_t en_tk_n;
 /* 0.2.3: el nivel de cada capa de la canción (0..1, en el orden de CAPA_*: pad, melodía, bajo, arpegio, secuencia,
  * ruido, cósmicos, percusión) */
 extern volatile float en_capa[8];
+extern volatile float en_tk_nivel;              /* ESTELA 0.4.8: el nivel del teclado, para su barra */
 /* 0.2.4: la atmósfera: bruma, viento, olas, barrido y el brillo del viento; el cósmico que suena (1 láser, 2 gorjeo,
  * 3 meteoritos, 4 sonda; 0 ninguno), su envolvente, paneo (-1..1) y progreso (0..1) */
 extern volatile float en_atm[5], en_cz_amp, en_cz_pan, en_cz_prog;

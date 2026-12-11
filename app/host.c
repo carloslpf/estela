@@ -5,7 +5,7 @@
  * "expect", its command, a reboot and the screen reader's dump.
  *
  * AMB-1's checks: playing frozen view piece pool dirty sixteenths ext pad_level bass_level chordroot chordN loopnotes
- * parN battery (fm1-base's own: store_writes clocks_out midi_out peak_db_max peak_db_min). Its commands: storev3 N, storev4 N, storev5 N, storev6 N, storev7 N, storev8 N, storev9 N, storev10 N
+ * parN battery (fm1-base's own: store_writes clocks_out midi_out peak_db_max peak_db_min). Its commands: storev3 N, storev4 N, storev5 N, storev6 N, storev7 N, storev8 N, storev9 N, storev10 N, storev11 N
  * (the project as AMB-1 0.9 before the layer pages wrote it, format 3, the playing piece's Pad at N); battery N (the
  * battery read as N, plat.h's plat_battery: -1..4; "battery off" the simulator's own, full). */
 
@@ -486,6 +486,33 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
         o.fav[0].nombre[0] = 'A', o.fav[0].nombre[1] = 'B';
         for (k = 0; k < V10_NPARAMS; k++)
             o.fav[0].par[k] = (int8_t)proj.par[k];
+        plat_store_save(OBJ_PROJ, &o, sizeof o);
+        return 1;
+    }
+    if (!strcmp(cmd, "storev11")) {              /* ESTELA 0.4.8: storev11 N, lo mismo de la 0.4.7 (formato 11) */
+        static project_v11_t o;
+        int i, k;
+        memset(&o, 0, sizeof o);
+        o.magic = PROJ_MAGIC;
+        o.format = 11u;
+        o.variedad = 1;
+        for (k = 0; k < V11_NPARAMS; k++)
+            o.par[k] = proj.par[k];
+        o.par[P_PAD] = (int16_t)atoi(a);
+        o.pool = proj.pool;
+        o.leds = proj.leds;
+        o.piece = proj.piece;
+        for (i = 0; i < NPIECES; i++) {
+            for (k = 0; k < V11_NPARAMS; k++)
+                o.slot[i].par[k] = proj.slot[i].par[k];
+            o.slot[i].pool = proj.slot[i].pool;
+        }
+        o.nfav = 1;
+        o.fav[0].semilla = 0x12345678u, o.fav[0].dur_s = 300, o.fav[0].mandos = 1, o.fav[0].rsv[0] = 2;
+        o.fav[0].nombre[0] = 'C', o.fav[0].nombre[1] = 'D';
+        for (k = 0; k < V11_NPARAMS; k++)
+            o.fav[0].par[k] = (int8_t)proj.par[k];
+        o.fav[0].par[P_TKSON] = 2;
         plat_store_save(OBJ_PROJ, &o, sizeof o);
         return 1;
     }

@@ -105,7 +105,7 @@ static struct {
 /* 0.3.1 (Carlos): y el ruido y los cósmicos, en el orden de sus barras */
 #define MIX_N 9
 #define MIX_TECLADO 8
-static const uint8_t MIX_CAPA[MIX_N] = {CAPA_PAD, CAPA_MEL, CAPA_BAJO, CAPA_ARP, CAPA_SEQ, CAPA_RUIDO, CAPA_COSMICO, CAPA_PERC, 0xFF};
+static const uint8_t MIX_CAPA[MIX_N] = {CAPA_PAD, CAPA_MEL, CAPA_BAJO, CAPA_ARP, CAPA_SEQ, CAPA_RUIDO, CAPA_COSMICO, CAPA_PERC, CAPA_N};   /* 0.4.8: el teclado, su barra (la novena) */
 static const uint8_t MIX_PAR[MIX_N] = {P_PAD, P_MEL, P_BASS, P_BELLS, P_PULSE, P_RUI, P_COS, P_HITS, P_TKLV};
 static const char *const MIX_NOMBRE[MIX_N] = {"PAD", "MELODIA", "BAJO", "ARPEGIOS", "SECUENCIA", "RUIDO", "COSMICOS", "PERCUSION", "TECLADO"};
 #define ARPV_N 3
@@ -121,7 +121,7 @@ static const uint8_t MIX_KNOB[MIX_N][4] = {
     {P_RUI, P_RUIF, P_RUIECO, P_RUIREV},        /* 0.3.1: ruido: nivel; 0.3.2: filtro, eco, reverb */
     {P_COS, P_COSF, P_COSECO, P_COSALT},        /* 0.3.1: cósmicos: nivel; 0.3.2: filtro, eco, altura */
     {P_HITS, P_HATS, K_NONE, K_NONE},           /* percusión: nivel, tono */
-    {P_TKSON, P_TKBRI, P_TKECO, K_NONE},        /* 0.2.30: teclado: sonido, brillo, eco (el nivel, con PRESETS) */
+    {P_TKSON, P_TKBRI, P_TKECO, P_TKOCT},       /* 0.2.30: teclado: sonido, brillo, eco (el nivel, con PRESETS); 0.4.8: octava */
 };
 static const char *const MIX_LABEL[MIX_N][4] = {
     {"Nivel", "Ataque", "Brillo", "Ensemble"},
@@ -132,7 +132,7 @@ static const char *const MIX_LABEL[MIX_N][4] = {
     {"Nivel", "Filtro", "Eco", "Reverb"},
     {"Nivel", "Filtro", "Eco", "Altura"},
     {"Nivel", "Tono", "", ""},
-    {"Sonido", "Brillo", "Eco", ""},
+    {"Sonido", "Brillo", "Eco", "Octava"},
 };
 static int view_knob(int v, int i) { return v == V_PAD ? MIX_KNOB[ui.mix_sel % MIX_N][i] : VIEW_KNOB[v][i]; }
 static const char *knob_label(int v, int i) { return v == V_PAD ? MIX_LABEL[ui.mix_sel % MIX_N][i] : KNOB_LABEL[v][i]; }
@@ -1138,11 +1138,11 @@ static void draw_header(void)
             static const char *const EX[ESTX_N] = {"Etereo", "Pulso", "Hipnotico", "Deriva", "Cantico"};
             const char *a = EX[ESC_PERFIL_ESTX(est_buf[est_cur].perfil)], *r[6];
             int q = 0, nr = 0, i;
-            static const char *const COLOR[11] = {"theremin", "lead", "flauta", "lead fase", "cuerdas", "coro", "synthi", "metal",
+            static const char *const COLOR[11] = {"theremin", "lead", "flauta", "lead fase", "cuerdas", "coro", "modular", "metal",
                                                   "flanger", "pwm", "canto"};
-            static const char *const TKS[4] = {"sierra", "organo", "suave", "pulso"};
+            static const char *const TKS[8] = {"sierra", "organo", "suave", "pulso", "campana", "piano", "cuerdas", "flauta"};
             if (ui.mix_sel == 1) r[nr++] = COLOR[en_mel_color < 11 ? en_mel_color : 0];   /* 0.2.27: la melodía */
-            else if (ui.mix_sel == MIX_TECLADO) r[nr++] = TKS[proj.par[P_TKSON] & 3];   /* 0.2.30 */
+            else if (ui.mix_sel == MIX_TECLADO) r[nr++] = TKS[proj.par[P_TKSON] & 7];   /* 0.2.30 */
             else if (en_cc_r4) r[nr++] = "con 4'";   /* 0.2.30 */
             else if (en_cc_vel == 3) r[nr++] = "remolino";
             else if (en_cc_vel == 2) r[nr++] = "rapida";
@@ -1774,7 +1774,8 @@ static void draw_registro(void)
 #define K_RUI RGB(140, 142, 156)         /* ruido gris polvo */
 #define K_COS RGB(236, 92, 204)          /* cósmicos magenta */
 static const uint16_t CAPA_COLOR[CAPA_N] = {K_PAD, K_BELL, K_BASS, K_ARP, K_SEQ, K_RUI, K_COS, K_PULSE};
-static const char *const CAPA_CORTO[CAPA_N] = {"PAD", "MEL", "BAJ", "ARP", "SEQ", "RUI", "COS", "PER"};
+static const char *const CAPA_CORTO[CAPA_N + 1] = {"PAD", "MEL", "BAJ", "ARP", "SEQ", "RUI", "COS", "PER", "TEC"};
+#define K_TEC K_TEXT                     /* 0.4.8: el teclado (el que toca: blanco) */
 
 static int capa_en_cancion(const esc_cancion *c, int k)
 {
@@ -1814,13 +1815,14 @@ static void draw_capas(void)
     int k, pronto = 0, pk = -1;
     const int sel = MIX_CAPA[ui.mix_sel % MIX_N], vol_reciente = plat_ms() - ui.vol_t < 2500u;
     draw_estrellas();
-    for (k = 0; k < CAPA_N; k++) {
-        const int32_t x = 9 + k * 29, w = 16, cx = x + w / 2;
-        const int en = capa_en_cancion(c, k), ahora = en && esc_capa_activa(c, k, en_song_pos);
-        const int nivel = (int)(fm_clampf(en_capa[k], 0.0f, 1.0f) * (float)CAPA_SEG + 0.5f);
-        const int ent = en ? capa_entra(c, k, 8) : 0;
+    for (k = 0; k <= CAPA_N; k++) {             /* 0.4.8: y la novena, el teclado (siempre en la canción; suena si tocas) */
+        const int tec = k == CAPA_N;
+        const int32_t x = 6 + k * 26, w = 14, cx = x + w / 2;
+        const int en = tec || capa_en_cancion(c, k), ahora = tec ? en_tk_n > 0 : en && esc_capa_activa(c, k, en_song_pos);
+        const int nivel = (int)(fm_clampf(tec ? en_tk_nivel : en_capa[k], 0.0f, 1.0f) * (float)CAPA_SEG + 0.5f);
+        const int ent = en && !tec ? capa_entra(c, k, 8) : 0;
         int s;
-        uint16_t col = CAPA_COLOR[k];
+        uint16_t col = tec ? K_TEC : CAPA_COLOR[k];
         if (ahora)                              /* encima: suena (estrella) o va a entrar (anillo) */
             estrella(cx, CAPA_Y0 - 9, col);
         else if (ent) {
@@ -1844,14 +1846,14 @@ static void draw_capas(void)
             int m;                              /* como una muesca a la derecha de la barra (0 abajo, 100 arriba) */
             const int32_t vy = CAPA_Y0 + CAPA_SEG * 4 - 1 - (int32_t)proj.par[MIX_PAR[ui.mix_sel % MIX_N]] * (CAPA_SEG * 4 - 2) / 100;
             for (m = 0; m < 2; m++) {
-                cv_rect(x - 3 + m, CAPA_Y0 - 4 + m, 1, CAPA_SEG * 4 + 17 - 2 * m, K_TEXT);
-                cv_rect(x + w + 2 - m, CAPA_Y0 - 4 + m, 1, CAPA_SEG * 4 + 17 - 2 * m, K_TEXT);
+                cv_rect(x - 4 + m, CAPA_Y0 - 4 + m, 1, CAPA_SEG * 4 + 7 - 2 * m, K_TEXT);   /* 0.4.8: 9 barras: */
+                cv_rect(x + w + 3 - m, CAPA_Y0 - 4 + m, 1, CAPA_SEG * 4 + 7 - 2 * m, K_TEXT);   /* más juntas, el marco sobre la barra */
             }
             cv_rect(x + w - 1, vy - 1, 5, 3, K_TEXT);
         }
         text_c(cx, CAPA_Y0 + CAPA_SEG * 4 + 3, &FONT_XS, CAPA_CORTO[k], en ? col : K_LINE);
     }
-    if (vol_reciente || pk < 0 || ui.mix_sel == MIX_TECLADO) {   /* 0.2.14.1: el volumen de la elegida (o siempre, si nada va a entrar; 0.2.30: el teclado, sin barra, siempre) */
+    if (vol_reciente || pk < 0) {               /* 0.2.14.1: el volumen de la elegida (o siempre, si nada va a entrar) */
         char t[32], *p = t, v[8];
         const char *a = MIX_NOMBRE[ui.mix_sel % MIX_N];
         while (*a)
@@ -2265,8 +2267,8 @@ static void draw_main(void)
     h = hash(h, est_semilla ^ (uint32_t)proj.par[P_TEMPO]);
     h = hash(h, ui.view);
     if (ui.view == V_PAD)
-        for (i = 0; i < CAPA_N; i++)
-            h = hash(h, (uint32_t)(en_capa[i] * 22.0f));
+        for (i = 0; i <= CAPA_N; i++)           /* 0.4.8: y el teclado */
+            h = hash(h, (uint32_t)((i < CAPA_N ? en_capa[i] : en_tk_nivel) * 22.0f));
     if (ui.view == V_PAD || ui.view == V_BELLS) {   /* ESTELA 0.2.14.1: el mezclador */
         h = hash(h, (uint32_t)ui.mix_sel | (uint32_t)ui.arp_sel << 4 | (uint32_t)(plat_ms() - ui.vol_t < 2500u) << 8 |
                         (uint32_t)en_mel_color << 12);

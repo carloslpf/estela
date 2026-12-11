@@ -234,6 +234,49 @@ NUEVO(8, V8_NPARAMS)
 NUEVO(9, V9_NPARAMS)
 NUEVO(10, V10_NPARAMS)
 
+/* ESTELA 0.4.8: formato 11 (0.3.2 a 0.4.7.2): 53 mandos, los favoritos ya de 56. Todo se conserva; la octava del
+ * teclado, de la receta */
+#define V11_NPARAMS (P_COSALT + 1)
+typedef struct {
+    int16_t par[V11_NPARAMS];
+    uint16_t pool;
+} slot_v11_t;
+typedef struct {
+    uint32_t magic, format;
+    int16_t par[V11_NPARAMS];
+    uint16_t pool;
+    uint8_t leds, piece, variedad, rsv0;
+    slot_v11_t slot[NPIECES];
+    uint8_t rsv[16];
+    uint8_t nfav, rsv1[3];
+    fav_t fav[NFAV];
+} project_v11_t;
+static void from_v11(const project_v11_t *o)
+{
+    slot_t r;
+    int i, p;
+    memset(&proj, 0, sizeof proj);
+    proj.magic = PROJ_MAGIC;
+    proj.format = PROJ_FORMAT;
+    proj.pool = o->pool;
+    proj.leds = o->leds;
+    proj.variedad = o->variedad;
+    proj.rsv0 = o->rsv0;
+    proj.piece = o->piece < NPIECES ? o->piece : 0;
+    for (i = 0; i < NPIECES; i++) {
+        recipe(i, &r);
+        for (p = 0; p < P_NPARAMS; p++)
+            proj.slot[i].par[p] = p < V11_NPARAMS ? o->slot[i].par[p] : r.par[p];
+        proj.slot[i].pool = o->slot[i].pool;
+    }
+    recipe(proj.piece, &r);
+    for (p = 0; p < P_NPARAMS; p++)
+        proj.par[p] = p < V11_NPARAMS ? o->par[p] : r.par[p];
+    memcpy(proj.rsv, o->rsv, sizeof proj.rsv);
+    proj.nfav = o->nfav <= NFAV ? o->nfav : 0;
+    memcpy(proj.fav, o->fav, sizeof proj.fav);  /* (sus 56 mandos: la octava, en 0, como sonaba) */
+}
+
 int project_load(void)
 {
     static union {
@@ -246,6 +289,7 @@ int project_load(void)
         project_v8_t v8;
         project_v9_t v9;
         project_v10_t v10;
+        project_v11_t v11;
     } buf;
     int n;
     memset(&buf, 0, sizeof buf);
@@ -266,6 +310,8 @@ int project_load(void)
         from_v9(&buf.v9);                       /* ESTELA 0.3.1 */
     else if (n >= 8 && buf.now.magic == PROJ_MAGIC && buf.now.format == 10u)
         from_v10(&buf.v10);                     /* ESTELA 0.3.2 */
+    else if (n >= 8 && buf.now.magic == PROJ_MAGIC && buf.now.format == 11u)
+        from_v11(&buf.v11);                     /* ESTELA 0.4.8 */
     else
         proj = buf.now;
     if (n >= 8 && project_valid())

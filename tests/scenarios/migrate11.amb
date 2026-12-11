@@ -1,0 +1,13 @@
+# ESTELA 0.4.8: un proyecto de la 0.4.7 (formato 11) se carga con su Registro (nombre, mandos, marca del carácter
+# melódico) y su Variedad; la octava del teclado empieza en 0
+wait 300
+storev11 44
+reboot
+wait 300
+expect nfav 1
+expect fav0_nombre 17475
+expect fav0_mandos 1
+expect fav0_mel3 1
+expect variedad 2
+expect par53 0
+expect par40 0

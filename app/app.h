@@ -28,14 +28,15 @@ enum { OBJ_PROJ, OBJ_PANEL, OBJ_NOBJ };
  * magia, para no leer ni pisar lo que guardó otro firmware; la calibración del panel (de la plataforma) se comparte */
 #define APP_STORE_MAP {0xD2000u, 0xDC000u}
 #define PROJ_MAGIC 0x33545345u           /* "EST3" (0.2.6: los mandos cambian de sentido; lo guardado antes no se carga) */
-#define PROJ_FORMAT 11u                   /* 4: the bass's and the pulse's own settings (3 is carried over;
+#define PROJ_FORMAT 12u                   /* 4: the bass's and the pulse's own settings (3 is carried over;
                                           * older formats give the recipes). ESTELA 0.2.14: 5, la Mezcla; 0.2.15: 6, el canal
                                           * de cada capa; 0.2.16: 7, favoritos con mandos y nombre (4 y 5 se conservan: los mandos nuevos, de la receta; los
                                           * favoritos, intactos). 0.2.27: 8, el
                                           * sonido de la melodía (7 se conserva entero);
                                           * 0.2.30: 9, el teclado y los timbres (7 y 8 se conservan);
                                           * 0.3.1: 10, el nivel del ruido y de los cósmicos (9 se conserva);
-                                          * 0.3.2: 11, su filtro, eco, reverb y altura, y los favoritos con 56 mandos */
+                                          * 0.3.2: 11, su filtro, eco, reverb y altura, y los favoritos con 56 mandos;
+                                          * 0.4.8: 12, la octava del teclado (11 se conserva entero) */
 #define NPIECES EN_NPIECES
 
 typedef struct {
