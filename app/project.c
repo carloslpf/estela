@@ -45,7 +45,7 @@ void project_defaults(void)
         proj.par[i] = en_param_info(i)->def;
     take(&proj.slot[0]);
     proj.leds = 1;
-#ifdef PLAT_HOST
+#if defined(PLAT_HOST) && !defined(PLAT_WEB)   /* (1.1.1: el emulador del navegador, como el aparato: MEDIO) */
     proj.variedad = 2;                           /* ESTELA 0.3.0: el simulador empieza en CLASICO (los guiones de siempre
                                                   * dan las mismas canciones); el aparato, en MEDIO */
 #endif
@@ -331,7 +331,7 @@ void project_fresh(void)                         /* (0.4.9: y "Tu", en take) */
     for (i = 0; i < NPIECES; i++)
         recipe(i, &proj.slot[i]);
     take(&proj.slot[proj.piece]);
-#ifndef PLAT_HOST
+#if !defined(PLAT_HOST) || defined(PLAT_WEB)
     proj.variedad = 0;                           /* ESTELA 0.3.10.3 (Carlos): al encender, siempre MEDIO (el simulador
                                                   * sigue en CLASICO: los guiones de siempre) */
 #endif

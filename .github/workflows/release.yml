@@ -3,7 +3,7 @@
 # ESTELA's release (AMB-1's, adapted): built from source on GitHub by the shared FM-1 builder, its packages signed
 # with build provenance (BUILDING.md, Publishing a release). From fm1-base's template, as LOOM-8's; after X0X's
 # (charlesvestal/fm1-x0x#25, by Kerem Kilic) and Melodee's (keremimo/melodee 4f5fb6d). ESTELA: the package in
-# Spanish first (estela-X.Y.Z-es.fwsc), then the screen text in English (tools/ingles.py) for the rest; and the
+# Spanish first (estela-X.Y.Z-es.fwsc, in estela-X.Y.Z-es.zip), then the screen text in English (tools/ingles.py) for the rest; and the
 # site, with ESTELA in the browser, on GitHub Pages (the job "pages").
 name: Build and attest firmware
 
@@ -78,7 +78,9 @@ jobs:
           version=${GITHUB_REF_NAME#v}
           # ESTELA: the Spanish package first (its screen text as written), then the English one (the rest)
           ./build.sh --release "$version"
-          cp "app/build/$pkg-$version.fwsc" "build/release-assets/$pkg-$version-es.fwsc"
+          # (in a zip: the hubs take a release's .fwsc as the firmware, so the English one is the only .fwsc)
+          cp "app/build/$pkg-$version.fwsc" "$RUNNER_TEMP/$pkg-$version-es.fwsc"
+          (cd "$RUNNER_TEMP" && python3 -m zipfile -c "$GITHUB_WORKSPACE/build/release-assets/$pkg-$version-es.zip" "$pkg-$version-es.fwsc")
           python3 tools/ingles.py app
           ./build.sh --release "$version"
           cp "app/build/$pkg-$version.fwsc" build/release-assets/

@@ -91,7 +91,7 @@ firmware back from a Mac. Holding REC while switching on also opens the update m
 ## Publishing a release
 
 *ESTELA 1.0.0 was released by hand. From 1.1.0 a release is built on GitHub from its tag, as below: the Spanish
-package first (`estela-X.Y.Z-es.fwsc`, the screen text as written), then `tools/ingles.py` and the English one (the
+package first (`estela-X.Y.Z-es.fwsc`, the screen text as written, in `estela-X.Y.Z-es.zip`: a release has one `.fwsc`, the one the hubs install), then `tools/ingles.py` and the English one (the
 `.fwsc`, `-app.bin` and `.rfm1`, and the tests in English); and the job `pages` publishes the site (step 3 below)
 with GitHub Actions, from the tagged commit and the attested English package. Once, in the repository's settings:
 Pages, Source: GitHub Actions; and Environments, github-pages, Deployment branches and tags: add the tag rule `v*`
