@@ -234,7 +234,14 @@ static void sp_fx_start(const esc_fx *f)
             cz.lfo_inc = (sp_frand() < 0.5f ? 1.0f : 1.5f) / (float)cz.len;
             break;
         case CZ_DERIVA:                         /* tres osciladores: la nota, casi la nota y su quinta, graves */
-            cz.inc = hz2inc(fm_clampf(hz * 0.25f, 110.0f * cos_alt, 330.0f * cos_alt));
+            {   /* 0.4.6.2: un sonido largo y quieto: sobre la tónica de la zona (110-220 Hz), como los de la 0.4.6.1 */
+                float t = note_hz((float)sp_tonica_en(song, f->ini)) * tunefac;
+                while (t > 220.0f)
+                    t *= 0.5f;
+                while (t < 110.0f)
+                    t *= 2.0f;
+                cz.inc = hz2inc(t * cos_alt);
+            }
             break;
         case CZ_ONDA:                           /* 0.2.29: una emisora lejana (0.3.5: busca más despacio) */
             cz.base = fm_clampf(hz, 500.0f * cos_alt, 1500.0f * cos_alt);

@@ -270,3 +270,4 @@ Compilar (la toolchain y el SDK de JieLi están en la copia de `compilacion/`, f
 - **0.4.5**: `EN_MEDIDORES` (0) en ui.c oculta CPU, medidor por partes y POLI.
 - **0.4.6**: textos de pantalla en inglés (ui.c, amb.c, ESC_NOMBRE_ESTX); ES_NOTA/ES_MODO ahora nombres ingleses.
 - **0.4.6.1**: cósmicos largos (CZ_FILTRO..CZ_ARMONICOS) sobre la tónica de la zona (`sp_tonica_en`); armónicos sin 5.º y 7.º; filtro menos resonante.
+- **0.4.6.2**: textos otra vez en castellano; `tools/ingles.py` genera el inglés. CZ_DERIVA en la tónica. La sección, en RUTA_Y-20.

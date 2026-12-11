@@ -126,7 +126,7 @@ const char *const ESC_NOMBRE_FORMA[ESC_NFORMAS] = {
     "Inicio-A-B-C-B-B-Final", "Inicio-A-B-A-B-C-B-Final", "Inicio-A-A-B-C-B-B-Final",
     "Inicio-A-B-A-B-B-Final", "Inicio-A-C-B-A-Final", "Inicio-A-B-C-B-A-Final (arco)",
     "Inicio-A-A-B-B-B-Final (crece)"};
-const char *const ESC_NOMBRE_ESTX[ESTX_N] = {"ETHEREAL", "PULSE", "HYPNOTIC", "DRIFT", "CHANT"};
+const char *const ESC_NOMBRE_ESTX[ESTX_N] = {"ETEREO", "PULSO", "HIPNOTICO", "DERIVA", "CANTICO"};
 
 static int tiene(int id, int f) { return (ESC_VOCAB[id].funcion & f) != 0; }
 static int primera_estrofa_de(const esc_cancion *c)   /* 0.3.0: la sección de la primera estrofa */
